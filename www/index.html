@@ -170,14 +170,11 @@ const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
 
 const STORAGE_KEYS = {
   USER: 'cinelux_eg_user_v3',
-  PROVIDERS: 'cinelux_mena_providers_v10_strict',
-  LEGACY_PROVIDERS: 'cinelux_eg_providers_v3'
+  PROVIDERS: 'cinelux_mena_providers_v11_clean',
+  LEGACY_PROVIDERS: 'cinelux_mena_providers_v10_strict'
 };
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APK_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1jrjXYj3jymCJKBA1W1I6B8jvtw9TLciS';
-
-// Global store populated asynchronously from www/providers-index.json (auto-synced via GitHub Actions)
-let REMOTE_PROVIDERS_INDEX = {};
 
 // Rich curated fallback dataset so Cinelux NEVER shows an empty screen
 const FALLBACK_CATALOG = [
@@ -325,7 +322,7 @@ const ACCENTS = {
   }
 };
 
-// Official Streaming Platforms & Brand Colors
+// Official TMDB-Supported Streaming Platforms & Brand Colors
 const PLATFORMS = {
   Netflix: {
     name: 'Netflix',
@@ -368,13 +365,6 @@ const PLATFORMS = {
     ribbon: 'OSN+',
     color: '#6D28D9',
     url: (q, c = 'EG') => `https://osnplus.com/${c === 'SA' ? 'en-sa' : 'en-eg'}/search?q=${encodeURIComponent(q)}`
-  },
-  'Yango Play': {
-    name: 'Yango Play',
-    tmdbId: 2131,
-    ribbon: 'YANGO PLAY',
-    color: '#EC4899',
-    url: (q) => `https://yango.com/en_int/play/?q=${encodeURIComponent(q)}`
   },
   'Apple TV+': {
     name: 'Apple TV+',
@@ -618,41 +608,10 @@ function isFutureRelease(item) {
   return relTs > todayTs;
 }
 
-function getRemoteSyncedPlatforms(mediaType, id) {
-  const key = itemKey(mediaType, id);
-  const arr = REMOTE_PROVIDERS_INDEX?.[key];
-  if (!Array.isArray(arr)) return [];
-  return arr.filter((p) => Boolean(PLATFORMS[p]));
-}
-
 function getProviderEntry(providersMap, country, mediaType, id, item = null) {
   if (item && isFutureRelease(item)) return undefined;
   const pk = provKey(country, mediaType, id);
-  const baseEntry = providersMap[pk] || (country !== 'SA' ? providersMap[itemKey(mediaType, id)] : null);
-  const syncedPlats = getRemoteSyncedPlatforms(mediaType, id);
-
-  if (!baseEntry && syncedPlats.length === 0) return undefined;
-
-  const reg = REGIONS[country] || REGIONS.EG;
-  const mergedNames = Array.from(new Set([...(baseEntry?.platforms || []), ...syncedPlats]));
-  const existingItemNames = new Set((baseEntry?.items || []).map((x) => x.name));
-  const extraItems = syncedPlats
-    .filter((p) => !existingItemNames.has(p))
-    .map((p) => ({
-      name: p,
-      offerType: `Available on ${p} (${reg.flag} ${reg.short})`
-    }));
-  const mergedItems = [...(baseEntry?.items || []), ...extraItems];
-
-  return {
-    platforms: mergedNames,
-    items: mergedItems,
-    regionLabel:
-      mergedNames.length > 0
-        ? baseEntry?.regionLabel || `${reg.flag} Streaming in ${reg.name}`
-        : `Awaiting Streaming (${reg.code})`,
-    ts: baseEntry?.ts || Date.now()
-  };
+  return providersMap[pk] || (country !== 'SA' ? providersMap[itemKey(mediaType, id)] : undefined);
 }
 
 function encodeFriendCode(items, senderRegion = 'EG', listTitle = 'Top Picks') {
@@ -743,7 +702,7 @@ async function shareCineluxAppInvite(rawUrl, country = 'EG', onToast) {
   const reg = REGIONS[country] || REGIONS.EG;
   const msg = [
     `🎬 *Cinelux — Smart Movies & Series Guide (${reg.flag} EG & SA)*`,
-    `✨ Streaming availability (Netflix, Shahid, Watch It, Prime, OSN+, Yango Play), Quick Spin roulette, Cinema releases & AI Taste DNA.`,
+    `✨ Streaming availability (Netflix, Shahid, Watch It, Prime, OSN+, Apple TV+), Quick Spin roulette, Cinema releases & AI Taste DNA.`,
     `📲 *Download Cinelux Android App (APK):*`,
     url
   ].join('\n');
@@ -918,7 +877,7 @@ function normalizeMedia(raw, forcedType) {
   };
 }
 
-// Primary TMDB Provider Mapper
+// Strict TMDB Flatrate Provider Mapper (Excludes paid rentals/purchases)
 function mapProviderEntry(providerObj) {
   const pid = Number(providerObj?.provider_id || 0);
   const n = String(providerObj?.provider_name || '').trim().toLowerCase();
@@ -932,7 +891,6 @@ function mapProviderEntry(providerObj) {
   if (pid === 1899) return 'Watch It';
   if (pid === 337 || pid === 122) return 'Disney+';
   if (pid === 2102 || pid === 464 || pid === 626) return 'OSN+';
-  if (pid === 2131 || n.includes('yango')) return 'Yango Play';
   if (pid === 350 || n.includes('apple tv+') || n.includes('apple tv plus')) return 'Apple TV+';
 
   if (n.includes('netflix')) return 'Netflix';
@@ -1470,18 +1428,8 @@ function MovieDetailModal({
   const merged = details || item;
   const regInfo = REGIONS[country] || REGIONS.EG;
   const futureItem = isFutureRelease(merged);
-  const syncedPlats = futureItem ? [] : getRemoteSyncedPlatforms(merged.mediaType, merged.id);
-  const effectivePlatforms = futureItem
-    ? []
-    : Array.from(new Set([...(merged.providers?.platforms || []), ...syncedPlats]));
-  const existingItemNames = new Set((merged.providers?.items || []).map((x) => x.name));
-  const extraItems = syncedPlats
-    .filter((p) => !existingItemNames.has(p))
-    .map((p) => ({
-      name: p,
-      offerType: `Available on ${p} (${regInfo.flag} ${regInfo.short})`
-    }));
-  const effectiveItems = futureItem ? [] : [...(merged.providers?.items || []), ...extraItems];
+  const effectivePlatforms = futureItem ? [] : merged.providers?.platforms || [];
+  const effectiveItems = futureItem ? [] : merged.providers?.items || [];
 
   const isTv = merged.mediaType === 'tv';
   const imdbUrl = merged.imdbId
@@ -2230,32 +2178,13 @@ function AdvancedSearchModal({
         tmdbFetch(ep, { ...baseParams, page: 2 }).catch(() => ({ results: [] }))
       ]);
       const seenIds = new Set();
-      let combined = [...(res1?.results || []), ...(res2?.results || [])]
+      const combined = [...(res1?.results || []), ...(res2?.results || [])]
         .filter((r) => {
           if (!r?.poster_path || !r?.id || seenIds.has(r.id)) return false;
           seenIds.add(r.id);
           return true;
         })
         .map((r) => normalizeMedia(r, type));
-
-      if (platformFilter !== 'any') {
-        const syncedIds = Object.entries(REMOTE_PROVIDERS_INDEX || {})
-          .filter(([k, plats]) => k.startsWith(`${type}_`) && Array.isArray(plats) && plats.includes(platformFilter))
-          .map(([k]) => Number(k.split('_')[1]))
-          .filter((id) => id && !seenIds.has(id))
-          .slice(0, 12);
-
-        if (syncedIds.length > 0) {
-          const extraFetched = await Promise.all(
-            syncedIds.map((id) =>
-              tmdbFetch(`/${type}/${id}`, { language: 'en-US' })
-                .then((d) => (d?.poster_path ? normalizeMedia(d, type) : null))
-                .catch(() => null)
-            )
-          );
-          combined = [...extraFetched.filter(Boolean), ...combined];
-        }
-      }
 
       setResults(combined);
       setPageLoaded(2);
@@ -3703,7 +3632,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.0</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.1</span>
           </div>
           <button
             type="button"
@@ -4051,7 +3980,9 @@ function CineluxMain() {
   );
   const [frameMode, setFrameMode] = useState(savedUser.frameMode || 'glow');
   const [mySubs, setMySubs] = useState(
-    Array.isArray(savedUser.mySubs) ? savedUser.mySubs : ['Netflix', 'Prime Video', 'Shahid', 'Watch It', 'Yango Play']
+    Array.isArray(savedUser.mySubs)
+      ? savedUser.mySubs.filter((s) => Boolean(PLATFORMS[s]))
+      : ['Netflix', 'Prime Video', 'Shahid', 'Watch It', 'Apple TV+']
   );
   const [onlyMyApps, setOnlyMyApps] = useState(false);
   const [originFilter, setOriginFilter] = useState('all');
@@ -4130,27 +4061,6 @@ function CineluxMain() {
   }, []);
 
   const regInfo = REGIONS[country] || REGIONS.EG;
-
-  // Lightweight background fetch of providers-index.json (auto-synced via GitHub Actions)
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch(`providers-index.json?t=${Math.floor(Date.now() / 3600000)}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (active && data?.titles && typeof data.titles === 'object') {
-          REMOTE_PROVIDERS_INDEX = data.titles;
-          setProvidersMap((prev) => ({ ...prev }));
-        }
-      } catch {
-        // silent fallback to TMDB only
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     safeWriteStorage(STORAGE_KEYS.USER, {
@@ -4790,7 +4700,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 10,
+        version: 11,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
@@ -4815,7 +4725,7 @@ function CineluxMain() {
       }
       if (parsed.country === 'EG' || parsed.country === 'SA') setCountry(parsed.country);
       if (typeof parsed.appDownloadUrl === 'string' && parsed.appDownloadUrl.trim()) setAppDownloadUrl(parsed.appDownloadUrl.trim());
-      if (Array.isArray(parsed.mySubs)) setMySubs(parsed.mySubs);
+      if (Array.isArray(parsed.mySubs)) setMySubs(parsed.mySubs.filter((s) => Boolean(PLATFORMS[s])));
       if (parsed.likesMap && typeof parsed.likesMap === 'object') setLikesMap(parsed.likesMap);
       if (parsed.watchlistMap && typeof parsed.watchlistMap === 'object') setWatchlistMap(parsed.watchlistMap);
       if (parsed.seenMap && typeof parsed.seenMap === 'object') setSeenMap(parsed.seenMap);
@@ -5372,8 +5282,8 @@ function CineluxMain() {
             My Apps Only
           </button>
 
-          {['Yango Play', 'OSN+', 'Shahid', 'Watch It', 'Netflix']
-            .concat(SUB_LIST.filter((s) => !['Yango Play', 'OSN+', 'Shahid', 'Watch It', 'Netflix'].includes(s)))
+          {['OSN+', 'Shahid', 'Watch It', 'Netflix']
+            .concat(SUB_LIST.filter((s) => !['OSN+', 'Shahid', 'Watch It', 'Netflix'].includes(s)))
             .map((sub) => {
               const on = mySubs.includes(sub);
               return (
