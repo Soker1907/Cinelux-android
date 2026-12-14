@@ -170,81 +170,14 @@ const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
 
 const STORAGE_KEYS = {
   USER: 'cinelux_eg_user_v3',
-  PROVIDERS: 'cinelux_mena_providers_v8_parallel',
+  PROVIDERS: 'cinelux_mena_providers_v9_sync',
   LEGACY_PROVIDERS: 'cinelux_eg_providers_v3'
 };
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APK_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1jrjXYj3jymCJKBA1W1I6B8jvtw9TLciS';
 
-// Expanded parallel catalog index for Apple TV+ & Yango Play alongside TMDB
-const PARALLEL_PLATFORM_CATALOG = [
-  // Apple TV+
-  { title: 'severance', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'silo', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'foundation', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'ted lasso', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'the morning show', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'slow horses', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'shrinking', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'dark matter', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'for all mankind', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'masters of the air', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'monarch legacy of monsters', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'pachinko', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'presumed innocent', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: 'killers of the flower moon', mediaType: 'movie', platforms: ['Apple TV+'] },
-  { title: 'wolfs', mediaType: 'movie', platforms: ['Apple TV+'] },
-  { title: 'the gorge', mediaType: 'movie', platforms: ['Apple TV+'] },
-  { title: 'f1', mediaType: 'movie', platforms: ['Apple TV+'] },
-  { title: 'coda', mediaType: 'movie', platforms: ['Apple TV+'] },
-  { title: 'napoleon', mediaType: 'movie', platforms: ['Apple TV+'] },
-  { title: 'fly me to the moon', mediaType: 'movie', platforms: ['Apple TV+'] },
-
-  // Yango Play (MENA / Egypt / Arabic & International)
-  { title: 'saqr and kanarya', platforms: ['Yango Play'] },
-  { title: 'saqr w kanarya', platforms: ['Yango Play'] },
-  { title: 'صقر وكناريا', platforms: ['Yango Play'] },
-  { title: 'el atawla', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'العتاولة', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'ashghal shaqa', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'أشغال شقة', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'kamel el adad', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'كامل العدد', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'el harsha el sabaa', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'الهرشة السابعة', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'mawdoo aeli', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'موضوع عائلي', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'welad rizk', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'ولاد رزق', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'harb karma', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'حرب كرموز', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'el haram', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'الحريفة', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'elhareefa', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'el hareefa', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'mako', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'ماكو', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'تحت الوصاية', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'taht el wesaya', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'المداح', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'el maddah', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'جعفر العمدة', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'gaafar el omda', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'الاختيار', mediaType: 'tv', platforms: ['Yango Play'] },
-  { title: 'كيرة والجن', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'kira el gen', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'بيت الروبي', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'beit el ruby', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'فوي فوي فوي', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'voy voy voy', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'رحلة 404', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'rehla 404', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'عصابة الماكس', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'esabet el max', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'إكسرات', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'x مراتي', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'x meraty', mediaType: 'movie', platforms: ['Yango Play'] }
-];
+// Global store populated asynchronously from www/providers-index.json (auto-synced via GitHub Actions)
+let REMOTE_PROVIDERS_INDEX = {};
 
 // Rich curated fallback dataset so Cinelux NEVER shows an empty screen
 const FALLBACK_CATALOG = [
@@ -676,45 +609,28 @@ function provKey(country, mediaType, id) {
   return `${country === 'SA' ? 'SA' : 'EG'}_${mediaType === 'tv' ? 'tv' : 'movie'}_${id}`;
 }
 
-function normalizeMatchTitle(str) {
-  return String(str || '')
-    .toLowerCase()
-    .replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+function getRemoteSyncedPlatforms(mediaType, id) {
+  const key = itemKey(mediaType, id);
+  const arr = REMOTE_PROVIDERS_INDEX?.[key];
+  if (!Array.isArray(arr)) return [];
+  return arr.filter((p) => Boolean(PLATFORMS[p]));
 }
 
-function resolveParallelPlatforms(title, mediaType = 'movie') {
-  const norm = normalizeMatchTitle(title);
-  if (!norm) return [];
-  const found = new Set();
-  PARALLEL_PLATFORM_CATALOG.forEach((entry) => {
-    const entryTitle = normalizeMatchTitle(entry.title);
-    const typeOk = !entry.mediaType || entry.mediaType === mediaType;
-    if (typeOk && entryTitle && (norm === entryTitle || norm.includes(entryTitle) || entryTitle.includes(norm))) {
-      (entry.platforms || []).forEach((p) => {
-        if (PLATFORMS[p]) found.add(p);
-      });
-    }
-  });
-  return Array.from(found);
-}
-
-function getProviderEntry(providersMap, country, mediaType, id, item = null) {
+function getProviderEntry(providersMap, country, mediaType, id) {
   const pk = provKey(country, mediaType, id);
   const baseEntry = providersMap[pk] || (country !== 'SA' ? providersMap[itemKey(mediaType, id)] : null);
-  const parallelPlats = item?.title ? resolveParallelPlatforms(item.title, mediaType) : [];
+  const syncedPlats = getRemoteSyncedPlatforms(mediaType, id);
 
-  if (!baseEntry && parallelPlats.length === 0) return undefined;
+  if (!baseEntry && syncedPlats.length === 0) return undefined;
 
   const reg = REGIONS[country] || REGIONS.EG;
-  const mergedNames = Array.from(new Set([...(baseEntry?.platforms || []), ...parallelPlats]));
+  const mergedNames = Array.from(new Set([...(baseEntry?.platforms || []), ...syncedPlats]));
   const existingItemNames = new Set((baseEntry?.items || []).map((x) => x.name));
-  const extraItems = parallelPlats
+  const extraItems = syncedPlats
     .filter((p) => !existingItemNames.has(p))
     .map((p) => ({
       name: p,
-      offerType: `Parallel Catalog Match (${reg.flag} ${reg.short})`
+      offerType: `Available on ${p} (${reg.flag} ${reg.short})`
     }));
   const mergedItems = [...(baseEntry?.items || []), ...extraItems];
 
@@ -989,7 +905,7 @@ function normalizeMedia(raw, forcedType) {
   };
 }
 
-// Strict TMDB Provider Mapper with expanded Apple TV+ & Yango Play matching
+// Primary TMDB Provider Mapper
 function mapProviderEntry(providerObj) {
   const pid = Number(providerObj?.provider_id || 0);
   const n = String(providerObj?.provider_name || '').trim().toLowerCase();
@@ -1017,55 +933,32 @@ function mapProviderEntry(providerObj) {
 
 function parseWatchProviders(resultsObj, country = 'EG') {
   const reg = REGIONS[country] || REGIONS.EG;
+  const local = resultsObj?.[reg.code];
   const seen = new Set();
   const items = [];
 
-  const collectFromRegion = (regionData, labelPrefix) => {
-    if (!regionData) return;
-    const groups = [
-      ['flatrate', `Included w/ Subscription (${labelPrefix})`],
-      ['free', `Free Streaming (${labelPrefix})`],
-      ['ads', `Free w/ Ads (${labelPrefix})`]
-    ];
-    groups.forEach(([key, desc]) => {
-      (regionData[key] || []).forEach((p) => {
-        const mapped = mapProviderEntry(p);
-        if (mapped && !seen.has(mapped)) {
-          seen.add(mapped);
-          items.push({ name: mapped, offerType: desc });
-        }
-      });
+  const collect = (arr, offerType) => {
+    (arr || []).forEach((p) => {
+      const mapped = mapProviderEntry(p);
+      if (mapped && !seen.has(mapped)) {
+        seen.add(mapped);
+        items.push({ name: mapped, offerType });
+      }
     });
   };
 
-  collectFromRegion(resultsObj?.[reg.code], reg.name);
-
-  if (resultsObj) {
-    ['SA', 'AE', 'US', 'GB'].forEach((fallbackCode) => {
-      const rData = resultsObj[fallbackCode];
-      if (!rData) return;
-      ['flatrate', 'free', 'ads'].forEach((key) => {
-        (rData[key] || []).forEach((p) => {
-          const mapped = mapProviderEntry(p);
-          if ((mapped === 'Apple TV+' || mapped === 'Yango Play') && !seen.has(mapped)) {
-            seen.add(mapped);
-            items.push({
-              name: mapped,
-              offerType: `Available on ${mapped} (${fallbackCode} catalog match)`
-            });
-          }
-        });
-      });
-    });
-  }
-
-  if (items.length > 0) {
-    return {
-      platforms: items.map((i) => i.name),
-      items,
-      regionLabel: `${reg.flag} Streaming in ${reg.name}`,
-      ts: Date.now()
-    };
+  if (local) {
+    collect(local.flatrate, `Included w/ Subscription in ${reg.name}`);
+    collect(local.free, `Free Streaming in ${reg.name}`);
+    collect(local.ads, `Free w/ Ads in ${reg.name}`);
+    if (items.length > 0) {
+      return {
+        platforms: items.map((i) => i.name),
+        items,
+        regionLabel: `${reg.flag} Streaming in ${reg.name}`,
+        ts: Date.now()
+      };
+    }
   }
 
   return {
@@ -1562,16 +1455,17 @@ function MovieDetailModal({
 
   if (!item) return null;
   const merged = details || item;
-  const parallelPlats = resolveParallelPlatforms(merged.title, merged.mediaType);
+  const regInfo = REGIONS[country] || REGIONS.EG;
+  const syncedPlats = getRemoteSyncedPlatforms(merged.mediaType, merged.id);
   const effectivePlatforms = Array.from(
-    new Set([...(merged.providers?.platforms || []), ...parallelPlats])
+    new Set([...(merged.providers?.platforms || []), ...syncedPlats])
   );
   const existingItemNames = new Set((merged.providers?.items || []).map((x) => x.name));
-  const extraItems = parallelPlats
+  const extraItems = syncedPlats
     .filter((p) => !existingItemNames.has(p))
     .map((p) => ({
       name: p,
-      offerType: `Parallel Catalog Match (${(REGIONS[country] || REGIONS.EG).flag} ${(REGIONS[country] || REGIONS.EG).short})`
+      offerType: `Available on ${p} (${regInfo.flag} ${regInfo.short})`
     }));
   const effectiveItems = [...(merged.providers?.items || []), ...extraItems];
 
@@ -1598,8 +1492,6 @@ function MovieDetailModal({
       setTranslatingAr(false);
     }
   };
-
-  const regInfo = REGIONS[country] || REGIONS.EG;
 
   const handleQuickShare = async () => {
     const plats = effectivePlatforms;
@@ -2319,13 +2211,34 @@ function AdvancedSearchModal({
         tmdbFetch(ep, { ...baseParams, page: 2 }).catch(() => ({ results: [] }))
       ]);
       const seenIds = new Set();
-      const combined = [...(res1?.results || []), ...(res2?.results || [])]
+      let combined = [...(res1?.results || []), ...(res2?.results || [])]
         .filter((r) => {
           if (!r?.poster_path || !r?.id || seenIds.has(r.id)) return false;
           seenIds.add(r.id);
           return true;
         })
         .map((r) => normalizeMedia(r, type));
+
+      // Also pull any matching items from REMOTE_PROVIDERS_INDEX when filtering by a specific platform
+      if (platformFilter !== 'any') {
+        const syncedIds = Object.entries(REMOTE_PROVIDERS_INDEX || {})
+          .filter(([k, plats]) => k.startsWith(`${type}_`) && Array.isArray(plats) && plats.includes(platformFilter))
+          .map(([k]) => Number(k.split('_')[1]))
+          .filter((id) => id && !seenIds.has(id))
+          .slice(0, 12);
+
+        if (syncedIds.length > 0) {
+          const extraFetched = await Promise.all(
+            syncedIds.map((id) =>
+              tmdbFetch(`/${type}/${id}`, { language: 'en-US' })
+                .then((d) => (d?.poster_path ? normalizeMedia(d, type) : null))
+                .catch(() => null)
+            )
+          );
+          combined = [...extraFetched.filter(Boolean), ...combined];
+        }
+      }
+
       setResults(combined);
       setPageLoaded(2);
       setHasMorePages((res1?.total_pages || 1) > 2 && combined.length >= 20);
@@ -2607,7 +2520,7 @@ function AdvancedSearchModal({
               {results.length > 0 ? (
                 <div className="grid grid-cols-3 gap-2.5">
                   {results.map((it) => {
-                    const entry = getProviderEntry(providersMap, country, it.mediaType, it.id, it);
+                    const entry = getProviderEntry(providersMap, country, it.mediaType, it.id);
                     const plats = Array.from(
                       new Set([
                         ...(entry?.platforms || []),
@@ -2786,7 +2699,7 @@ function QuickSpinModal({
 
   if (!open) return null;
 
-  const winProv = winner ? getProviderEntry(providersMap, country, winner.mediaType, winner.id, winner) : null;
+  const winProv = winner ? getProviderEntry(providersMap, country, winner.mediaType, winner.id) : null;
   const winPlats = winProv?.platforms || [];
 
   const handleShareWinner = async () => {
@@ -3019,7 +2932,7 @@ function FriendPicksModal({
     const lines = [
       `🎬 *My Top ${top5.length} Cinelux Picks (${regInfo.flag} ${regInfo.short})*`,
       ...top5.map((it, idx) => {
-        const prov = getProviderEntry(providersMap, country, it.mediaType, it.id, it);
+        const prov = getProviderEntry(providersMap, country, it.mediaType, it.id);
         const pStr = prov?.platforms?.length ? ` • 📺 ${prov.platforms.slice(0, 2).join(', ')}` : '';
         return `${idx + 1}. *${it.title}*${it.year ? ` (${it.year})` : ''} — ★ ${it.rating || '—'}${pStr}`;
       }),
@@ -3671,7 +3584,7 @@ function CompareModal({ items, country = 'EG', providersMap, ratingsMap, isDark,
           <div className="grid grid-cols-2 gap-3 mb-4">
             {[a, b].map((m) => {
               const k = itemKey(m.mediaType, m.id);
-              const plats = getProviderEntry(providersMap, country, m.mediaType, m.id, m)?.platforms || [];
+              const plats = getProviderEntry(providersMap, country, m.mediaType, m.id)?.platforms || [];
               const myRate = ratingsMap[k];
               return (
                 <div
@@ -3769,7 +3682,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v4.8</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v4.9</span>
           </div>
           <button
             type="button"
@@ -4197,6 +4110,27 @@ function CineluxMain() {
 
   const regInfo = REGIONS[country] || REGIONS.EG;
 
+  // Lightweight background fetch of providers-index.json (auto-synced via GitHub Actions)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`providers-index.json?t=${Math.floor(Date.now() / 3600000)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && data?.titles && typeof data.titles === 'object') {
+          REMOTE_PROVIDERS_INDEX = data.titles;
+          setProvidersMap((prev) => ({ ...prev }));
+        }
+      } catch {
+        // silent fallback to TMDB only
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     safeWriteStorage(STORAGE_KEYS.USER, {
       country,
@@ -4359,24 +4293,9 @@ function CineluxMain() {
     (items) => {
       const now = Date.now();
       let queued = false;
-      const parallelSeedUpdates = {};
-
       (items || []).forEach((it) => {
         if (!it?.id) return;
         const mt = it.mediaType === 'tv' ? 'tv' : 'movie';
-        const pPlats = resolveParallelPlatforms(it.title, mt);
-        if (pPlats.length > 0) {
-          const pk = provKey(country, mt, it.id);
-          const existing = providersRef.current[pk];
-          const names = Array.from(new Set([...(existing?.platforms || []), ...pPlats]));
-          parallelSeedUpdates[pk] = {
-            platforms: names,
-            items: existing?.items || names.map((n) => ({ name: n, offerType: `Available on ${n}` })),
-            regionLabel: `${regInfo.flag} Streaming in ${regInfo.name}`,
-            ts: now
-          };
-        }
-
         const pk = provKey(country, mt, it.id);
         const flightKey = itemKey(mt, it.id);
         const cached = providersRef.current[pk];
@@ -4386,14 +4305,9 @@ function CineluxMain() {
         queueRef.current.push({ mediaType: mt, id: it.id });
         queued = true;
       });
-
-      if (Object.keys(parallelSeedUpdates).length > 0) {
-        setProvidersMap((prev) => ({ ...prev, ...parallelSeedUpdates }));
-      }
-
       if (queued) drainProviderQueue();
     },
-    [drainProviderQueue, country, regInfo.flag, regInfo.name]
+    [drainProviderQueue, country]
   );
 
   const handleDetailProvidersLoaded = useCallback((regCode, mt, id, prov) => {
@@ -4773,7 +4687,7 @@ function CineluxMain() {
       (it.genres || []).forEach((g) => {
         gCounts[g] = (gCounts[g] || 0) + 1;
       });
-      const plats = getProviderEntry(providersMap, country, it.mediaType, it.id, it)?.platforms || [];
+      const plats = getProviderEntry(providersMap, country, it.mediaType, it.id)?.platforms || [];
       plats.forEach((p) => {
         appCounts[p] = (appCounts[p] || 0) + 1;
       });
@@ -4855,7 +4769,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 8,
+        version: 9,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
@@ -4901,7 +4815,7 @@ function CineluxMain() {
 
   const renderCarouselCard = (item) => {
     const k = itemKey(item.mediaType, item.id);
-    const provEntry = getProviderEntry(providersMap, country, item.mediaType, item.id, item);
+    const provEntry = getProviderEntry(providersMap, country, item.mediaType, item.id);
     const plats = provEntry?.platforms || [];
     const inEgyptCinema = item.mediaType === 'movie' && cinemaIdsSet.has(item.id);
     const statusBadge = getEgyptStatusBadge(item, provEntry, inEgyptCinema);
@@ -4930,7 +4844,7 @@ function CineluxMain() {
 
   const renderExploreCard = (item, reason = '', forceCinema = false) => {
     const k = itemKey(item.mediaType, item.id);
-    const provEntry = getProviderEntry(providersMap, country, item.mediaType, item.id, item);
+    const provEntry = getProviderEntry(providersMap, country, item.mediaType, item.id);
     const plats = provEntry?.platforms || [];
     const onMyApps = plats.some((p) => mySubs.includes(p));
     if (onlyMyApps && !onMyApps) return null;
