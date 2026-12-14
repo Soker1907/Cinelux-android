@@ -170,13 +170,13 @@ const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
 
 const STORAGE_KEYS = {
   USER: 'cinelux_eg_user_v3',
-  PROVIDERS: 'cinelux_mena_providers_v7_parallel',
+  PROVIDERS: 'cinelux_mena_providers_v8_parallel',
   LEGACY_PROVIDERS: 'cinelux_eg_providers_v3'
 };
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APK_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1jrjXYj3jymCJKBA1W1I6B8jvtw9TLciS';
 
-// Parallel catalog index for Apple TV+ & Yango Play alongside TMDB
+// Expanded parallel catalog index for Apple TV+ & Yango Play alongside TMDB
 const PARALLEL_PLATFORM_CATALOG = [
   // Apple TV+
   { title: 'severance', mediaType: 'tv', platforms: ['Apple TV+'] },
@@ -190,7 +190,6 @@ const PARALLEL_PLATFORM_CATALOG = [
   { title: 'for all mankind', mediaType: 'tv', platforms: ['Apple TV+'] },
   { title: 'masters of the air', mediaType: 'tv', platforms: ['Apple TV+'] },
   { title: 'monarch legacy of monsters', mediaType: 'tv', platforms: ['Apple TV+'] },
-  { title: ' Pachinko', mediaType: 'tv', platforms: ['Apple TV+'] },
   { title: 'pachinko', mediaType: 'tv', platforms: ['Apple TV+'] },
   { title: 'presumed innocent', mediaType: 'tv', platforms: ['Apple TV+'] },
   { title: 'killers of the flower moon', mediaType: 'movie', platforms: ['Apple TV+'] },
@@ -204,17 +203,47 @@ const PARALLEL_PLATFORM_CATALOG = [
   // Yango Play (MENA / Egypt / Arabic & International)
   { title: 'saqr and kanarya', platforms: ['Yango Play'] },
   { title: 'saqr w kanarya', platforms: ['Yango Play'] },
+  { title: 'صقر وكناريا', platforms: ['Yango Play'] },
   { title: 'el atawla', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'العتاولة', mediaType: 'tv', platforms: ['Yango Play'] },
   { title: 'ashghal shaqa', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'أشغال شقة', mediaType: 'tv', platforms: ['Yango Play'] },
   { title: 'kamel el adad', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'كامل العدد', mediaType: 'tv', platforms: ['Yango Play'] },
   { title: 'el harsha el sabaa', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'الهرشة السابعة', mediaType: 'tv', platforms: ['Yango Play'] },
   { title: 'mawdoo aeli', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'موضوع عائلي', mediaType: 'tv', platforms: ['Yango Play'] },
   { title: 'welad rizk', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'ولاد رزق', mediaType: 'movie', platforms: ['Yango Play'] },
   { title: 'harb karma', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'حرب كرموز', mediaType: 'movie', platforms: ['Yango Play'] },
   { title: 'el haram', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'الحريفة', mediaType: 'movie', platforms: ['Yango Play'] },
   { title: 'elhareefa', mediaType: 'movie', platforms: ['Yango Play'] },
   { title: 'el hareefa', mediaType: 'movie', platforms: ['Yango Play'] },
-  { title: 'mako', mediaType: 'movie', platforms: ['Yango Play'] }
+  { title: 'mako', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'ماكو', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'تحت الوصاية', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'taht el wesaya', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'المداح', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'el maddah', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'جعفر العمدة', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'gaafar el omda', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'الاختيار', mediaType: 'tv', platforms: ['Yango Play'] },
+  { title: 'كيرة والجن', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'kira el gen', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'بيت الروبي', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'beit el ruby', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'فوي فوي فوي', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'voy voy voy', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'رحلة 404', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'rehla 404', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'عصابة الماكس', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'esabet el max', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'إكسرات', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'x مراتي', mediaType: 'movie', platforms: ['Yango Play'] },
+  { title: 'x meraty', mediaType: 'movie', platforms: ['Yango Play'] }
 ];
 
 // Rich curated fallback dataset so Cinelux NEVER shows an empty screen
@@ -650,7 +679,7 @@ function provKey(country, mediaType, id) {
 function normalizeMatchTitle(str) {
   return String(str || '')
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -662,7 +691,7 @@ function resolveParallelPlatforms(title, mediaType = 'movie') {
   PARALLEL_PLATFORM_CATALOG.forEach((entry) => {
     const entryTitle = normalizeMatchTitle(entry.title);
     const typeOk = !entry.mediaType || entry.mediaType === mediaType;
-    if (typeOk && entryTitle && (norm === entryTitle || norm.includes(entryTitle))) {
+    if (typeOk && entryTitle && (norm === entryTitle || norm.includes(entryTitle) || entryTitle.includes(norm))) {
       (entry.platforms || []).forEach((p) => {
         if (PLATFORMS[p]) found.add(p);
       });
@@ -3740,7 +3769,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v4.7</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v4.8</span>
           </div>
           <button
             type="button"
@@ -4826,7 +4855,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 7,
+        version: 8,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
@@ -5473,7 +5502,7 @@ function CineluxMain() {
               <button
                 type="button"
                 onClick={() => setCompareItems([])}
-                className="px-2 py-1 rounded-lg bg-black/20 text-xs font-bold"
+                className="px-2.5 py-1 rounded-lg bg-black/20 text-xs font-bold"
               >
                 Clear
               </button>
