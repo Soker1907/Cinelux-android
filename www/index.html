@@ -5917,7 +5917,6 @@ if (ReactDOM.createRoot) {
 } else {
   ReactDOM.render(<App />, rootEl);
 }
-<script>
   document.addEventListener('DOMContentLoaded', async () => {
     try {
       const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
@@ -5942,8 +5941,6 @@ if (ReactDOM.createRoot) {
       console.log('Push init error:', err);
     }
   });
-</script>
-
   </script>
 </body>
 </html>
