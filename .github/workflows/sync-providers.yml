@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   update-providers:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -27,14 +28,19 @@ jobs:
           const TMDB_KEY = "15d2ea6d0dc1d476efbca3eba2b9bbfb";
 
           async function getJson(url) {
-            const r = await fetch(url);
-            return r.ok ? r.json() : null;
+            try {
+              const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+              return r.ok ? r.json() : null;
+            } catch {
+              return null;
+            }
           }
 
           async function checkWeb(query) {
             try {
               const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
               const r = await fetch(url, {
+                signal: AbortSignal.timeout(4000),
                 headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }
               });
               if (!r.ok) return "";
@@ -55,7 +61,7 @@ jobs:
             const candidates = new Map();
             for (const ep of endpoints) {
               const data = await getJson(ep);
-              for (const item of (data?.results || []).slice(0, 15)) {
+              for (const item of (data?.results || []).slice(0, 12)) {
                 const mt = item.first_air_date ? "tv" : "movie";
                 const key = `${mt}_${item.id}`;
                 if (!candidates.has(key)) {
@@ -78,14 +84,16 @@ jobs:
               if (!qName) continue;
               const found = new Set(existing[item.key] || []);
 
-              const yangoHtml = await checkWeb(`site:play.yango.com "${qName}"`);
-              if (yangoHtml.includes("play.yango.com")) found.add("Yango Play");
+              const [yangoHtml, appleHtml] = await Promise.all([
+                checkWeb(`site:play.yango.com "${qName}"`),
+                checkWeb(`site:tv.apple.com "${item.title}"`)
+              ]);
 
-              const appleHtml = await checkWeb(`site:tv.apple.com "${item.title}"`);
+              if (yangoHtml.includes("play.yango.com")) found.add("Yango Play");
               if (appleHtml.includes("tv.apple.com")) found.add("Apple TV+");
 
               if (found.size > 0) existing[item.key] = Array.from(found);
-              await new Promise(r => setTimeout(r, 900));
+              await new Promise(r => setTimeout(r, 350));
             }
 
             fs.mkdirSync("www", { recursive: true });
@@ -93,7 +101,7 @@ jobs:
               "www/providers-index.json",
               JSON.stringify({ updatedAt: new Date().toISOString(), titles: existing }, null, 2)
             );
-            console.log("Synced titles:", Object.keys(existing).length);
+            console.log("Done! Synced titles:", Object.keys(existing).length);
           })();
           '
 
