@@ -26,6 +26,7 @@ jobs:
           node -e '
           const fs = require("fs");
           const TMDB_KEY = "15d2ea6d0dc1d476efbca3eba2b9bbfb";
+          const today = new Date().toISOString().slice(0, 10);
 
           async function getJson(url) {
             try {
@@ -36,17 +37,24 @@ jobs:
             }
           }
 
-          async function checkWeb(query) {
+          async function hasStrictMatch(domain, title, altTitle) {
             try {
-              const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
+              const q = `site:${domain} "${title}"`;
+              const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q);
               const r = await fetch(url, {
-                signal: AbortSignal.timeout(4000),
+                signal: AbortSignal.timeout(4500),
                 headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }
               });
-              if (!r.ok) return "";
-              return (await r.text()).toLowerCase();
+              if (!r.ok) return false;
+              const html = (await r.text()).toLowerCase();
+              if (html.includes("no results found for")) return false;
+              const hasResultLink = html.includes(`result__url`) && html.includes(domain);
+              const t1 = title.toLowerCase().trim();
+              const t2 = (altTitle || "").toLowerCase().trim();
+              const hasTitle = (t1.length > 2 && html.includes(t1)) || (t2.length > 2 && html.includes(t2));
+              return hasResultLink && hasTitle;
             } catch {
-              return "";
+              return false;
             }
           }
 
@@ -54,14 +62,16 @@ jobs:
             const endpoints = [
               `https://api.themoviedb.org/3/trending/movie/week?api_key=${TMDB_KEY}`,
               `https://api.themoviedb.org/3/trending/tv/week?api_key=${TMDB_KEY}`,
-              `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_KEY}&with_original_language=ar&sort_by=popularity.desc`,
-              `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_KEY}&with_original_language=ar&sort_by=popularity.desc`
+              `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_KEY}&with_original_language=ar&primary_release_date.lte=${today}&sort_by=popularity.desc`,
+              `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_KEY}&with_original_language=ar&first_air_date.lte=${today}&sort_by=popularity.desc`
             ];
 
             const candidates = new Map();
             for (const ep of endpoints) {
               const data = await getJson(ep);
               for (const item of (data?.results || []).slice(0, 12)) {
+                const rel = item.release_date || item.first_air_date || "";
+                if (!rel || rel > today) continue;
                 const mt = item.first_air_date ? "tv" : "movie";
                 const key = `${mt}_${item.id}`;
                 if (!candidates.has(key)) {
@@ -74,34 +84,30 @@ jobs:
               }
             }
 
-            let existing = {};
-            try {
-              existing = JSON.parse(fs.readFileSync("www/providers-index.json", "utf8")).titles || {};
-            } catch {}
-
+            const freshTitles = {};
             for (const item of candidates.values()) {
               const qName = item.orig || item.title;
               if (!qName) continue;
-              const found = new Set(existing[item.key] || []);
+              const found = [];
 
-              const [yangoHtml, appleHtml] = await Promise.all([
-                checkWeb(`site:play.yango.com "${qName}"`),
-                checkWeb(`site:tv.apple.com "${item.title}"`)
+              const [onYango, onApple] = await Promise.all([
+                hasStrictMatch("play.yango.com", qName, item.title),
+                hasStrictMatch("tv.apple.com", item.title, qName)
               ]);
 
-              if (yangoHtml.includes("play.yango.com")) found.add("Yango Play");
-              if (appleHtml.includes("tv.apple.com")) found.add("Apple TV+");
+              if (onYango) found.push("Yango Play");
+              if (onApple) found.push("Apple TV+");
 
-              if (found.size > 0) existing[item.key] = Array.from(found);
-              await new Promise(r => setTimeout(r, 350));
+              if (found.length > 0) freshTitles[item.key] = found;
+              await new Promise(r => setTimeout(r, 400));
             }
 
             fs.mkdirSync("www", { recursive: true });
             fs.writeFileSync(
               "www/providers-index.json",
-              JSON.stringify({ updatedAt: new Date().toISOString(), titles: existing }, null, 2)
+              JSON.stringify({ updatedAt: new Date().toISOString(), titles: freshTitles }, null, 2)
             );
-            console.log("Done! Synced titles:", Object.keys(existing).length);
+            console.log("Clean synced titles:", Object.keys(freshTitles).length);
           })();
           '
 
@@ -110,5 +116,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add www/providers-index.json
-          git diff --quiet && git diff --staged --quiet || git commit -m "chore: auto-sync Yango & Apple providers"
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: strict auto-sync Yango & Apple providers"
           git push
