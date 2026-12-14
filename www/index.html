@@ -1240,14 +1240,12 @@ const FramedPoster = memo(function FramedPoster({
 });
 
 /* ============================================================================
-   6. BUILT-IN MULTI-TRAILER PLAYER (TMDB VIDEOS + DYNAMIC ORIGIN + HD FALLBACK)
+   6. BUILT-IN MULTI-TRAILER PLAYER (CONTROLLED MODE FOR LAYERED BACK BUTTON)
    ============================================================================ */
-function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent }) {
-  const [mode, setMode] = useState('card');
+function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent, mode, setMode }) {
   const [videoIdx, setVideoIdx] = useState(0);
 
   useEffect(() => {
-    setMode('card');
     setVideoIdx(0);
   }, [item?.id]);
 
@@ -1420,6 +1418,8 @@ function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent }
 function MovieDetailModal({
   item,
   onClose,
+  trailerMode = 'card',
+  setTrailerMode,
   country = 'EG',
   appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL,
   isCinemaNowPlaying = false,
@@ -1462,6 +1462,7 @@ function MovieDetailModal({
     setDirectTrailerUrl('');
     setSynopsisLang('en');
     setArOverview('');
+    if (setTrailerMode) setTrailerMode('card');
 
     (async () => {
       try {
@@ -1547,7 +1548,7 @@ function MovieDetailModal({
     return () => {
       active = false;
     };
-  }, [item, country, onProvidersLoaded]);
+  }, [item, country, onProvidersLoaded, setTrailerMode]);
 
   if (!item) return null;
   const merged = details || item;
@@ -1676,6 +1677,8 @@ function MovieDetailModal({
             directUrl={directTrailerUrl}
             isDark={isDark}
             accent={accent}
+            mode={trailerMode}
+            setMode={setTrailerMode}
           />
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -3839,7 +3842,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.3</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.4</span>
           </div>
           <button
             type="button"
@@ -4223,8 +4226,9 @@ function CineluxMain() {
   const [cinemaIdsSet, setCinemaIdsSet] = useState(() => new Set());
   const [aiRecs, setAiRecs] = useState([]);
 
-  // Modals
+  // Modals & Active Player Layer
   const [selectedItem, setSelectedItem] = useState(null);
+  const [trailerMode, setTrailerMode] = useState('card');
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [quickSpinOpen, setQuickSpinOpen] = useState(false);
   const [spinOpen, setSpinOpen] = useState(false);
@@ -4286,11 +4290,13 @@ function CineluxMain() {
     });
   }, [country, appDownloadUrl, isDark, accentId, frameMode, mySubs, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap]);
 
-  // Stacked Android APK Hardware Back Button Guard
+  // Stacked Android APK Hardware Back Button Guard (Fullscreen -> Player -> Modal -> Tab -> Exit Confirm)
   const backStackRef = useRef([]);
+  const lastExitAttemptRef = useRef(0);
   const backStateRef = useRef({});
   backStateRef.current = {
     lightbox,
+    trailerMode,
     selectedItem,
     quickSpinOpen,
     spinOpen,
@@ -4315,6 +4321,7 @@ function CineluxMain() {
     if (spinOpen) layers.push('tonight');
     if (quickSpinOpen) layers.push('quickspin');
     if (selectedItem) layers.push('detail');
+    if (selectedItem && trailerMode !== 'card') layers.push('player');
     if (lightbox.open) layers.push('lightbox');
     return layers;
   }, [
@@ -4328,8 +4335,80 @@ function CineluxMain() {
     spinOpen,
     quickSpinOpen,
     selectedItem,
+    trailerMode,
     lightbox.open
   ]);
+
+  const handleStepBack = useCallback(() => {
+    // 1. Exit Fullscreen Video first if active
+    const fsEl =
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement;
+    if (fsEl) {
+      try {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {
+        // ignore
+      }
+      return true;
+    }
+
+    const s = backStateRef.current;
+    // 2. Close active modal / player / filter layer by layer
+    if (s.lightbox?.open) {
+      setLightbox({ open: false, url: '', caption: '' });
+      return true;
+    }
+    if (s.selectedItem && s.trailerMode && s.trailerMode !== 'card') {
+      setTrailerMode('card');
+      return true;
+    }
+    if (s.selectedItem) {
+      setSelectedItem(null);
+      setTrailerMode('card');
+      return true;
+    }
+    if (s.quickSpinOpen) {
+      setQuickSpinOpen(false);
+      return true;
+    }
+    if (s.spinOpen) {
+      setSpinOpen(false);
+      return true;
+    }
+    if (s.advancedOpen) {
+      setAdvancedOpen(false);
+      return true;
+    }
+    if (s.compareOpen) {
+      setCompareOpen(false);
+      return true;
+    }
+    if (s.friendModalOpen) {
+      setFriendModalOpen(false);
+      return true;
+    }
+    if (s.settingsOpen) {
+      setSettingsOpen(false);
+      return true;
+    }
+    if (s.searchQuery && s.searchQuery.trim()) {
+      setSearchQuery('');
+      return true;
+    }
+    if (s.pinnedFilterFeed) {
+      setPinnedFilterFeed(null);
+      return true;
+    }
+    if (s.activeTab !== 'discover') {
+      setActiveTab('discover');
+      return true;
+    }
+    return false;
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.history?.pushState) return;
@@ -4350,35 +4429,67 @@ function CineluxMain() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
+
+    // Seed an anchor history state so hardware back never exits immediately on first tap
+    try {
+      window.history.replaceState({ cineluxRoot: true }, '');
+      window.history.pushState({ cineluxAnchor: true }, '');
+    } catch {
+      // ignore
+    }
+
     const onPopState = () => {
-      const s = backStateRef.current;
-      if (s.lightbox?.open) {
-        setLightbox({ open: false, url: '', caption: '' });
-      } else if (s.selectedItem) {
-        setSelectedItem(null);
-      } else if (s.quickSpinOpen) {
-        setQuickSpinOpen(false);
-      } else if (s.spinOpen) {
-        setSpinOpen(false);
-      } else if (s.advancedOpen) {
-        setAdvancedOpen(false);
-      } else if (s.compareOpen) {
-        setCompareOpen(false);
-      } else if (s.friendModalOpen) {
-        setFriendModalOpen(false);
-      } else if (s.settingsOpen) {
-        setSettingsOpen(false);
-      } else if (s.searchQuery && s.searchQuery.trim()) {
-        setSearchQuery('');
-      } else if (s.pinnedFilterFeed) {
-        setPinnedFilterFeed(null);
-      } else if (s.activeTab !== 'discover') {
-        setActiveTab('discover');
+      const handled = handleStepBack();
+      if (!handled) {
+        const now = Date.now();
+        if (now - lastExitAttemptRef.current < 2000) {
+          const capApp = window.Capacitor?.Plugins?.App;
+          if (capApp?.exitApp) capApp.exitApp();
+        } else {
+          lastExitAttemptRef.current = now;
+          showToast('اضغط رجوع مرة أخرى للخروج من Cinelux');
+          try {
+            window.history.pushState({ cineluxAnchor: true }, '');
+          } catch {
+            // ignore
+          }
+        }
       }
     };
+
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+
+    // Native Capacitor Android Back Button Listener
+    let capListenerHandle = null;
+    const capApp = window.Capacitor?.Plugins?.App;
+    if (capApp?.addListener) {
+      Promise.resolve(
+        capApp.addListener('backButton', () => {
+          const handled = handleStepBack();
+          if (!handled) {
+            const now = Date.now();
+            if (now - lastExitAttemptRef.current < 2000) {
+              if (capApp.exitApp) capApp.exitApp();
+            } else {
+              lastExitAttemptRef.current = now;
+              showToast('اضغط رجوع مرة أخرى للخروج من Cinelux');
+            }
+          }
+        })
+      )
+        .then((handle) => {
+          capListenerHandle = handle;
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (capListenerHandle && typeof capListenerHandle.remove === 'function') {
+        capListenerHandle.remove();
+      }
+    };
+  }, [handleStepBack, showToast]);
 
   const drainProviderQueue = useCallback(async () => {
     if (drainingRef.current) return;
@@ -4941,7 +5052,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 13,
+        version: 14,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
@@ -6098,7 +6209,12 @@ function CineluxMain() {
       {/* Modals */}
       <MovieDetailModal
         item={selectedItem}
-        onClose={() => setSelectedItem(null)}
+        onClose={() => {
+          setSelectedItem(null);
+          setTrailerMode('card');
+        }}
+        trailerMode={trailerMode}
+        setTrailerMode={setTrailerMode}
         country={country}
         appDownloadUrl={appDownloadUrl}
         isCinemaNowPlaying={
@@ -6145,6 +6261,7 @@ function CineluxMain() {
         }}
         onSelectPerson={(name) => {
           setSelectedItem(null);
+          setTrailerMode('card');
           setSearchQuery(name);
           executeSearch(name);
         }}
