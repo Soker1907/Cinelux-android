@@ -27,12 +27,24 @@ jobs:
       - name: Install dependencies and Capacitor Push Notifications
         run: |
           npm install --legacy-peer-deps
-          npm install @capacitor/push-notifications@6 --legacy-peer-deps
+          npm install @capacitor/push-notifications@6 @capacitor/assets --legacy-peer-deps
 
       - name: Initialize Android project if missing
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
+          fi
+
+      - name: Generate App Icons from www/icon-512.png
+        run: |
+          if [ -f "www/icon-512.png" ]; then
+            mkdir -p assets
+            cp www/icon-512.png assets/icon-only.png
+            cp www/icon-512.png assets/icon-foreground.png
+            cp www/icon-512.png assets/icon-background.png
+            cp www/icon-512.png assets/splash.png
+            cp www/icon-512.png assets/splash-dark.png
+            npx capacitor-assets generate --android
           fi
 
       - name: Copy google-services.json to Android app folder
