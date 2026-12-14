@@ -170,8 +170,8 @@ const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
 
 const STORAGE_KEYS = {
   USER: 'cinelux_eg_user_v3',
-  PROVIDERS: 'cinelux_mena_providers_v12_clean',
-  LEGACY_PROVIDERS: 'cinelux_mena_providers_v11_clean'
+  PROVIDERS: 'cinelux_mena_providers_v13_verified',
+  LEGACY_PROVIDERS: 'cinelux_mena_providers_v12_clean'
 };
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APK_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1jrjXYj3jymCJKBA1W1I6B8jvtw9TLciS';
@@ -322,7 +322,7 @@ const ACCENTS = {
   }
 };
 
-// Official TMDB-Supported Streaming Platforms & Brand Colors
+// Verified TMDB Provider IDs for Egypt (EG) & Saudi Arabia (SA)
 const PLATFORMS = {
   Netflix: {
     name: 'Netflix',
@@ -340,14 +340,14 @@ const PLATFORMS = {
   },
   Shahid: {
     name: 'Shahid',
-    tmdbId: 564,
+    tmdbId: 1715,
     ribbon: 'SHAHID',
     color: '#00C853',
     url: (q) => `https://shahid.mbc.net/en/search?q=${encodeURIComponent(q)}`
   },
   'Watch It': {
     name: 'Watch It',
-    tmdbId: 1899,
+    tmdbId: 0,
     ribbon: 'WATCH IT',
     color: '#F59E0B',
     url: (q) => `https://www.watchit.com/#/search?q=${encodeURIComponent(q)}`
@@ -361,7 +361,7 @@ const PLATFORMS = {
   },
   'OSN+': {
     name: 'OSN+',
-    tmdbId: 2102,
+    tmdbId: 629,
     ribbon: 'OSN+',
     color: '#6D28D9',
     url: (q, c = 'EG') => `https://osnplus.com/${c === 'SA' ? 'en-sa' : 'en-eg'}/search?q=${encodeURIComponent(q)}`
@@ -929,28 +929,36 @@ function normalizeMedia(raw, forcedType) {
   };
 }
 
-// Strict TMDB Flatrate Provider Mapper (Excludes paid rentals/purchases)
+// 100% Verified TMDB Flatrate Provider Mapper (Egypt & Saudi Arabia)
 function mapProviderEntry(providerObj) {
   const pid = Number(providerObj?.provider_id || 0);
   const n = String(providerObj?.provider_name || '').trim().toLowerCase();
 
+  // Exclude paid transactional stores (Apple TV Store = 2, Amazon Video = 10, Google Play = 3, YouTube = 192)
   if (pid === 2 || pid === 10 || pid === 3 || pid === 192) return null;
-  if (n === 'apple tv' || n === 'apple itunes' || n === 'amazon video') return null;
+  if (n.includes('apple tv store') || n === 'apple itunes' || n === 'amazon video') return null;
 
-  if (pid === 8 || pid === 1796) return 'Netflix';
-  if (pid === 119 || pid === 9) return 'Prime Video';
-  if (pid === 564 || pid === 1715 || pid === 629) return 'Shahid';
-  if (pid === 1899) return 'Watch It';
-  if (pid === 337 || pid === 122) return 'Disney+';
-  if (pid === 2102 || pid === 464 || pid === 626) return 'OSN+';
-  if (pid === 350 || n.includes('apple tv+') || n.includes('apple tv plus')) return 'Apple TV+';
+  // Netflix (8, 1796)
+  if (pid === 8 || pid === 1796 || n.includes('netflix')) return 'Netflix';
 
-  if (n.includes('netflix')) return 'Netflix';
-  if (n.includes('prime video')) return 'Prime Video';
-  if (n.includes('shahid')) return 'Shahid';
+  // Amazon Prime Video (119, 9)
+  if (pid === 119 || pid === 9 || n.includes('prime video')) return 'Prime Video';
+
+  // OSN+ (629 in EG/SA/AE, plus legacy 2102/464/626)
+  if (pid === 629 || pid === 2102 || pid === 464 || pid === 626 || n.includes('osn')) return 'OSN+';
+
+  // Shahid / Shahid VIP (1715, 564)
+  if (pid === 1715 || pid === 564 || n.includes('shahid')) return 'Shahid';
+
+  // Disney+ (337, 122)
+  if (pid === 337 || pid === 122 || n.includes('disney+')) return 'Disney+';
+
+  // Apple TV+ (350 — TMDB labels flatrate Apple TV+ as "Apple TV" with ID 350)
+  if (pid === 350 || n === 'apple tv' || n.includes('apple tv+') || n.includes('apple tv plus')) return 'Apple TV+';
+
+  // Watch It (matched strictly by name so ID 1899 HBO Max never collides)
   if (n.includes('watch it') || n.includes('watchit')) return 'Watch It';
-  if (n.includes('disney+')) return 'Disney+';
-  if (n.includes('osn')) return 'OSN+';
+
   return null;
 }
 
@@ -1232,17 +1240,27 @@ const FramedPoster = memo(function FramedPoster({
 });
 
 /* ============================================================================
-   6. BUILT-IN TRAILER PLAYER (ZERO AUTO YOUTUBE ERROR 153)
+   6. BUILT-IN MULTI-TRAILER PLAYER (TMDB VIDEOS + DYNAMIC ORIGIN + HD FALLBACK)
    ============================================================================ */
-function BuiltInTrailerPlayer({ item, ytKey, directUrl, isDark }) {
+function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent }) {
   const [mode, setMode] = useState('card');
+  const [videoIdx, setVideoIdx] = useState(0);
 
   useEffect(() => {
     setMode('card');
+    setVideoIdx(0);
   }, [item?.id]);
 
-  const ytWatchUrl = ytKey
-    ? `https://www.youtube.com/watch?v=${ytKey}`
+  const activeVid = ytVideos[videoIdx] || ytVideos[0] || null;
+  const activeKey = activeVid?.key || '';
+
+  const embedOrigin =
+    typeof window !== 'undefined' && window.location?.origin && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'https://soker1907.github.io';
+
+  const ytWatchUrl = activeKey
+    ? `https://www.youtube.com/watch?v=${activeKey}`
     : `https://www.youtube.com/results?search_query=${encodeURIComponent(
         `${item?.title || ''} ${item?.year || ''} official trailer`
       )}`;
@@ -1264,12 +1282,16 @@ function BuiltInTrailerPlayer({ item, ytKey, directUrl, isDark }) {
             playsInline
             className="w-full h-full object-contain bg-black"
           />
-        ) : mode === 'embed' && ytKey ? (
+        ) : mode === 'embed' && activeKey ? (
           <div className="relative w-full h-full bg-black">
             <iframe
-              title={`${item?.title || 'Official'} Trailer`}
-              src={`https://www.youtube-nocookie.com/embed/${ytKey}?autoplay=1&rel=0`}
-              allow="autoplay; encrypted-media; picture-in-picture"
+              key={activeKey}
+              title={activeVid?.name || `${item?.title || 'Official'} Trailer`}
+              src={`https://www.youtube.com/embed/${activeKey}?autoplay=1&rel=0&modestbranding=1&playsinline=1&origin=${encodeURIComponent(
+                embedOrigin
+              )}`}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              referrerPolicy="origin"
               allowFullScreen
               className="w-full h-full border-0"
             />
@@ -1285,6 +1307,8 @@ function BuiltInTrailerPlayer({ item, ytKey, directUrl, isDark }) {
                 onClick={() => {
                   if (directUrl) {
                     setMode('direct');
+                  } else if (activeKey) {
+                    setMode('embed');
                   } else {
                     window.open(ytWatchUrl, '_blank', 'noopener,noreferrer');
                   }
@@ -1298,12 +1322,43 @@ function BuiltInTrailerPlayer({ item, ytKey, directUrl, isDark }) {
                 {item?.title} {item?.year ? `(${item.year})` : ''}
               </div>
               <div className="text-[11px] text-slate-200 mt-0.5">
-                {directUrl ? 'Built-In HD Trailer Ready — Tap to Play' : 'Official Trailer Preview'}
+                {directUrl
+                  ? 'Built-In HD Trailer Ready — Tap to Play'
+                  : activeKey
+                  ? `Play In-App (${activeVid?.type || 'Trailer'}${ytVideos.length > 1 ? ` • ${ytVideos.length} videos` : ''})`
+                  : 'Official Trailer Preview'}
               </div>
             </div>
           </>
         )}
       </div>
+
+      {ytVideos.length > 1 && (
+        <div className="flex items-center overflow-x-auto gap-1.5 pb-0.5 no-scrollbar">
+          {ytVideos.slice(0, 5).map((v, idx) => {
+            const selected = idx === videoIdx && mode === 'embed';
+            return (
+              <button
+                key={v.key}
+                type="button"
+                onClick={() => {
+                  setVideoIdx(idx);
+                  setMode('embed');
+                }}
+                className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold border shrink-0 transition-all active:scale-95 ${
+                  selected
+                    ? `bg-gradient-to-r ${accent?.grad || 'from-sky-500 to-sky-700'} text-white border-transparent`
+                    : isDark
+                    ? 'bg-white/[0.05] border-white/[0.08] text-slate-300'
+                    : 'bg-white border-slate-200 text-slate-700'
+                }`}
+              >
+                ▶ {v.type || 'Trailer'} {idx + 1}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {directUrl && (
@@ -1313,7 +1368,24 @@ function BuiltInTrailerPlayer({ item, ytKey, directUrl, isDark }) {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 shadow-sm active:scale-95 transition-transform"
           >
             <Play className="w-3.5 h-3.5 fill-white" />
-            <span>{mode === 'direct' ? 'Close Built-In HD' : 'Play Built-In HD'}</span>
+            <span>{mode === 'direct' ? 'Close HD' : 'Built-In HD'}</span>
+          </button>
+        )}
+
+        {activeKey && (
+          <button
+            type="button"
+            onClick={() => setMode(mode === 'embed' ? 'card' : 'embed')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border active:scale-95 transition-transform ${
+              mode === 'embed'
+                ? 'bg-sky-600 border-transparent text-white'
+                : isDark
+                ? 'bg-white/[0.07] border-white/[0.09] text-slate-100'
+                : 'bg-white border-slate-200 text-slate-800 shadow-sm'
+            }`}
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>{mode === 'embed' ? 'Close Player' : 'Play In-App'}</span>
           </button>
         )}
 
@@ -1327,30 +1399,15 @@ function BuiltInTrailerPlayer({ item, ytKey, directUrl, isDark }) {
               : 'bg-rose-50 border-rose-200 text-rose-700 shadow-sm'
           }`}
         >
-          <Play className="w-3.5 h-3.5 fill-current" />
-          <span>Watch Official Trailer on YouTube</span>
+          <span>Open on YouTube</span>
           <ExternalLink className="w-3 h-3" />
         </a>
-
-        {ytKey && (
-          <button
-            type="button"
-            onClick={() => setMode(mode === 'embed' ? 'card' : 'embed')}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border active:scale-95 transition-transform ${
-              isDark
-                ? 'bg-white/[0.06] border-white/[0.08] text-slate-200'
-                : 'bg-white border-slate-200 text-slate-700 shadow-sm'
-            }`}
-          >
-            <span>{mode === 'embed' ? 'Close Embed' : 'Try In-App YouTube'}</span>
-          </button>
-        )}
       </div>
 
       {mode === 'embed' && (
         <div className={`text-[11px] flex items-center gap-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           <Info className="w-3.5 h-3.5 shrink-0" />
-          <span>If YouTube restricts mobile preview playback (Error 153), tap Watch Official Trailer on YouTube.</span>
+          <span>لو الفيديو ظهر مقفول حقوق ملكية (Error 153)، جرّب Trailer 2 أو اضغط Open on YouTube.</span>
         </div>
       )}
     </div>
@@ -1436,11 +1493,14 @@ function MovieDetailModal({
             ? extractCountryTheatricalDate(d?.release_dates, country, item.localCinemaDate || normalized.releaseDate)
             : '';
 
-        const vids = d?.videos?.results || [];
-        const yt =
-          vids.find((v) => v.site === 'YouTube' && v.type === 'Trailer' && v.official) ||
-          vids.find((v) => v.site === 'YouTube' && v.type === 'Trailer') ||
-          vids.find((v) => v.site === 'YouTube');
+        const rawVids = (d?.videos?.results || []).filter((v) => v.site === 'YouTube' && v.key);
+        const sortedVids = [...rawVids].sort((a, b) => {
+          const score = (v) =>
+            (v.type === 'Trailer' ? 4 : v.type === 'Teaser' ? 2 : 1) + (v.official ? 2 : 0);
+          return score(b) - score(a);
+        });
+        const yt = sortedVids[0] || null;
+
         const prov = parseWatchProviders(d?.['watch/providers']?.results, country);
         onProvidersLoaded(country, item.mediaType, item.id, prov);
 
@@ -1463,6 +1523,7 @@ function MovieDetailModal({
           runtimeStr,
           imdbId: d?.imdb_id || d?.external_ids?.imdb_id || '',
           ytKey: yt?.key || '',
+          ytVideos: sortedVids,
           providers: prov,
           director,
           cast: (d?.credits?.cast || []).slice(0, 10),
@@ -1495,10 +1556,10 @@ function MovieDetailModal({
   const effectivePlatforms = futureItem ? [] : merged.providers?.platforms || [];
   const effectiveItems = futureItem ? [] : merged.providers?.items || [];
   const statusBadge = getEgyptStatusBadge(merged, { platforms: effectivePlatforms }, isCinemaNowPlaying);
+  const isTv = merged.mediaType === 'tv';
   const showCinemaBox =
     !isTv && (isCinemaNowPlaying || statusBadge?.tone === 'theaters' || statusBadge?.tone === 'soon');
 
-  const isTv = merged.mediaType === 'tv';
   const imdbUrl = merged.imdbId
     ? `https://www.imdb.com/title/${merged.imdbId}/`
     : `https://www.imdb.com/find/?q=${encodeURIComponent(merged.title)}`;
@@ -1609,7 +1670,13 @@ function MovieDetailModal({
         </div>
 
         <div className="p-4 pb-10 space-y-4">
-          <BuiltInTrailerPlayer item={merged} ytKey={merged.ytKey} directUrl={directTrailerUrl} isDark={isDark} />
+          <BuiltInTrailerPlayer
+            item={merged}
+            ytVideos={merged.ytVideos || (merged.ytKey ? [{ key: merged.ytKey, type: 'Trailer' }] : [])}
+            directUrl={directTrailerUrl}
+            isDark={isDark}
+            accent={accent}
+          />
 
           <div className="grid grid-cols-2 gap-2.5">
             <a
@@ -3772,7 +3839,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.2</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.3</span>
           </div>
           <button
             type="button"
@@ -4122,7 +4189,7 @@ function CineluxMain() {
   const [mySubs, setMySubs] = useState(
     Array.isArray(savedUser.mySubs)
       ? savedUser.mySubs.filter((s) => Boolean(PLATFORMS[s]))
-      : ['Netflix', 'Prime Video', 'Shahid', 'Watch It', 'Apple TV+']
+      : ['Netflix', 'Prime Video', 'Shahid', 'Watch It', 'OSN+', 'Apple TV+']
   );
   const [onlyMyApps, setOnlyMyApps] = useState(false);
   const [originFilter, setOriginFilter] = useState('all');
@@ -4874,7 +4941,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 12,
+        version: 13,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
