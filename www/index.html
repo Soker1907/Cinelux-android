@@ -103,7 +103,7 @@
 
 const { useState, useEffect, useMemo, useCallback, useRef, memo, startTransition } = React;
 
-// Zero-dependency crisp inline SVG Lucide icons (100% identical to lucide-react, works offline & inside Android APK WebView!)
+// Zero-dependency crisp inline SVG Lucide icons
 const createLucideIcon = (paths) => ({ className = 'w-4 h-4', ...props }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -158,7 +158,7 @@ const Zap = createLucideIcon(<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 
 const Users = createLucideIcon(<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>);
 
 /* ============================================================================
-   1. CONSTANTS, TMDB KEYS, EGYPT PLATFORMS & CURATED FALLBACK CATALOG
+   1. CONSTANTS, TMDB KEYS, PLATFORMS, CINEMA CHAINS & FALLBACK CATALOG
    ============================================================================ */
 const PRIMARY_TMDB_KEY = '15d2ea6d0dc1d476efbca3eba2b9bbfb';
 const BACKUP_TMDB_KEY = '4ef0d7355d9ffb5151e987764708ce96';
@@ -170,8 +170,8 @@ const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
 
 const STORAGE_KEYS = {
   USER: 'cinelux_eg_user_v3',
-  PROVIDERS: 'cinelux_mena_providers_v11_clean',
-  LEGACY_PROVIDERS: 'cinelux_mena_providers_v10_strict'
+  PROVIDERS: 'cinelux_mena_providers_v12_clean',
+  LEGACY_PROVIDERS: 'cinelux_mena_providers_v11_clean'
 };
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APK_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1jrjXYj3jymCJKBA1W1I6B8jvtw9TLciS';
@@ -387,7 +387,20 @@ const REGIONS = {
     arLocale: 'ar-EG',
     cinemaTitle: 'Egypt Cinemas — Now Playing',
     cinemaBadge: 'In Theaters (EG)',
-    cinemaRoadmap: 'VOX Cinemas, CIMA, Galaxy, Point 90 & IMAX Egypt'
+    cinemaRoadmap: 'VOX Cinemas, CIMA, Galaxy, Point 90 & IMAX Egypt',
+    ticketEstimate: 'من 150 ج.م (Standard – IMAX)',
+    bookingLinks: (title) => [
+      {
+        name: 'VOX Egypt',
+        color: '#E11D48',
+        url: `https://egy.voxcinemas.com/movies/whatson?q=${encodeURIComponent(title)}`
+      },
+      {
+        name: 'elCinema (مواعيد وقاعات)',
+        color: '#0284C7',
+        url: `https://elcinema.com/search/?q=${encodeURIComponent(title)}`
+      }
+    ]
   },
   SA: {
     code: 'SA',
@@ -398,7 +411,20 @@ const REGIONS = {
     arLocale: 'ar-SA',
     cinemaTitle: 'Saudi Cinemas — Now Playing',
     cinemaBadge: 'In Theaters (SA)',
-    cinemaRoadmap: 'VOX Cinemas KSA, Muvi Cinemas, AMC & Empire KSA'
+    cinemaRoadmap: 'VOX Cinemas KSA, Muvi Cinemas, AMC & Empire KSA',
+    ticketEstimate: 'من 45 ر.س (Standard – VIP)',
+    bookingLinks: (title) => [
+      {
+        name: 'VOX KSA',
+        color: '#E11D48',
+        url: `https://ksa.voxcinemas.com/movies/whatson?q=${encodeURIComponent(title)}`
+      },
+      {
+        name: 'Muvi Cinemas',
+        color: '#6D28D9',
+        url: `https://www.muvicinemas.com/en/movies?search=${encodeURIComponent(title)}`
+      }
+    ]
   }
 };
 
@@ -606,6 +632,32 @@ function isFutureRelease(item) {
   const now = new Date();
   const todayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return relTs > todayTs;
+}
+
+function formatCinemaDate(dateStr) {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return dateStr.slice(0, 10);
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch {
+    return dateStr.slice(0, 10);
+  }
+}
+
+function extractCountryTheatricalDate(releaseDatesObj, countryCode, fallbackDate = '') {
+  const list = Array.isArray(releaseDatesObj?.results) ? releaseDatesObj.results : [];
+  const countryEntry = list.find((r) => r?.iso_3166_1 === countryCode);
+  if (countryEntry && Array.isArray(countryEntry.release_dates)) {
+    const theatrical =
+      countryEntry.release_dates.find((rd) => rd.type === 3 && rd.release_date) ||
+      countryEntry.release_dates.find((rd) => rd.type === 2 && rd.release_date) ||
+      countryEntry.release_dates.find((rd) => rd.release_date);
+    if (theatrical?.release_date) {
+      return theatrical.release_date.slice(0, 10);
+    }
+  }
+  return fallbackDate || '';
 }
 
 function getProviderEntry(providersMap, country, mediaType, id, item = null) {
@@ -1073,7 +1125,7 @@ function CineluxIntroSplash({ visible, onFinish }) {
 }
 
 /* ============================================================================
-   5. FRAMED POSTER COMPONENT (PLATFORM GLOW FRAME + EGYPT STATUS BADGES)
+   5. FRAMED POSTER COMPONENT (PLATFORM GLOW FRAME + STATUS BADGES)
    ============================================================================ */
 const FramedPoster = memo(function FramedPoster({
   item,
@@ -1306,13 +1358,14 @@ function BuiltInTrailerPlayer({ item, ytKey, directUrl, isDark }) {
 }
 
 /* ============================================================================
-   7. MOVIE & TV DETAIL MODAL (BRIGHT LIGHT / OBSIDIAN DARK + ARABIC SYNOPSIS)
+   7. MOVIE & TV DETAIL MODAL (CINEMA RELEASE DATE + BOOKING + ARABIC SYNOPSIS)
    ============================================================================ */
 function MovieDetailModal({
   item,
   onClose,
   country = 'EG',
   appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL,
+  isCinemaNowPlaying = false,
   isDark,
   accent,
   frameMode,
@@ -1356,9 +1409,14 @@ function MovieDetailModal({
     (async () => {
       try {
         const ep = item.mediaType === 'tv' ? `/tv/${item.id}` : `/movie/${item.id}`;
+        const appendFields =
+          item.mediaType === 'tv'
+            ? 'videos,watch/providers,credits,similar,external_ids'
+            : 'videos,watch/providers,credits,similar,external_ids,release_dates';
+
         const [d, arData] = await Promise.all([
           tmdbFetch(ep, {
-            append_to_response: 'videos,watch/providers,credits,similar,external_ids',
+            append_to_response: appendFields,
             language: 'en-US'
           }),
           tmdbFetch(ep, { language: (REGIONS[country] || REGIONS.EG).arLocale }).catch(() => null)
@@ -1373,6 +1431,11 @@ function MovieDetailModal({
         }
 
         const normalized = normalizeMedia(d, item.mediaType);
+        const localTheatricalDate =
+          item.mediaType === 'movie'
+            ? extractCountryTheatricalDate(d?.release_dates, country, item.localCinemaDate || normalized.releaseDate)
+            : '';
+
         const vids = d?.videos?.results || [];
         const yt =
           vids.find((v) => v.site === 'YouTube' && v.type === 'Trailer' && v.official) ||
@@ -1396,6 +1459,7 @@ function MovieDetailModal({
 
         setDetails({
           ...normalized,
+          localCinemaDate: localTheatricalDate,
           runtimeStr,
           imdbId: d?.imdb_id || d?.external_ids?.imdb_id || '',
           ytKey: yt?.key || '',
@@ -1430,6 +1494,9 @@ function MovieDetailModal({
   const futureItem = isFutureRelease(merged);
   const effectivePlatforms = futureItem ? [] : merged.providers?.platforms || [];
   const effectiveItems = futureItem ? [] : merged.providers?.items || [];
+  const statusBadge = getEgyptStatusBadge(merged, { platforms: effectivePlatforms }, isCinemaNowPlaying);
+  const showCinemaBox =
+    !isTv && (isCinemaNowPlaying || statusBadge?.tone === 'theaters' || statusBadge?.tone === 'soon');
 
   const isTv = merged.mediaType === 'tv';
   const imdbUrl = merged.imdbId
@@ -1463,7 +1530,7 @@ function MovieDetailModal({
       merged.genres?.length ? `🎭 ${merged.genres.slice(0, 3).join(' • ')}` : '',
       plats.length
         ? `📺 Watch in ${regInfo.flag} ${regInfo.name}: *${plats.join(' • ')}*`
-        : `⏳ Status (${regInfo.flag} ${regInfo.short}): ${futureItem ? 'Coming Soon' : 'No Local Stream'}`,
+        : `🎟️ Status (${regInfo.flag} ${regInfo.short}): ${statusBadge?.label || 'In Theaters / TBA'}`,
       `▶️ Official Trailer: ${ytShareUrl}`,
       code ? `🔗 Open in Cinelux: ${code}` : '✨ Shared via Cinelux',
       cleanApkUrl(appDownloadUrl) ? `📲 Download Cinelux App: ${cleanApkUrl(appDownloadUrl)}` : ''
@@ -1476,6 +1543,7 @@ function MovieDetailModal({
 
   const curSeason = episodeProgress?.season || 1;
   const curEpisode = episodeProgress?.episode || 1;
+  const startDateDisplay = formatCinemaDate(merged.localCinemaDate || merged.releaseDate);
 
   const sectionCardCls = isDark
     ? 'bg-[#0F1626]/85 backdrop-blur-xl border border-white/[0.07] text-slate-100'
@@ -1580,7 +1648,7 @@ function MovieDetailModal({
                 platforms={effectivePlatforms}
                 frameMode={frameMode}
                 isDark={isDark}
-                statusBadge={getEgyptStatusBadge(merged, { platforms: effectivePlatforms }, false)}
+                statusBadge={statusBadge}
                 onClick={() =>
                   merged.posterPath && onOpenLightbox(`${IMG_ORIG}${merged.posterPath}`, `${merged.title} — 4K Poster`)
                 }
@@ -1719,6 +1787,78 @@ function MovieDetailModal({
             </button>
           </div>
 
+          {showCinemaBox && (
+            <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-2.5`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <Ticket className="w-4 h-4 text-amber-500" />
+                  <span
+                    className={`text-[11px] font-extrabold uppercase tracking-wider ${
+                      isDark ? 'text-slate-300' : 'text-slate-700'
+                    }`}
+                  >
+                    {regInfo.flag} {regInfo.name} Cinema Info
+                  </span>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                    futureItem
+                      ? isDark
+                        ? 'bg-sky-500/20 text-sky-300'
+                        : 'bg-sky-50 text-sky-800 border border-sky-200'
+                      : isDark
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'bg-amber-50 text-amber-800 border border-amber-200'
+                  }`}
+                >
+                  {futureItem ? 'Coming Soon' : 'Now Playing'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div
+                  className={`p-2.5 rounded-xl border ${
+                    isDark ? 'bg-white/[0.03] border-white/[0.06]' : 'bg-slate-50 border-slate-200/70'
+                  }`}
+                >
+                  <div className="text-[10px] font-semibold text-slate-400">
+                    {futureItem ? 'تاريخ النزول في السينما' : 'بداية العرض في ' + regInfo.nameAr}
+                  </div>
+                  <div className="font-extrabold mt-0.5">{startDateDisplay || 'قريباً'}</div>
+                </div>
+                <div
+                  className={`p-2.5 rounded-xl border ${
+                    isDark ? 'bg-white/[0.03] border-white/[0.06]' : 'bg-slate-50 border-slate-200/70'
+                  }`}
+                >
+                  <div className="text-[10px] font-semibold text-slate-400">متوسط سعر التذكرة</div>
+                  <div className="font-extrabold mt-0.5">{regInfo.ticketEstimate}</div>
+                </div>
+              </div>
+
+              <div className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                <b>دور العرض:</b> {regInfo.cinemaRoadmap}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-0.5">
+                {regInfo.bookingLinks(merged.title).map((bk) => (
+                  <a
+                    key={bk.name}
+                    href={bk.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ backgroundColor: bk.color }}
+                    className="py-2 px-3 rounded-xl text-[11px] font-extrabold text-white flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                  >
+                    <Ticket className="w-3.5 h-3.5" />
+                    <span className="truncate">{bk.name}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {isTv && (
             <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-2.5`}>
               <div className="flex items-center justify-between">
@@ -1808,7 +1948,7 @@ function MovieDetailModal({
               </span>
               <span className={`text-[11px] font-bold ${isDark ? accent.textDark : accent.textLight}`}>
                 {futureItem
-                  ? `Coming Soon (${merged.releaseDate})`
+                  ? `Coming Soon (${startDateDisplay})`
                   : effectivePlatforms.length > 0
                   ? `${regInfo.flag} Streaming in ${regInfo.name}`
                   : merged.providers?.regionLabel || (loading ? `Checking ${regInfo.code}...` : `${regInfo.flag} ${regInfo.name}`)}
@@ -1868,7 +2008,7 @@ function MovieDetailModal({
               <div className={`text-xs py-1 flex items-center justify-between gap-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 <span>
                   {futureItem
-                    ? `Scheduled release: ${merged.releaseDate}. Streaming availability appears after release.`
+                    ? `Scheduled cinema release: ${startDateDisplay}. Streaming availability appears after theatrical run.`
                     : loading
                     ? `Checking ${regInfo.name} subscription platforms...`
                     : `Not on a flat-rate subscription in ${regInfo.name} yet (paid rentals excluded).`}
@@ -1879,7 +2019,7 @@ function MovieDetailModal({
                       isDark ? 'bg-white/[0.08] text-slate-200' : 'bg-slate-200/80 text-slate-800'
                     }`}
                   >
-                    {getEgyptStatusBadge(merged, { platforms: effectivePlatforms }, false)?.label || 'Awaiting Streaming'}
+                    {statusBadge?.label || 'Awaiting Streaming'}
                   </span>
                 )}
               </div>
@@ -2074,7 +2214,7 @@ function MovieDetailModal({
 }
 
 /* ============================================================================
-   8. ADVANCED SEARCH MODAL (GENRE, YEAR, EGYPT PLATFORM, RATING, LANGUAGE, SORT)
+   8. ADVANCED SEARCH MODAL (GENRE, YEAR, PLATFORM, RATING, LANGUAGE, SORT)
    ============================================================================ */
 function AdvancedSearchModal({
   open,
@@ -3632,7 +3772,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.1</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.2</span>
           </div>
           <button
             type="button"
@@ -4254,18 +4394,52 @@ function CineluxMain() {
     setSelectedGenre(0);
   }, [mediaType]);
 
+  // Country-Specific Cinema Now Playing (Regional Theatrical Releases + Arabic Local Hits)
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        let res = await tmdbFetch('/movie/now_playing', { region: country, language: 'en-US' });
-        let list = (res?.results || []).filter((r) => r?.poster_path).map((r) => normalizeMedia(r, 'movie'));
-        if (list.length === 0) {
-          res = await tmdbFetch('/movie/now_playing', { language: 'en-US' });
-          list = (res?.results || []).filter((r) => r?.poster_path).map((r) => normalizeMedia(r, 'movie'));
-        }
+        const now = new Date();
+        const todayStr = now.toISOString().slice(0, 10);
+        const past45 = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+        const [regionalRes, arRes, nowPlayingRes] = await Promise.all([
+          tmdbFetch('/discover/movie', {
+            region: country,
+            with_release_type: '2|3',
+            'release_date.gte': past45,
+            'release_date.lte': todayStr,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/movie', {
+            with_original_language: 'ar',
+            ...(country === 'EG' ? { with_origin_country: 'EG' } : {}),
+            'primary_release_date.gte': past45,
+            'primary_release_date.lte': todayStr,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/movie/now_playing', { region: country, language: 'en-US' }).catch(() => ({ results: [] }))
+        ]);
+
+        const seen = new Set();
+        const combinedRaw = [
+          ...(arRes?.results || []).slice(0, 6),
+          ...(regionalRes?.results || []),
+          ...(nowPlayingRes?.results || [])
+        ];
+        const list = combinedRaw
+          .filter((r) => {
+            if (!r?.poster_path || !r?.id || seen.has(r.id)) return false;
+            seen.add(r.id);
+            return true;
+          })
+          .slice(0, 22)
+          .map((r) => normalizeMedia(r, 'movie'));
+
         if (active) {
-          const final = list.length > 0 ? list.slice(0, 20) : FALLBACK_CATALOG.filter((i) => i.mediaType === 'movie');
+          const final = list.length > 0 ? list : FALLBACK_CATALOG.filter((i) => i.mediaType === 'movie');
           setCinemaList(final);
           setCinemaIdsSet(new Set(final.map((m) => m.id)));
           hydrateProviders(final);
@@ -4700,7 +4874,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 11,
+        version: 12,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
@@ -4788,6 +4962,7 @@ function CineluxMain() {
     const epProg = item.mediaType === 'tv' ? episodesMap[k] : null;
     const inEgyptCinema = forceCinema || (item.mediaType === 'movie' && cinemaIdsSet.has(item.id));
     const statusBadge = getEgyptStatusBadge(item, provEntry, inEgyptCinema);
+    const cinemaStartStr = forceCinema && item.releaseDate ? formatCinemaDate(item.releaseDate) : '';
 
     return (
       <article
@@ -4967,6 +5142,31 @@ function CineluxMain() {
               </button>
             </div>
 
+            {forceCinema && (
+              <div
+                className={`mt-1.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold ${
+                  isDark ? 'text-slate-300' : 'text-slate-700'
+                }`}
+              >
+                {cinemaStartStr && (
+                  <span
+                    className={`px-2 py-0.5 rounded-md border ${
+                      isDark ? 'bg-white/[0.04] border-white/[0.08]' : 'bg-slate-50 border-slate-200/80'
+                    }`}
+                  >
+                    📅 من {cinemaStartStr}
+                  </span>
+                )}
+                <span
+                  className={`px-2 py-0.5 rounded-md border ${
+                    isDark ? 'bg-amber-500/10 border-amber-500/20 text-amber-300' : 'bg-amber-50/80 border-amber-200/80 text-amber-900'
+                  }`}
+                >
+                  🎟️ {regInfo.ticketEstimate}
+                </span>
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-1 mt-1.5">
               {(item.genres || []).slice(0, 3).map((g) => (
                 <span
@@ -4981,7 +5181,32 @@ function CineluxMain() {
             </div>
           </div>
 
-          {plats.length > 0 && (
+          {forceCinema ? (
+            <div
+              className={`flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t ${
+                isDark ? 'border-white/[0.07]' : 'border-slate-200/70'
+              }`}
+            >
+              {regInfo.bookingLinks(item.title).map((bk) => (
+                <a
+                  key={bk.name}
+                  href={bk.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10.5px] font-bold border ${
+                    isDark
+                      ? 'bg-white/[0.05] border-white/[0.07] text-slate-200'
+                      : 'bg-white border-slate-200/80 text-slate-800'
+                  }`}
+                >
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: bk.color }} />
+                  <span>{bk.name}</span>
+                  <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                </a>
+              ))}
+            </div>
+          ) : plats.length > 0 ? (
             <div
               className={`flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t ${
                 isDark ? 'border-white/[0.07]' : 'border-slate-200/70'
@@ -5010,7 +5235,7 @@ function CineluxMain() {
                 );
               })}
             </div>
-          )}
+          ) : null}
         </div>
       </article>
     );
@@ -5593,9 +5818,9 @@ function CineluxMain() {
                 </span>
               </div>
               <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                Live theatrical releases in {regInfo.name}.{' '}
-                <b className={isDark ? 'text-slate-200' : 'text-slate-900'}>Cinemas:</b>{' '}
-                <b>{regInfo.cinemaRoadmap}</b>.
+                عروض السينما الحالية في {regInfo.nameAr} (عربي + عالمي).{' '}
+                <b className={isDark ? 'text-slate-200' : 'text-slate-900'}>السينمات:</b>{' '}
+                <b>{regInfo.cinemaRoadmap}</b> &bull; <b className="text-amber-500">{regInfo.ticketEstimate}</b>.
               </p>
             </div>
 
@@ -5809,6 +6034,9 @@ function CineluxMain() {
         onClose={() => setSelectedItem(null)}
         country={country}
         appDownloadUrl={appDownloadUrl}
+        isCinemaNowPlaying={
+          selectedItem ? selectedItem.mediaType === 'movie' && cinemaIdsSet.has(selectedItem.id) : false
+        }
         isDark={isDark}
         accent={accent}
         frameMode={frameMode}
