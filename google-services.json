@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "869575871766",
+    "project_id": "cinelux-fc882",
+    "storage_bucket": "cinelux-fc882.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:869575871766:android:1e4ee2128e8ddcf8605437",
+        "android_client_info": {
+          "package_name": "com.cinelux.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAylzLDMqHlQ9Rmzs3iGug1AJrnl_VZOY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
