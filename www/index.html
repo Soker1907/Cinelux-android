@@ -156,6 +156,8 @@ const Info = createLucideIcon(<><circle cx="12" cy="12" r="10" /><path d="M12 16
 const RefreshCw = createLucideIcon(<><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></>);
 const Zap = createLucideIcon(<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />);
 const Users = createLucideIcon(<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>);
+const Layers = createLucideIcon(<><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></>);
+const HistoryIcon = createLucideIcon(<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></>);
 
 /* ============================================================================
    1. CONSTANTS, TMDB KEYS, PLATFORMS, CINEMA CHAINS & FALLBACK CATALOG
@@ -385,7 +387,7 @@ const REGIONS = {
     name: 'Egypt',
     nameAr: 'مصر',
     arLocale: 'ar-EG',
-    cinemaTitle: 'Egypt Cinemas — Now Playing',
+    cinemaTitle: 'Egypt Cinemas',
     cinemaBadge: 'In Theaters (EG)',
     cinemaRoadmap: 'VOX Cinemas, CIMA, Galaxy, Point 90 & IMAX Egypt',
     ticketEstimate: 'من 150 ج.م (Standard – IMAX)',
@@ -409,7 +411,7 @@ const REGIONS = {
     name: 'Saudi Arabia',
     nameAr: 'السعودية',
     arLocale: 'ar-SA',
-    cinemaTitle: 'Saudi Cinemas — Now Playing',
+    cinemaTitle: 'Saudi Cinemas',
     cinemaBadge: 'In Theaters (SA)',
     cinemaRoadmap: 'VOX Cinemas KSA, Muvi Cinemas, AMC & Empire KSA',
     ticketEstimate: 'من 45 ر.س (Standard – VIP)',
@@ -1413,7 +1415,7 @@ function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent, 
 }
 
 /* ============================================================================
-   7. MOVIE & TV DETAIL MODAL (CINEMA RELEASE DATE + BOOKING + ARABIC SYNOPSIS)
+   7. MOVIE & TV DETAIL MODAL (COLLECTION + SEASONS + CINEMA + ARABIC SYNOPSIS)
    ============================================================================ */
 function MovieDetailModal({
   item,
@@ -1448,21 +1450,25 @@ function MovieDetailModal({
   onShareToast
 }) {
   const [details, setDetails] = useState(null);
+  const [collectionData, setCollectionData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [directTrailerUrl, setDirectTrailerUrl] = useState('');
   const [synopsisLang, setSynopsisLang] = useState('en');
   const [arOverview, setArOverview] = useState('');
   const [translatingAr, setTranslatingAr] = useState(false);
+  const scrollContainerRef = useRef(null);
 
   useEffect(() => {
     if (!item) return undefined;
     let active = true;
     setLoading(true);
     setDetails(null);
+    setCollectionData(null);
     setDirectTrailerUrl('');
     setSynopsisLang('en');
     setArOverview('');
     if (setTrailerMode) setTrailerMode('card');
+    if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0;
 
     (async () => {
       try {
@@ -1518,6 +1524,11 @@ function MovieDetailModal({
             ? `${Math.floor(d.runtime / 60)}h ${d.runtime % 60}m`
             : '';
 
+        const tvSeasons =
+          item.mediaType === 'tv' && Array.isArray(d?.seasons)
+            ? d.seasons.filter((s) => s.season_number > 0)
+            : [];
+
         setDetails({
           ...normalized,
           localCinemaDate: localTheatricalDate,
@@ -1527,12 +1538,29 @@ function MovieDetailModal({
           ytVideos: sortedVids,
           providers: prov,
           director,
+          seasons: tvSeasons,
           cast: (d?.credits?.cast || []).slice(0, 10),
           similar: (d?.similar?.results || [])
             .filter((r) => r?.poster_path)
             .slice(0, 10)
             .map((r) => normalizeMedia(r, item.mediaType))
         });
+
+        // Fetch Movie Collection / Franchise parts if movie belongs to a series
+        if (item.mediaType === 'movie' && d?.belongs_to_collection?.id) {
+          tmdbFetch(`/collection/${d.belongs_to_collection.id}`, { language: 'en-US' })
+            .then((col) => {
+              if (!active || !Array.isArray(col?.parts)) return;
+              const parts = col.parts
+                .filter((p) => p?.poster_path)
+                .map((p) => normalizeMedia(p, 'movie'))
+                .sort((a, b) => (a.releaseDate || '9999').localeCompare(b.releaseDate || '9999'));
+              if (parts.length > 1) {
+                setCollectionData({ name: col.name, parts });
+              }
+            })
+            .catch(() => {});
+        }
 
         if (item.mediaType === 'movie') {
           const previewUrl = await fetchItunesTrailer(normalized.title, normalized.year);
@@ -1616,11 +1644,12 @@ function MovieDetailModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${
+      className={`fixed inset-0 z-[60] flex items-end sm:items-center justify-center animate-fadeIn ${
         isDark ? 'bg-black/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
       }`}
     >
       <div
+        ref={scrollContainerRef}
         className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${
           isDark
             ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100'
@@ -1929,8 +1958,9 @@ function MovieDetailModal({
             </div>
           )}
 
+          {/* TV Seasons Breakdown + Progress Tracker */}
           {isTv && (
-            <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-2.5`}>
+            <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-3`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Tv className={`w-3.5 h-3.5 ${isDark ? accent.textDark : accent.textLight}`} />
@@ -1939,13 +1969,44 @@ function MovieDetailModal({
                       isDark ? 'text-slate-400' : 'text-slate-500'
                     }`}
                   >
-                    Episode Progress Tracker
+                    Seasons &amp; Episode Tracker
                   </span>
                 </div>
                 <span className={`text-xs font-extrabold ${isDark ? accent.textDark : accent.textLight}`}>
                   S{curSeason} &bull; E{curEpisode}
                 </span>
               </div>
+
+              {merged.seasons?.length > 0 && (
+                <div className="flex overflow-x-auto gap-2 pb-1 no-scrollbar">
+                  {merged.seasons.map((sn) => {
+                    const activeSn = curSeason === sn.season_number;
+                    return (
+                      <button
+                        key={sn.id || sn.season_number}
+                        type="button"
+                        onClick={() => onUpdateEpisodeProgress(sn.season_number, 1)}
+                        className={`p-2 rounded-xl border text-left shrink-0 w-[112px] transition-all active:scale-95 ${
+                          activeSn
+                            ? isDark
+                              ? accent.softDark
+                              : accent.softLight
+                            : isDark
+                            ? 'bg-white/[0.04] border-white/[0.07] text-slate-300'
+                            : 'bg-slate-50 border-slate-200/80 text-slate-800'
+                        }`}
+                      >
+                        <div className="text-[11px] font-extrabold truncate">
+                          Season {sn.season_number}
+                        </div>
+                        <div className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {sn.episode_count || '?'} Eps{sn.air_date ? ` • ${sn.air_date.slice(0, 4)}` : ''}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div
@@ -2003,6 +2064,49 @@ function MovieDetailModal({
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Movie Collection / Franchise Parts */}
+          {collectionData && collectionData.parts?.length > 1 && (
+            <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-2.5`}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Layers className={`w-3.5 h-3.5 shrink-0 ${isDark ? accent.textDark : accent.textLight}`} />
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider truncate">
+                    {collectionData.name}
+                  </span>
+                </div>
+                <span className={`text-[10.5px] font-bold shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {collectionData.parts.length} Parts
+                </span>
+              </div>
+              <div className="flex overflow-x-auto gap-2.5 pb-1 snap-x no-scrollbar">
+                {collectionData.parts.map((part, idx) => {
+                  const isCurrent = part.id === merged.id;
+                  return (
+                    <div
+                      key={part.id}
+                      onClick={() => {
+                        if (!isCurrent) onOpenSimilar(part);
+                      }}
+                      className={`w-[96px] shrink-0 snap-start cursor-pointer transition-transform active:scale-95 ${
+                        isCurrent ? 'opacity-100' : 'opacity-85 hover:opacity-100'
+                      }`}
+                    >
+                      <div className={`rounded-2xl ${isCurrent ? 'ring-2 ring-amber-400' : ''}`}>
+                        <FramedPoster item={part} frameMode={frameMode} isDark={isDark} showScore />
+                      </div>
+                      <div className="text-[10.5px] font-bold mt-1 truncate">
+                        #{idx + 1} {part.title}
+                      </div>
+                      <div className={`text-[9.5px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                        {part.year || 'TBA'}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -2284,7 +2388,7 @@ function MovieDetailModal({
 }
 
 /* ============================================================================
-   8. ADVANCED SEARCH MODAL (GENRE, YEAR, PLATFORM, RATING, LANGUAGE, SORT)
+   8. ADVANCED SEARCH MODAL (PRESERVES SCROLL & RESULTS WHEN OPENING A MOVIE)
    ============================================================================ */
 function AdvancedSearchModal({
   open,
@@ -2314,8 +2418,8 @@ function AdvancedSearchModal({
   const [searchedOnce, setSearchedOnce] = useState(false);
 
   useEffect(() => {
-    if (open) setType(defaultMediaType || 'movie');
-  }, [open, defaultMediaType]);
+    if (open && !searchedOnce) setType(defaultMediaType || 'movie');
+  }, [open, defaultMediaType, searchedOnce]);
 
   if (!open) return null;
 
@@ -2691,7 +2795,7 @@ function AdvancedSearchModal({
                       <div
                         key={itemKey(it.mediaType, it.id)}
                         onClick={() => {
-                          onClose();
+                          // Keep AdvancedSearchModal open underneath so Back returns to exact scroll position!
                           onOpenItem(it);
                         }}
                         className="cursor-pointer active:scale-95 transition-transform"
@@ -3018,7 +3122,6 @@ function QuickSpinModal({
                 disabled={!winner || spinning}
                 onClick={() => {
                   if (!winner) return;
-                  onClose();
                   onPickWinner(winner);
                 }}
                 className={`col-span-6 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md active:scale-95 transition-transform disabled:opacity-50`}
@@ -3265,10 +3368,7 @@ function FriendPicksModal({
                   return (
                     <div key={k} className="space-y-1">
                       <div
-                        onClick={() => {
-                          onClose();
-                          onOpenItem(it);
-                        }}
+                        onClick={() => onOpenItem(it)}
                         className="cursor-pointer active:scale-95 transition-transform"
                       >
                         <FramedPoster item={it} frameMode={frameMode} isDark={isDark} showScore />
@@ -3653,10 +3753,7 @@ function SpinTonightModal({
                 <div className="flex gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      onClose();
-                      onPickWinner(winner);
-                    }}
+                    onClick={() => onPickWinner(winner)}
                     className={`flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r ${accent.grad}`}
                   >
                     Open Details &amp; Trailer
@@ -3749,10 +3846,7 @@ function CompareModal({ items, country = 'EG', providersMap, ratingsMap, isDark,
               return (
                 <div
                   key={k}
-                  onClick={() => {
-                    onClose();
-                    onOpenItem(m);
-                  }}
+                  onClick={() => onOpenItem(m)}
                   className={`p-3 rounded-2xl border text-center cursor-pointer active:scale-95 transition-transform ${
                     isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'
                   }`}
@@ -3842,7 +3936,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.4</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.5</span>
           </div>
           <button
             type="button"
@@ -4183,7 +4277,11 @@ function CineluxMain() {
 
   // Theme & Visual Preferences
   const [country, setCountry] = useState(savedUser.country === 'SA' ? 'SA' : 'EG');
-  const [appDownloadUrl, setAppDownloadUrl] = useState(() => (typeof savedUser.appDownloadUrl === 'string' && savedUser.appDownloadUrl.trim() ? savedUser.appDownloadUrl.trim() : DEFAULT_APK_DOWNLOAD_URL));
+  const [appDownloadUrl, setAppDownloadUrl] = useState(() =>
+    typeof savedUser.appDownloadUrl === 'string' && savedUser.appDownloadUrl.trim()
+      ? savedUser.appDownloadUrl.trim()
+      : DEFAULT_APK_DOWNLOAD_URL
+  );
   const [isDark, setIsDark] = useState(Boolean(savedUser.isDark));
   const [accentId, setAccentId] = useState(
     savedUser.accentId && ACCENTS[savedUser.accentId] ? savedUser.accentId : 'sapphire'
@@ -4197,13 +4295,17 @@ function CineluxMain() {
   const [onlyMyApps, setOnlyMyApps] = useState(false);
   const [originFilter, setOriginFilter] = useState('all');
 
-  // User Library State
+  // User Library State + Recently Viewed
   const [likesMap, setLikesMap] = useState(savedUser.likesMap || {});
   const [watchlistMap, setWatchlistMap] = useState(savedUser.watchlistMap || {});
   const [seenMap, setSeenMap] = useState(savedUser.seenMap || {});
   const [ratingsMap, setRatingsMap] = useState(savedUser.ratingsMap || {});
   const [notesMap, setNotesMap] = useState(savedUser.notesMap || {});
   const [episodesMap, setEpisodesMap] = useState(savedUser.episodesMap || {});
+  const [recentViewed, setRecentViewed] = useState(
+    Array.isArray(savedUser.recentViewed) ? savedUser.recentViewed.slice(0, 10) : []
+  );
+  const [libraryFilter, setLibraryFilter] = useState('all');
 
   // Navigation & Feeds
   const [activeTab, setActiveTab] = useState('discover');
@@ -4222,7 +4324,9 @@ function CineluxMain() {
   const [popularList, setPopularList] = useState([]);
   const [selectedGenre, setSelectedGenre] = useState(0);
   const [exploreList, setExploreList] = useState([]);
+  const [cinemaMode, setCinemaMode] = useState('now');
   const [cinemaList, setCinemaList] = useState([]);
+  const [upcomingCinemaList, setUpcomingCinemaList] = useState([]);
   const [cinemaIdsSet, setCinemaIdsSet] = useState(() => new Set());
   const [aiRecs, setAiRecs] = useState([]);
 
@@ -4286,13 +4390,40 @@ function CineluxMain() {
       seenMap,
       ratingsMap,
       notesMap,
-      episodesMap
+      episodesMap,
+      recentViewed
     });
-  }, [country, appDownloadUrl, isDark, accentId, frameMode, mySubs, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap]);
+  }, [
+    country,
+    appDownloadUrl,
+    isDark,
+    accentId,
+    frameMode,
+    mySubs,
+    likesMap,
+    watchlistMap,
+    seenMap,
+    ratingsMap,
+    notesMap,
+    episodesMap,
+    recentViewed
+  ]);
 
-  // Stacked Android APK Hardware Back Button Guard (Fullscreen -> Player -> Modal -> Tab -> Exit Confirm)
-  const backStackRef = useRef([]);
+  const openItemDetail = useCallback((it) => {
+    if (!it?.id) return;
+    setSelectedItem(it);
+    setRecentViewed((prev) => {
+      const k = itemKey(it.mediaType, it.id);
+      const filtered = (prev || []).filter((x) => itemKey(x.mediaType, x.id) !== k);
+      return [it, ...filtered].slice(0, 10);
+    });
+  }, []);
+
+  // ============================================================================
+  // ANDROID WEBVIEW / CAPACITOR HASH-BASED LAYERED BACK BUTTON ROUTER
+  // ============================================================================
   const lastExitAttemptRef = useRef(0);
+  const suppressHashChangeRef = useRef(false);
   const backStateRef = useRef({});
   backStateRef.current = {
     lightbox,
@@ -4309,21 +4440,21 @@ function CineluxMain() {
     activeTab
   };
 
-  const activeLayers = useMemo(() => {
-    const layers = [];
-    if (activeTab !== 'discover') layers.push('tab');
-    if (pinnedFilterFeed) layers.push('pinned');
-    if (searchQuery.trim()) layers.push('search');
-    if (settingsOpen) layers.push('settings');
-    if (friendModalOpen) layers.push('friends');
-    if (compareOpen) layers.push('compare');
-    if (advancedOpen) layers.push('advanced');
-    if (spinOpen) layers.push('tonight');
-    if (quickSpinOpen) layers.push('quickspin');
-    if (selectedItem) layers.push('detail');
-    if (selectedItem && trailerMode !== 'card') layers.push('player');
-    if (lightbox.open) layers.push('lightbox');
-    return layers;
+  const routeHash = useMemo(() => {
+    const parts = ['home'];
+    if (activeTab !== 'discover') parts.push(activeTab);
+    if (pinnedFilterFeed) parts.push('pinned');
+    if (searchQuery.trim()) parts.push('search');
+    if (settingsOpen) parts.push('settings');
+    if (friendModalOpen) parts.push('friends');
+    if (compareOpen) parts.push('compare');
+    if (advancedOpen) parts.push('filter');
+    if (spinOpen) parts.push('tonight');
+    if (quickSpinOpen) parts.push('spin');
+    if (selectedItem) parts.push(`item-${selectedItem.id}`);
+    if (selectedItem && trailerMode !== 'card') parts.push('player');
+    if (lightbox.open) parts.push('poster');
+    return `#${parts.join('/')}`;
   }, [
     activeTab,
     pinnedFilterFeed,
@@ -4357,7 +4488,7 @@ function CineluxMain() {
     }
 
     const s = backStateRef.current;
-    // 2. Close active modal / player / filter layer by layer
+    // 2. Step back one layer at a time (leaving underlying Filter/Search intact!)
     if (s.lightbox?.open) {
       setLightbox({ open: false, url: '', caption: '' });
       return true;
@@ -4410,56 +4541,65 @@ function CineluxMain() {
     return false;
   }, []);
 
+  // Push real hash entry whenever UI opens a deeper layer so Android WebView Back triggers hashchange
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.history?.pushState) return;
-    const prevLen = backStackRef.current.length;
-    const nextLen = activeLayers.length;
-    if (nextLen > prevLen) {
-      const added = nextLen - prevLen;
-      for (let k = 0; k < added; k += 1) {
-        try {
-          window.history.pushState({ cineluxDepth: prevLen + k + 1 }, '');
-        } catch {
-          // ignore sandbox restrictions
-        }
+    if (typeof window === 'undefined') return;
+    if (window.location.hash !== routeHash) {
+      suppressHashChangeRef.current = true;
+      try {
+        window.location.hash = routeHash;
+      } catch {
+        // ignore
       }
+      setTimeout(() => {
+        suppressHashChangeRef.current = false;
+      }, 60);
     }
-    backStackRef.current = activeLayers;
-  }, [activeLayers]);
+  }, [routeHash]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
 
-    // Seed an anchor history state so hardware back never exits immediately on first tap
-    try {
-      window.history.replaceState({ cineluxRoot: true }, '');
-      window.history.pushState({ cineluxAnchor: true }, '');
-    } catch {
-      // ignore
+    if (!window.location.hash || window.location.hash === '#') {
+      try {
+        window.history.replaceState(null, '', '#root');
+        window.location.hash = '#home';
+      } catch {
+        // ignore
+      }
     }
 
-    const onPopState = () => {
+    const onHashOrPop = () => {
+      if (suppressHashChangeRef.current) return;
+      const currentHash = window.location.hash;
+      // Ignore if hash already matches current UI state
+      if (currentHash === routeHash) return;
+
       const handled = handleStepBack();
       if (!handled) {
         const now = Date.now();
-        if (now - lastExitAttemptRef.current < 2000) {
+        if (now - lastExitAttemptRef.current < 2200) {
           const capApp = window.Capacitor?.Plugins?.App;
           if (capApp?.exitApp) capApp.exitApp();
         } else {
           lastExitAttemptRef.current = now;
           showToast('اضغط رجوع مرة أخرى للخروج من Cinelux');
+          suppressHashChangeRef.current = true;
           try {
-            window.history.pushState({ cineluxAnchor: true }, '');
+            window.location.hash = '#home';
           } catch {
             // ignore
           }
+          setTimeout(() => {
+            suppressHashChangeRef.current = false;
+          }, 60);
         }
       }
     };
 
-    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onHashOrPop);
+    window.addEventListener('popstate', onHashOrPop);
 
-    // Native Capacitor Android Back Button Listener
     let capListenerHandle = null;
     const capApp = window.Capacitor?.Plugins?.App;
     if (capApp?.addListener) {
@@ -4468,7 +4608,7 @@ function CineluxMain() {
           const handled = handleStepBack();
           if (!handled) {
             const now = Date.now();
-            if (now - lastExitAttemptRef.current < 2000) {
+            if (now - lastExitAttemptRef.current < 2200) {
               if (capApp.exitApp) capApp.exitApp();
             } else {
               lastExitAttemptRef.current = now;
@@ -4484,12 +4624,13 @@ function CineluxMain() {
     }
 
     return () => {
-      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onHashOrPop);
+      window.removeEventListener('popstate', onHashOrPop);
       if (capListenerHandle && typeof capListenerHandle.remove === 'function') {
         capListenerHandle.remove();
       }
     };
-  }, [handleStepBack, showToast]);
+  }, [handleStepBack, showToast, routeHash]);
 
   const drainProviderQueue = useCallback(async () => {
     if (drainingRef.current) return;
@@ -4572,7 +4713,7 @@ function CineluxMain() {
     setSelectedGenre(0);
   }, [mediaType]);
 
-  // Country-Specific Cinema Now Playing (Regional Theatrical Releases + Arabic Local Hits)
+  // Country-Specific Cinema Now Playing + Coming Soon Releases
   useEffect(() => {
     let active = true;
     (async () => {
@@ -4580,8 +4721,10 @@ function CineluxMain() {
         const now = new Date();
         const todayStr = now.toISOString().slice(0, 10);
         const past45 = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const tomorrowStr = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const next120 = new Date(now.getTime() + 120 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-        const [regionalRes, arRes, nowPlayingRes] = await Promise.all([
+        const [regionalRes, arRes, nowPlayingRes, upcomingRegRes, upcomingArRes] = await Promise.all([
           tmdbFetch('/discover/movie', {
             region: country,
             with_release_type: '2|3',
@@ -4598,7 +4741,23 @@ function CineluxMain() {
             sort_by: 'popularity.desc',
             language: 'en-US'
           }).catch(() => ({ results: [] })),
-          tmdbFetch('/movie/now_playing', { region: country, language: 'en-US' }).catch(() => ({ results: [] }))
+          tmdbFetch('/movie/now_playing', { region: country, language: 'en-US' }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/movie', {
+            region: country,
+            with_release_type: '2|3',
+            'release_date.gte': tomorrowStr,
+            'release_date.lte': next120,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/movie', {
+            with_original_language: 'ar',
+            ...(country === 'EG' ? { with_origin_country: 'EG' } : {}),
+            'primary_release_date.gte': tomorrowStr,
+            'primary_release_date.lte': next120,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          }).catch(() => ({ results: [] }))
         ]);
 
         const seen = new Set();
@@ -4616,9 +4775,20 @@ function CineluxMain() {
           .slice(0, 22)
           .map((r) => normalizeMedia(r, 'movie'));
 
+        const seenUp = new Set();
+        const upcomingList = [...(upcomingArRes?.results || []).slice(0, 6), ...(upcomingRegRes?.results || [])]
+          .filter((r) => {
+            if (!r?.poster_path || !r?.id || seenUp.has(r.id)) return false;
+            seenUp.add(r.id);
+            return true;
+          })
+          .slice(0, 20)
+          .map((r) => normalizeMedia(r, 'movie'));
+
         if (active) {
           const final = list.length > 0 ? list : FALLBACK_CATALOG.filter((i) => i.mediaType === 'movie');
           setCinemaList(final);
+          setUpcomingCinemaList(upcomingList);
           setCinemaIdsSet(new Set(final.map((m) => m.id)));
           hydrateProviders(final);
         }
@@ -4985,6 +5155,27 @@ function CineluxMain() {
     return { movieCount, tvCount, seenCount, avgRating, topGenres, maxGenre, topApp };
   }, [likedList, seenMap, ratingsMap, providersMap, mySubs, country]);
 
+  const filterLibraryList = useCallback(
+    (list) => {
+      return (list || []).filter((it) => {
+        if (libraryFilter === 'movie') return it.mediaType === 'movie';
+        if (libraryFilter === 'tv') return it.mediaType === 'tv';
+        if (libraryFilter === 'myapps') {
+          const prov = getProviderEntry(providersMap, country, it.mediaType, it.id, it);
+          return (prov?.platforms || []).some((p) => mySubs.includes(p));
+        }
+        if (libraryFilter === 'unwatched') {
+          return !seenMap[itemKey(it.mediaType, it.id)];
+        }
+        return true;
+      });
+    },
+    [libraryFilter, providersMap, country, mySubs, seenMap]
+  );
+
+  const filteredLikedList = useMemo(() => filterLibraryList(likedList), [filterLibraryList, likedList]);
+  const filteredWatchlistList = useMemo(() => filterLibraryList(watchlistList), [filterLibraryList, watchlistList]);
+
   // Actions
   const toggleLike = (item, e) => {
     if (e) e.stopPropagation();
@@ -5052,7 +5243,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 14,
+        version: 15,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
@@ -5106,7 +5297,7 @@ function CineluxMain() {
     return (
       <div
         key={k}
-        onClick={() => setSelectedItem(item)}
+        onClick={() => openItemDetail(item)}
         className="w-[132px] shrink-0 snap-start cursor-pointer active:scale-95 transition-transform"
       >
         <FramedPoster
@@ -5141,11 +5332,12 @@ function CineluxMain() {
     const inEgyptCinema = forceCinema || (item.mediaType === 'movie' && cinemaIdsSet.has(item.id));
     const statusBadge = getEgyptStatusBadge(item, provEntry, inEgyptCinema);
     const cinemaStartStr = forceCinema && item.releaseDate ? formatCinemaDate(item.releaseDate) : '';
+    const futureItem = isFutureRelease(item);
 
     return (
       <article
         key={k}
-        onClick={() => setSelectedItem(item)}
+        onClick={() => openItemDetail(item)}
         className={`${glassCard} rounded-2xl p-3 flex gap-3 cursor-pointer active:scale-[0.988] transition-transform`}
       >
         <div className="w-[96px] shrink-0">
@@ -5311,7 +5503,7 @@ function CineluxMain() {
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSelectedItem(item);
+                  openItemDetail(item);
                 }}
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold text-white bg-gradient-to-r ${accent.grad} active:scale-95`}
               >
@@ -5332,7 +5524,7 @@ function CineluxMain() {
                       isDark ? 'bg-white/[0.04] border-white/[0.08]' : 'bg-slate-50 border-slate-200/80'
                     }`}
                   >
-                    📅 من {cinemaStartStr}
+                    📅 {futureItem ? `ينزل يوم ${cinemaStartStr}` : `من ${cinemaStartStr}`}
                   </span>
                 )}
                 <span
@@ -5419,7 +5611,35 @@ function CineluxMain() {
     );
   };
 
+  const renderLibraryFilters = () => (
+    <div className="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar">
+      {[
+        ['all', 'الكل'],
+        ['movie', '🎬 أفلام'],
+        ['tv', '📺 مسلسلات'],
+        ['myapps', '✓ على منصاتي'],
+        ['unwatched', '👁️ لم أشاهده']
+      ].map(([val, lbl]) => (
+        <button
+          key={val}
+          type="button"
+          onClick={() => setLibraryFilter(val)}
+          className={`px-3 py-1 rounded-full text-[11px] font-extrabold border shrink-0 transition-all active:scale-95 ${
+            libraryFilter === val
+              ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm`
+              : isDark
+              ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-300'
+              : 'bg-white/85 border-slate-200/80 text-slate-700 shadow-sm'
+          }`}
+        >
+          {lbl}
+        </button>
+      ))}
+    </div>
+  );
+
   const activeGenres = mediaType === 'tv' ? TV_GENRES : MOVIE_GENRES;
+  const activeCinemaList = cinemaMode === 'upcoming' ? upcomingCinemaList : cinemaList;
 
   return (
     <div
@@ -5883,7 +6103,7 @@ function CineluxMain() {
                           onMouseEnter={() => it.backdropPath && setShowcaseBackdrop(it.backdropPath)}
                           onClick={() => {
                             if (it.backdropPath) setShowcaseBackdrop(it.backdropPath);
-                            setSelectedItem(it);
+                            openItemDetail(it);
                           }}
                           className="w-[236px] shrink-0 snap-start cursor-pointer group"
                         >
@@ -5943,6 +6163,28 @@ function CineluxMain() {
                   </div>
                 </section>
 
+                {/* Recently Viewed Strip */}
+                {recentViewed.length > 0 && (
+                  <section>
+                    <div className="flex items-center justify-between mb-2.5">
+                      <h2 className="text-base font-extrabold font-outfit flex items-center gap-1.5">
+                        <HistoryIcon className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} />
+                        <span>Recently Viewed</span>
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setRecentViewed([])}
+                        className={`text-[11px] font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    <div className="flex overflow-x-auto gap-3.5 pb-2 snap-x no-scrollbar">
+                      {recentViewed.map(renderCarouselCard)}
+                    </div>
+                  </section>
+                )}
+
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-base font-extrabold font-outfit">
@@ -5979,31 +6221,51 @@ function CineluxMain() {
         {/* ==================== TAB 2: CINEMA ==================== */}
         {activeTab === 'cinema' && (
           <div key={`cinema-${country}`} className="space-y-3.5 animate-fadeIn">
-            <div className={`${glassCard} rounded-2xl p-4`}>
-              <div className="flex items-center justify-between mb-1.5">
+            <div className={`${glassCard} rounded-2xl p-4 space-y-2.5`}>
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-extrabold text-sm font-outfit">
                   <Ticket className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} />
                   <span>{regInfo.flag} {regInfo.cinemaTitle}</span>
                 </div>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                    isDark
-                      ? 'bg-amber-500/20 text-amber-300'
-                      : 'bg-amber-50 text-amber-800 border border-amber-200'
-                  }`}
-                >
-                  {regInfo.cinemaBadge}
-                </span>
+                <div className="flex items-center gap-1 bg-black/15 p-0.5 rounded-full">
+                  {[
+                    ['now', 'يُعرض الآن'],
+                    ['upcoming', 'قريباً 🗓️']
+                  ].map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setCinemaMode(val)}
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition-all ${
+                        cinemaMode === val
+                          ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm`
+                          : isDark
+                          ? 'text-slate-300'
+                          : 'text-slate-700'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
               </div>
               <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                عروض السينما الحالية في {regInfo.nameAr} (عربي + عالمي).{' '}
+                {cinemaMode === 'upcoming'
+                  ? `الأفلام المقرر نزولها قريباً في سينمات ${regInfo.nameAr} بتواريخ العرض الرسمية.`
+                  : `عروض السينما الحالية في ${regInfo.nameAr} (عربي + عالمي).`}{' '}
                 <b className={isDark ? 'text-slate-200' : 'text-slate-900'}>السينمات:</b>{' '}
                 <b>{regInfo.cinemaRoadmap}</b> &bull; <b className="text-amber-500">{regInfo.ticketEstimate}</b>.
               </p>
             </div>
 
             <div className="space-y-3">
-              {cinemaList.map((it) => renderExploreCard(it, '', true))}
+              {activeCinemaList.length > 0 ? (
+                activeCinemaList.map((it) => renderExploreCard(it, '', true))
+              ) : (
+                <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-400`}>
+                  جاري تحميل أفلام السينما في {regInfo.nameAr}...
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -6015,7 +6277,7 @@ function CineluxMain() {
               <div>
                 <h2 className="text-base font-extrabold font-outfit">My Liked Titles</h2>
                 <span className={`text-[11px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {likedList.length} saved
+                  {filteredLikedList.length} of {likedList.length} shown
                 </span>
               </div>
               <button
@@ -6027,12 +6289,15 @@ function CineluxMain() {
                 <span>Share Top 5 / Friends</span>
               </button>
             </div>
-            {likedList.length > 0 ? (
-              <div className="space-y-3">{likedList.map((it) => renderExploreCard(it))}</div>
+            {likedList.length > 0 && renderLibraryFilters()}
+            {filteredLikedList.length > 0 ? (
+              <div className="space-y-3">{filteredLikedList.map((it) => renderExploreCard(it))}</div>
             ) : (
               <div className={`${glassCard} rounded-2xl p-10 text-center space-y-2`}>
                 <Heart className="w-8 h-8 mx-auto text-rose-400" />
-                <div className="font-bold text-sm">No liked titles yet</div>
+                <div className="font-bold text-sm">
+                  {likedList.length > 0 ? 'No titles match this filter' : 'No liked titles yet'}
+                </div>
                 <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   Tap the heart icon on any movie or TV series to train your Taste DNA.
                 </div>
@@ -6048,7 +6313,7 @@ function CineluxMain() {
               <div>
                 <h2 className="text-base font-extrabold font-outfit">My Watchlist</h2>
                 <span className={`text-[11px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {watchlistList.length} saved
+                  {filteredWatchlistList.length} of {watchlistList.length} shown
                 </span>
               </div>
               <button
@@ -6060,12 +6325,15 @@ function CineluxMain() {
                 <span>Share / Friend Code</span>
               </button>
             </div>
-            {watchlistList.length > 0 ? (
-              <div className="space-y-3">{watchlistList.map((it) => renderExploreCard(it))}</div>
+            {watchlistList.length > 0 && renderLibraryFilters()}
+            {filteredWatchlistList.length > 0 ? (
+              <div className="space-y-3">{filteredWatchlistList.map((it) => renderExploreCard(it))}</div>
             ) : (
               <div className={`${glassCard} rounded-2xl p-10 text-center space-y-2`}>
                 <Bookmark className={`w-8 h-8 mx-auto ${isDark ? accent.textDark : accent.textLight}`} />
-                <div className="font-bold text-sm">Your Watchlist is empty</div>
+                <div className="font-bold text-sm">
+                  {watchlistList.length > 0 ? 'No titles match this filter' : 'Your Watchlist is empty'}
+                </div>
                 <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   Save movies and TV shows you plan to watch next.
                 </div>
@@ -6262,10 +6530,11 @@ function CineluxMain() {
         onSelectPerson={(name) => {
           setSelectedItem(null);
           setTrailerMode('card');
+          setAdvancedOpen(false);
           setSearchQuery(name);
           executeSearch(name);
         }}
-        onOpenSimilar={(sim) => setSelectedItem(sim)}
+        onOpenSimilar={(sim) => openItemDetail(sim)}
         onOpenLightbox={(url, caption) => setLightbox({ open: true, url, caption })}
         onProvidersLoaded={handleDetailProvidersLoaded}
         onShareToast={showToast}
@@ -6280,7 +6549,7 @@ function CineluxMain() {
         accent={accent}
         frameMode={frameMode}
         providersMap={providersMap}
-        onOpenItem={(it) => setSelectedItem(it)}
+        onOpenItem={(it) => openItemDetail(it)}
         onApplyToDiscover={(items, label) => {
           setPinnedFilterFeed({ items, label });
           setActiveTab('discover');
@@ -6301,7 +6570,7 @@ function CineluxMain() {
         isDark={isDark}
         accent={accent}
         frameMode={frameMode}
-        onPickWinner={(w) => setSelectedItem(w)}
+        onPickWinner={(w) => openItemDetail(w)}
         onShareToast={showToast}
       />
 
@@ -6315,7 +6584,7 @@ function CineluxMain() {
         mySubs={mySubs}
         isDark={isDark}
         accent={accent}
-        onPickWinner={(w) => setSelectedItem(w)}
+        onPickWinner={(w) => openItemDetail(w)}
         onShareToast={showToast}
       />
 
@@ -6331,7 +6600,7 @@ function CineluxMain() {
         isDark={isDark}
         accent={accent}
         frameMode={frameMode}
-        onOpenItem={(it) => setSelectedItem(it)}
+        onOpenItem={(it) => openItemDetail(it)}
         onToggleSave={toggleSave}
         onToast={showToast}
       />
@@ -6344,7 +6613,7 @@ function CineluxMain() {
         isDark={isDark}
         frameMode={frameMode}
         onClose={() => setCompareOpen(false)}
-        onOpenItem={(it) => setSelectedItem(it)}
+        onOpenItem={(it) => openItemDetail(it)}
       />
 
       <SettingsModal
@@ -6380,6 +6649,7 @@ function CineluxMain() {
           setRatingsMap({});
           setNotesMap({});
           setEpisodesMap({});
+          setRecentViewed([]);
           setCompareItems([]);
           setSettingsOpen(false);
           showToast('Personal library reset');
