@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies and Capacitor Push Notifications
         run: |
           npm install --legacy-peer-deps
-          npm install @capacitor/push-notifications --legacy-peer-deps
+          npm install @capacitor/push-notifications@6 --legacy-peer-deps
 
       - name: Initialize Android project if missing
         run: |
@@ -50,7 +50,7 @@ jobs:
           rm -rf ~/.gradle/caches/jars-*
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --rerun-tasks
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
