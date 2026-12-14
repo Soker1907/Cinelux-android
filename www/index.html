@@ -26,6 +26,77 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
     }
+
+    @keyframes cineluxIntroGlowShrink {
+      0% {
+        opacity: 0;
+        transform: scale(0.72);
+        filter: drop-shadow(0 0 0 rgba(0, 210, 255, 0));
+      }
+      38% {
+        opacity: 1;
+        transform: scale(1.32);
+        filter: drop-shadow(0 0 28px rgba(0, 210, 255, 0.82));
+      }
+      66% {
+        opacity: 1;
+        transform: scale(1.18);
+        filter: drop-shadow(0 0 20px rgba(14, 165, 233, 0.6));
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.52);
+        filter: drop-shadow(0 0 4px rgba(0, 210, 255, 0.1));
+      }
+    }
+
+    @keyframes cineluxAuraPulse {
+      0% {
+        opacity: 0;
+        transform: scale(0.65);
+      }
+      45% {
+        opacity: 0.95;
+        transform: scale(1.28);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.75);
+      }
+    }
+
+    .cinelux-splash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #0c2240 0%, #070b14 68%, #04070e 100%);
+      transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), visibility 480ms ease;
+      pointer-events: none;
+    }
+
+    .cinelux-splash-overlay.is-done {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .cinelux-splash-aura {
+      position: absolute;
+      width: 250px;
+      height: 250px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(0, 210, 255, 0.35) 0%, rgba(2, 132, 199, 0.14) 48%, transparent 72%);
+      filter: blur(16px);
+      animation: cineluxAuraPulse 2.1s ease-in-out forwards;
+    }
+
+    .cinelux-splash-logo {
+      position: relative;
+      z-index: 2;
+      animation: cineluxIntroGlowShrink 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
 <body>
@@ -87,7 +158,6 @@ const Info = createLucideIcon(<><circle cx="12" cy="12" r="10" /><path d="M12 16
 const RefreshCw = createLucideIcon(<><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></>);
 const Zap = createLucideIcon(<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />);
 const Users = createLucideIcon(<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>);
-const Copy = createLucideIcon(<><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></>);
 
 /* ============================================================================
    1. CONSTANTS, TMDB KEYS, EGYPT PLATFORMS & CURATED FALLBACK CATALOG
@@ -108,7 +178,7 @@ const STORAGE_KEYS = {
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APK_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1jrjXYj3jymCJKBA1W1I6B8jvtw9TLciS';
 
-// Rich curated 2025/2026 fallback dataset so Cinelux NEVER shows an empty screen
+// Rich curated fallback dataset so Cinelux NEVER shows an empty screen
 const FALLBACK_CATALOG = [
   {
     id: 693134,
@@ -254,7 +324,7 @@ const ACCENTS = {
   }
 };
 
-// Official Egypt Streaming Platforms & Brand Colors
+// Official Streaming Platforms & Brand Colors
 const PLATFORMS = {
   Netflix: {
     name: 'Netflix',
@@ -474,7 +544,6 @@ function downloadAppIcon(onToast) {
     ctx.lineWidth = 1.2 * s;
     ctx.stroke();
 
-    // Neon Cyan-Blue C Ring
     ctx.save();
     ctx.shadowColor = '#00D2FF';
     ctx.shadowBlur = 4.5 * s;
@@ -498,7 +567,6 @@ function downloadAppIcon(onToast) {
     ctx.stroke();
     ctx.restore();
 
-    // Warm Gold Play Triangle
     ctx.save();
     ctx.shadowColor = '#FFD700';
     ctx.shadowBlur = 3.5 * s;
@@ -914,7 +982,7 @@ class ErrorBoundary extends React.Component {
 }
 
 /* ============================================================================
-   4. CUSTOM CINELUX SVG LOGO (NEON C-PLAY ON MIDNIGHT NAVY)
+   4. CUSTOM CINELUX SVG LOGO & CINEMATIC INTRO SPLASH
    ============================================================================ */
 function CineluxLogo({ size = 34 }) {
   return (
@@ -967,6 +1035,41 @@ function CineluxLogo({ size = 34 }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function CineluxIntroSplash({ visible, onFinish }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    const fadeTimer = setTimeout(() => {
+      if (onFinish) onFinish();
+    }, 1850);
+    const hardSafetyTimer = setTimeout(() => {
+      if (onFinish) onFinish();
+    }, 3200);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hardSafetyTimer);
+    };
+  }, [onFinish]);
+
+  return (
+    <div className={`cinelux-splash-overlay ${!visible ? 'is-done' : ''}`} aria-hidden={!visible}>
+      <div className="cinelux-splash-aura" />
+      <div className="cinelux-splash-logo flex flex-col items-center">
+        {!imgFailed ? (
+          <img
+            src="icon-512.png"
+            alt="Cinelux"
+            onError={() => setImgFailed(true)}
+            className="w-28 h-28 rounded-[28px] object-cover shadow-2xl border border-cyan-300/30"
+          />
+        ) : (
+          <CineluxLogo size={112} />
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -1392,7 +1495,6 @@ function MovieDetailModal({
             : 'bg-[#F4F9FF]/95 border-white text-slate-900'
         }`}
       >
-        {/* Sticky Header */}
         <div
           className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between gap-2 backdrop-blur-2xl border-b ${
             isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'
@@ -1436,11 +1538,9 @@ function MovieDetailModal({
           </div>
         </div>
 
-        {/* Scrollable Content */}
         <div className="p-4 pb-10 space-y-4">
           <BuiltInTrailerPlayer item={merged} ytKey={merged.ytKey} directUrl={directTrailerUrl} isDark={isDark} />
 
-          {/* IMDb & 4K Poster */}
           <div className="grid grid-cols-2 gap-2.5">
             <a
               href={imdbUrl}
@@ -1471,7 +1571,6 @@ function MovieDetailModal({
             </button>
           </div>
 
-          {/* Poster & Core Metadata */}
           <div className="flex gap-3.5 items-start">
             <div className="w-[104px] shrink-0">
               <FramedPoster
@@ -1550,7 +1649,6 @@ function MovieDetailModal({
             </div>
           </div>
 
-          {/* 4 Quick Action Buttons */}
           <div className="grid grid-cols-4 gap-2">
             <button
               type="button"
@@ -1618,7 +1716,6 @@ function MovieDetailModal({
             </button>
           </div>
 
-          {/* TV Series Episode Tracker */}
           {isTv && (
             <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-2.5`}>
               <div className="flex items-center justify-between">
@@ -1697,7 +1794,6 @@ function MovieDetailModal({
             </div>
           )}
 
-          {/* Where to Watch in Selected Country (EG / SA) */}
           <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-2.5`}>
             <div className="flex items-center justify-between">
               <span
@@ -1781,7 +1877,6 @@ function MovieDetailModal({
             )}
           </div>
 
-          {/* Interactive 1–10 Star Personal Rating */}
           <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-3`}>
             <div className="flex items-center justify-between">
               <div>
@@ -1840,7 +1935,6 @@ function MovieDetailModal({
             />
           </div>
 
-          {/* Synopsis with EN / ترجمة عربي */}
           <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-2`}>
             <div className="flex items-center justify-between gap-2">
               <span
@@ -1879,7 +1973,6 @@ function MovieDetailModal({
             )}
           </div>
 
-          {/* Top Cast */}
           {merged.cast?.length > 0 && (
             <div>
               <div
@@ -1921,7 +2014,6 @@ function MovieDetailModal({
             </div>
           )}
 
-          {/* Similar Titles */}
           {merged.similar?.length > 0 && (
             <div>
               <div
@@ -1946,7 +2038,6 @@ function MovieDetailModal({
             </div>
           )}
 
-          {/* Personal Notes */}
           <div className={`${sectionCardCls} rounded-2xl p-3.5`}>
             <div
               className={`text-[11px] font-extrabold uppercase tracking-wider mb-1.5 ${
@@ -2605,7 +2696,6 @@ function QuickSpinModal({
         </div>
 
         <div className="p-4 pb-8 space-y-3.5">
-          {/* Instant Filter Micro-Toggles */}
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <button
               type="button"
@@ -2653,7 +2743,6 @@ function QuickSpinModal({
             </button>
           </div>
 
-          {/* Roulette Showcase Card */}
           <div
             className={`p-4 rounded-2xl border text-center space-y-2.5 ${
               isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'
@@ -2833,7 +2922,6 @@ function FriendPicksModal({
         </div>
 
         <div className="p-4 pb-10 space-y-4">
-          {/* Invite Friend to Download Cinelux APK */}
           <div
             className={`p-3.5 rounded-2xl border space-y-2.5 ${
               isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'
@@ -2858,7 +2946,6 @@ function FriendPicksModal({
             </button>
           </div>
 
-          {/* Send Your Top 5 + Code */}
           <div
             className={`p-3.5 rounded-2xl border space-y-2.5 ${
               isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'
@@ -2892,7 +2979,6 @@ function FriendPicksModal({
             </div>
           </div>
 
-          {/* Open Friend's WhatsApp Message / Code */}
           <div
             className={`p-3.5 rounded-2xl border space-y-2.5 ${
               isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'
@@ -3541,7 +3627,6 @@ function SettingsModal({
         </div>
 
         <div className="p-4 pb-10 space-y-4">
-          {/* Share App (Google Drive APK Link) & Icon Kit */}
           <div
             className={`p-3.5 rounded-2xl border space-y-3 ${
               isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'
@@ -3595,7 +3680,6 @@ function SettingsModal({
             </button>
           </div>
 
-          {/* Region / Country Switcher (Egypt & Saudi Arabia) */}
           <div>
             <div className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               Streaming &amp; Cinema Country
@@ -3627,7 +3711,6 @@ function SettingsModal({
             </div>
           </div>
 
-          {/* Friends & WhatsApp Share Hub */}
           <button
             type="button"
             onClick={() => {
@@ -3642,7 +3725,6 @@ function SettingsModal({
             <span>Friends Hub: Share Top 5 &amp; Open Pick Code</span>
           </button>
 
-          {/* Appearance */}
           <div>
             <div className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               Appearance
@@ -3675,7 +3757,6 @@ function SettingsModal({
             </div>
           </div>
 
-          {/* 4 Accent Themes */}
           <div>
             <div className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               Accent Theme
@@ -3706,7 +3787,6 @@ function SettingsModal({
             </div>
           </div>
 
-          {/* Poster Frame Style */}
           <div>
             <div className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               Poster Frame Style
@@ -3735,7 +3815,6 @@ function SettingsModal({
             </div>
           </div>
 
-          {/* Subscribed Platforms */}
           <div>
             <div className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               My {(REGIONS[country] || REGIONS.EG).name} Streaming Subscriptions
@@ -3770,7 +3849,6 @@ function SettingsModal({
             </div>
           </div>
 
-          {/* JSON Backup & Restore */}
           <div
             className={`p-3 rounded-2xl border space-y-2.5 ${
               isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'
@@ -3828,7 +3906,6 @@ function SettingsModal({
             )}
           </div>
 
-          {/* Cache & Reset */}
           <div className={`pt-2 border-t grid grid-cols-2 gap-2 ${isDark ? 'border-white/[0.07]' : 'border-slate-200/80'}`}>
             <button
               type="button"
@@ -3865,6 +3942,16 @@ function SettingsModal({
 function CineluxMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
 
+  const [showIntro, setShowIntro] = useState(true);
+  const [mountIntro, setMountIntro] = useState(true);
+
+  const handleFinishIntro = useCallback(() => {
+    setShowIntro(false);
+    setTimeout(() => {
+      setMountIntro(false);
+    }, 520);
+  }, []);
+
   // Theme & Visual Preferences
   const [country, setCountry] = useState(savedUser.country === 'SA' ? 'SA' : 'EG');
   const [appDownloadUrl, setAppDownloadUrl] = useState(() => (typeof savedUser.appDownloadUrl === 'string' && savedUser.appDownloadUrl.trim() ? savedUser.appDownloadUrl.trim() : DEFAULT_APK_DOWNLOAD_URL));
@@ -3879,7 +3966,7 @@ function CineluxMain() {
   const [onlyMyApps, setOnlyMyApps] = useState(false);
   const [originFilter, setOriginFilter] = useState('all');
 
-  // User Library State (Stored independently on each user's device via localStorage)
+  // User Library State
   const [likesMap, setLikesMap] = useState(savedUser.likesMap || {});
   const [watchlistMap, setWatchlistMap] = useState(savedUser.watchlistMap || {});
   const [seenMap, setSeenMap] = useState(savedUser.seenMap || {});
@@ -3887,7 +3974,7 @@ function CineluxMain() {
   const [notesMap, setNotesMap] = useState(savedUser.notesMap || {});
   const [episodesMap, setEpisodesMap] = useState(savedUser.episodesMap || {});
 
-  // Navigation & Feeds (Cached per Movie/TV for instant toggling)
+  // Navigation & Feeds
   const [activeTab, setActiveTab] = useState('discover');
   const [mediaType, setMediaType] = useState('movie');
   const [searchQuery, setSearchQuery] = useState('');
@@ -3922,7 +4009,6 @@ function CineluxMain() {
 
   const feedCacheRef = useRef({});
 
-  // Background Watch-Providers Hydrator State
   const [providersMap, setProvidersMap] = useState(() => {
     try {
       if (typeof window !== 'undefined' && window.localStorage && STORAGE_KEYS.LEGACY_PROVIDERS) {
@@ -3955,7 +4041,6 @@ function CineluxMain() {
 
   const regInfo = REGIONS[country] || REGIONS.EG;
 
-  // Persist user preferences & library safely
   useEffect(() => {
     safeWriteStorage(STORAGE_KEYS.USER, {
       country,
@@ -4067,7 +4152,6 @@ function CineluxMain() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Background Watch-Providers Hydrator
   const drainProviderQueue = useCallback(async () => {
     if (drainingRef.current) return;
     drainingRef.current = true;
@@ -4149,7 +4233,6 @@ function CineluxMain() {
     setSelectedGenre(0);
   }, [mediaType]);
 
-  // Preload Country (EG / SA) Cinema Now Playing
   useEffect(() => {
     let active = true;
     (async () => {
@@ -4178,7 +4261,6 @@ function CineluxMain() {
     };
   }, [country, hydrateProviders]);
 
-  // Helper to apply Egyptian/Arabic vs Global origin filter to TMDB /discover params
   const applyOriginParams = useCallback(
     (baseParams, isTopRated = false) => {
       const p = { ...baseParams };
@@ -4942,6 +5024,8 @@ function CineluxMain() {
         .mask-fade-right { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%); mask-image: linear-gradient(to right, #000 88%, transparent 100%); }
       `}</style>
 
+      {mountIntro && <CineluxIntroSplash visible={showIntro} onFinish={handleFinishIntro} />}
+
       {/* Non-Blocking Ambient Glacier Aurora Mesh */}
       <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0">
         {isDark ? (
@@ -4972,7 +5056,6 @@ function CineluxMain() {
 
       {/* Main Mobile Content Shell */}
       <div className="relative z-10 max-w-lg mx-auto px-3.5 pt-2">
-        {/* 1. Spacious Immersive Top Bar (Brand + Quick Spin + Theme + Settings) */}
         <header className="px-1 py-1.5 mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 shrink-0">
             <CineluxLogo size={34} />
@@ -5022,7 +5105,6 @@ function CineluxMain() {
           </div>
         </header>
 
-        {/* 2. Prominent Full-Width Search Capsule + Advanced Filters */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -5069,9 +5151,7 @@ function CineluxMain() {
           </button>
         </form>
 
-        {/* 3. Unified Category & Filter Pills Row (Movies | TV Series | Tonight | Origin | Platforms | Friends) */}
         <div className="flex items-center overflow-x-auto gap-1.5 pb-2.5 pr-6 no-scrollbar mask-fade-right">
-          {/* Movies / TV Series Segmented Pill */}
           <div
             className={`inline-flex items-center p-0.5 rounded-full border shrink-0 backdrop-blur-xl ${
               isDark ? 'bg-[#0F1626]/90 border-white/[0.08]' : 'bg-white/90 border-slate-200/80 shadow-sm'
@@ -5107,7 +5187,6 @@ function CineluxMain() {
             </button>
           </div>
 
-          {/* Tonight Evening Planner Pill */}
           <button
             type="button"
             onClick={() => setSpinOpen(true)}
@@ -5121,7 +5200,6 @@ function CineluxMain() {
             <span>Tonight</span>
           </button>
 
-          {/* Origin Filter (Egyptian/Arabic & Global) */}
           <button
             type="button"
             onClick={() => {
@@ -5169,7 +5247,6 @@ function CineluxMain() {
             <span>Global</span>
           </button>
 
-          {/* My Apps Only Toggle */}
           <button
             type="button"
             onClick={() => setOnlyMyApps((v) => !v)}
@@ -5184,7 +5261,6 @@ function CineluxMain() {
             My Apps Only
           </button>
 
-          {/* Streaming Platforms */}
           {['Yango Play', 'OSN+', 'Shahid', 'Watch It', 'Netflix']
             .concat(SUB_LIST.filter((s) => !['Yango Play', 'OSN+', 'Shahid', 'Watch It', 'Netflix'].includes(s)))
             .map((sub) => {
@@ -5211,7 +5287,6 @@ function CineluxMain() {
               );
             })}
 
-          {/* Share App & Friends */}
           <button
             type="button"
             onClick={() => setFriendModalOpen(true)}
@@ -5226,7 +5301,6 @@ function CineluxMain() {
           </button>
         </div>
 
-        {/* Floating Compare Bar */}
         {compareItems.length > 0 && (
           <div
             className={`mb-3 p-2.5 rounded-2xl bg-gradient-to-r ${accent.grad} text-white flex items-center justify-between gap-2 shadow-lg`}
@@ -5310,7 +5384,6 @@ function CineluxMain() {
               </section>
             ) : !pinnedFilterFeed ? (
               <>
-                {/* 1. Trending Carousel */}
                 <section>
                   <div className="flex items-center justify-between mb-2.5">
                     <h2 className="text-base font-extrabold font-outfit flex items-center gap-1.5">
@@ -5344,7 +5417,6 @@ function CineluxMain() {
                   </div>
                 </section>
 
-                {/* 2. Latest Trailers — Dark Frosted Cinema Showcase Box */}
                 <section className="relative rounded-3xl overflow-hidden bg-[#0B1220] border border-white/[0.08] p-4 shadow-2xl">
                   {showcaseBackdrop && (
                     <img
@@ -5416,7 +5488,6 @@ function CineluxMain() {
                   </div>
                 </section>
 
-                {/* 3. What's Popular Carousel */}
                 <section>
                   <div className="flex items-center justify-between mb-2.5">
                     <h2 className="text-base font-extrabold font-outfit">What's Popular</h2>
@@ -5448,7 +5519,6 @@ function CineluxMain() {
                   </div>
                 </section>
 
-                {/* 4. Explore Feed */}
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-base font-extrabold font-outfit">
@@ -5482,7 +5552,7 @@ function CineluxMain() {
           </div>
         )}
 
-        {/* ==================== TAB 2: CINEMA (EGYPT / SAUDI ARABIA) ==================== */}
+        {/* ==================== TAB 2: CINEMA ==================== */}
         {activeTab === 'cinema' && (
           <div key={`cinema-${country}`} className="space-y-3.5 animate-fadeIn">
             <div className={`${glassCard} rounded-2xl p-4`}>
@@ -5917,30 +5987,34 @@ if (ReactDOM.createRoot) {
 } else {
   ReactDOM.render(<App />, rootEl);
 }
-  document.addEventListener('DOMContentLoaded', async () => {
-    try {
-      const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
-      if (!PushNotifications) return;
+  </script>
+  <script>
+    window.addEventListener('load', () => {
+      setTimeout(async () => {
+        try {
+          const PushNotifications = window.Capacitor?.Plugins?.PushNotifications;
+          if (!PushNotifications) return;
 
-      let permStatus = await PushNotifications.checkPermissions();
-      if (permStatus.receive === 'prompt') {
-        permStatus = await PushNotifications.requestPermissions();
-      }
-      if (permStatus.receive !== 'granted') return;
+          let permStatus = await PushNotifications.checkPermissions();
+          if (permStatus.receive === 'prompt' || permStatus.receive === 'prompt-with-rationale') {
+            permStatus = await PushNotifications.requestPermissions();
+          }
+          if (permStatus.receive !== 'granted') return;
 
-      await PushNotifications.register();
+          PushNotifications.addListener('registration', (token) => {
+            console.log('FCM Token:', token.value);
+          });
 
-      PushNotifications.addListener('registration', (token) => {
-        console.log('FCM Token:', token.value);
-      });
+          PushNotifications.addListener('pushNotificationReceived', (notification) => {
+            alert((notification.title || 'Cinelux') + '\n' + (notification.body || ''));
+          });
 
-      PushNotifications.addListener('pushNotificationReceived', (notification) => {
-        alert((notification.title || 'Cinelux') + '\n' + (notification.body || ''));
-      });
-    } catch (err) {
-      console.log('Push init error:', err);
-    }
-  });
+          await PushNotifications.register();
+        } catch (err) {
+          console.log('Push init error:', err);
+        }
+      }, 1500);
+    });
   </script>
 </body>
 </html>
