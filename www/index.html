@@ -170,7 +170,7 @@ const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
 
 const STORAGE_KEYS = {
   USER: 'cinelux_eg_user_v3',
-  PROVIDERS: 'cinelux_mena_providers_v5_subonly',
+  PROVIDERS: 'cinelux_mena_providers_v6_smart',
   LEGACY_PROVIDERS: 'cinelux_eg_providers_v3'
 };
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
@@ -873,7 +873,7 @@ function normalizeMedia(raw, forcedType) {
   };
 }
 
-// Strict TMDB Provider Mapper: blocks Apple TV Store (ID 2) & Amazon Video Store (ID 10) paid rentals
+// Strict TMDB Provider Mapper with expanded Apple TV+ & Yango Play matching
 function mapProviderEntry(providerObj) {
   const pid = Number(providerObj?.provider_id || 0);
   const n = String(providerObj?.provider_name || '').trim().toLowerCase();
@@ -887,8 +887,8 @@ function mapProviderEntry(providerObj) {
   if (pid === 1899) return 'Watch It';
   if (pid === 337 || pid === 122) return 'Disney+';
   if (pid === 2102 || pid === 464 || pid === 626) return 'OSN+';
-  if (pid === 2131) return 'Yango Play';
-  if (pid === 350) return 'Apple TV+';
+  if (pid === 2131 || n.includes('yango')) return 'Yango Play';
+  if (pid === 350 || n.includes('apple tv+') || n.includes('apple tv plus')) return 'Apple TV+';
 
   if (n.includes('netflix')) return 'Netflix';
   if (n.includes('prime video')) return 'Prime Video';
@@ -896,39 +896,61 @@ function mapProviderEntry(providerObj) {
   if (n.includes('watch it') || n.includes('watchit')) return 'Watch It';
   if (n.includes('disney+')) return 'Disney+';
   if (n.includes('osn')) return 'OSN+';
-  if (n.includes('yango')) return 'Yango Play';
-  if (n.includes('apple tv+') || n.includes('apple tv plus')) return 'Apple TV+';
   return null;
 }
 
 function parseWatchProviders(resultsObj, country = 'EG') {
   const reg = REGIONS[country] || REGIONS.EG;
-  const local = resultsObj?.[reg.code];
   const seen = new Set();
   const items = [];
 
-  const collect = (arr, offerType) => {
-    (arr || []).forEach((p) => {
-      const mapped = mapProviderEntry(p);
-      if (mapped && !seen.has(mapped)) {
-        seen.add(mapped);
-        items.push({ name: mapped, offerType });
-      }
+  const collectFromRegion = (regionData, labelPrefix) => {
+    if (!regionData) return;
+    const groups = [
+      ['flatrate', `Included w/ Subscription (${labelPrefix})`],
+      ['free', `Free Streaming (${labelPrefix})`],
+      ['ads', `Free w/ Ads (${labelPrefix})`]
+    ];
+    groups.forEach(([key, desc]) => {
+      (regionData[key] || []).forEach((p) => {
+        const mapped = mapProviderEntry(p);
+        if (mapped && !seen.has(mapped)) {
+          seen.add(mapped);
+          items.push({ name: mapped, offerType: desc });
+        }
+      });
     });
   };
 
-  if (local) {
-    collect(local.flatrate, `Included w/ Subscription in ${reg.name}`);
-    collect(local.free, `Free Streaming in ${reg.name}`);
-    collect(local.ads, `Free w/ Ads in ${reg.name}`);
-    if (items.length > 0) {
-      return {
-        platforms: items.map((i) => i.name),
-        items,
-        regionLabel: `${reg.flag} Streaming in ${reg.name}`,
-        ts: Date.now()
-      };
-    }
+  collectFromRegion(resultsObj?.[reg.code], reg.name);
+
+  // Smart fallback for Apple TV+ & Yango Play when local regional tag is incomplete in TMDB
+  if (resultsObj) {
+    ['SA', 'AE', 'US', 'GB'].forEach((fallbackCode) => {
+      const rData = resultsObj[fallbackCode];
+      if (!rData) return;
+      ['flatrate', 'free', 'ads'].forEach((key) => {
+        (rData[key] || []).forEach((p) => {
+          const mapped = mapProviderEntry(p);
+          if ((mapped === 'Apple TV+' || mapped === 'Yango Play') && !seen.has(mapped)) {
+            seen.add(mapped);
+            items.push({
+              name: mapped,
+              offerType: `Available on ${mapped} (${fallbackCode} catalog match)`
+            });
+          }
+        });
+      });
+    });
+  }
+
+  if (items.length > 0) {
+    return {
+      platforms: items.map((i) => i.name),
+      items,
+      regionLabel: `${reg.flag} Streaming in ${reg.name}`,
+      ts: Date.now()
+    };
   }
 
   return {
@@ -3611,7 +3633,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v4.5</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v4.6</span>
           </div>
           <button
             type="button"
@@ -4677,7 +4699,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 5,
+        version: 6,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
