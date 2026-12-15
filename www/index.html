@@ -180,7 +180,8 @@ const Download = createLucideIcon(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-
 const Upload = createLucideIcon(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" /></>);
 const Check = createLucideIcon(<path d="M20 6 9 17l-5-5" />);
 const ChevronRight = createLucideIcon(<path d="m9 18 6-6-6-6" />);
-const Dice5 = createLucideIcon(<><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><path d="M16 8h.01" /><path d="M8 8h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" /><path d="M12 12h.01" /></>);
+const ChevronLeft = createLucideIcon(<path d="m15 18-6-6 6-6" />);
+const Dice5 = createLucideIcon(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M16 8h.01" /><path d="M8 8h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" /><path d="M12 12h.01" /></>);
 const RotateCcw = createLucideIcon(<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></>);
 const Globe = createLucideIcon(<><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></>);
 const Clock = createLucideIcon(<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>);
@@ -202,7 +203,7 @@ const Award = createLucideIcon(<><circle cx="12" cy="8" r="6" /><path d="M15.477
 const Camera = createLucideIcon(<><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></>);
 
 /* ============================================================================
-   1. CONSTANTS, TMDB KEYS, PLATFORMS, REGIONS, SPOTLIGHTS & I18N
+   1. CONSTANTS, TMDB KEYS, PLATFORMS, REGIONS, SPOTLIGHTS & WATCH ROADMAPS
    ============================================================================ */
 const PRIMARY_TMDB_KEY = '15d2ea6d0dc1d476efbca3eba2b9bbfb';
 const BACKUP_TMDB_KEY = '4ef0d7355d9ffb5151e987764708ce96';
@@ -603,6 +604,241 @@ const SPOTLIGHT_COLLECTIONS = [
   }
 ];
 
+/* ============================================================================
+   WATCH ROADMAPS & SMART CATCH-UP STORIES (STRICT EN / AR SEPARATION)
+   ============================================================================ */
+const WATCH_ROADMAPS = [
+  {
+    id: 'mcu_doomsday',
+    titleEn: 'Road to Avengers: Doomsday',
+    titleAr: 'خريطة الطريق إلى Avengers: Doomsday',
+    subEn: 'Everything you must watch (and what you can safely skip) before Doctor Doom arrives.',
+    subAr: 'كل الأعمال التي تحتاج مشاهدتها (وما يمكنك تخطيه) قبل وصول دكتور دوم.',
+    youtubeRecapQuery: 'MCU Multiverse Saga full recap before Avengers Doomsday',
+    targetTmdbIds: [1003596, 299534, 84958, 634649, 453395, 533535, 986056, 617126, 822119, 640146, 566525],
+    items: [
+      {
+        id: 299534,
+        mediaType: 'movie',
+        title: 'Avengers: Endgame',
+        year: 2019,
+        rating: 8.2,
+        posterPath: '/or06FN3Dka5tukK1e9sl16pB3iy.jpg',
+        tier: 'essential',
+        taglineEn: 'The foundation of the Multiverse & Tony Stark’s legacy.',
+        taglineAr: 'أساس الأكوان المتعددة ونهاية حقبة توني ستارك.',
+        recapEn: [
+          'The Avengers use time travel to undo Thanos’s snap, accidentally creating branched timelines.',
+          'Tony Stark sacrifices himself to save the universe — a crucial emotional link to Robert Downey Jr.’s return as Doctor Doom.',
+          'Steve Rogers passes the Captain America shield to Sam Wilson.'
+        ],
+        recapAr: [
+          'يستخدم الأفنجرز السفر عبر الزمن لإلغاء فرقعة ثانوس، مما يفتح تفرعات زمنية جديدة.',
+          'تضحية توني ستارك لإنقاذ الكون تمثل الرابط العاطفي الأهم قبل عودة روبرت داوني جونيور في دور دكتور دوم.',
+          'يسلّم ستيف روجرز درع كابتن أمريكا إلى سام ويلسون.'
+        ],
+        postCreditEn: 'No post-credit scene — only the nostalgic sound of Iron Man’s hammer.',
+        postCreditAr: 'لا يوجد مشهد بعد التتر — فقط صوت طرق حديد آيرون مان الشهير.'
+      },
+      {
+        id: 84958,
+        mediaType: 'tv',
+        title: 'Loki (Seasons 1 & 2)',
+        year: 2021,
+        rating: 8.2,
+        posterPath: '/voHUmluYmKyleFkTu3lOXQG702u.jpg',
+        tier: 'essential',
+        taglineEn: 'Explains the TVA, timelines, and who holds the Multiverse together.',
+        taglineAr: 'يشرح منظمة الـ TVA ومن يمسك بخيوط الأكوان المتعددة الآن.',
+        recapEn: [
+          'The Sacred Timeline breaks open, unleashing infinite alternate universes.',
+          'The TVA (Time Variance Authority) shifts from pruning timelines to monitoring Multiversal threats.',
+          'Loki sacrifices his freedom to sit on the throne at the End of Time, holding the entire Multiverse alive.'
+        ],
+        recapAr: [
+          'ينكسر الخط الزمني المقدس وتنفتح أكوان متوازية لا نهائية.',
+          'تتحول منظمة الـ TVA من محو الخطوط الزمنية إلى مراقبة تهديدات الأكوان المتعددة.',
+          'يضحي لوكي بحريته ويجلس على عرش نهاية الزمن ليمسك بشجرة الأكوان المتعددة ويمنع انهيارها.'
+        ],
+        postCreditEn: 'Essential setup: Loki is now the living anchor Doctor Doom will likely target.',
+        postCreditAr: 'تمهيد أساسي: لوكي أصبح الآن الركيزة الحية للأكوان التي قد يستهدفها دكتور دوم.'
+      },
+      {
+        id: 634649,
+        mediaType: 'movie',
+        title: 'Spider-Man: No Way Home',
+        year: 2021,
+        rating: 8.0,
+        posterPath: '/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg',
+        tier: 'recommended',
+        taglineEn: 'First major Multiverse crack on Earth-616.',
+        taglineAr: 'أول تصدع ضخم في الأكوان المتعددة على الأرض الرئيسية.',
+        recapEn: [
+          'Doctor Strange’s botched spell pulls villains and two alternate Spider-Men into Earth-616.',
+          'To stop the universe from tearing apart, everyone forgets Peter Parker’s identity.',
+          'Proves how fragile the barrier between universes has become.'
+        ],
+        recapAr: [
+          'تعويذة دكتور سترينج الخاطئة تجلب الأشرار واثنين من سبايدرمان من أكوان أخرى.',
+          'لإنقاذ الكون من الانهيار، يُمحى اسم بيتر باركر من ذاكرة الجميع.',
+          'يُثبت الفيلم مدى هشاشة الحاجز بين الأكوان المتعددة.'
+        ],
+        postCreditEn: 'A piece of Venom’s symbiote is left behind in the MCU.',
+        postCreditAr: 'تبقى قطعة صغيرة من سيمبيوت فينوم داخل عالم مارفل الرئيسي.'
+      },
+      {
+        id: 453395,
+        mediaType: 'movie',
+        title: 'Doctor Strange in the Multiverse of Madness',
+        year: 2022,
+        rating: 7.3,
+        posterPath: '/9Gtg2DzBhmYamXTB1hKAfcwbBKK.jpg',
+        tier: 'essential',
+        taglineEn: 'Introduces "Incursions" — the exact crisis behind Doomsday.',
+        taglineAr: 'يقدّم مفهوم "التصادمات الكونية (Incursions)" — أزمة Doomsday الرئيسية.',
+        recapEn: [
+          'Introduces Incursions: when two universes collide and destroy one or both worlds.',
+          'Doctor Strange uses the Darkhold, growing a third eye as a consequence.',
+          'America Chavez stays at Kamar-Taj learning to control her universe-hopping powers.'
+        ],
+        recapAr: [
+          'يُعرّفنا بـ "التصادمات الكونية" حين يصطدم كونان ببعضهما ويدمر أحدهما الآخر.',
+          'يستخدم دكتور سترينج كتاب الداركهولد وتظهر له عين ثالثة كأثر جانبي.',
+          'تبقى أمريكا شافيز لتعلم التحكم في قدرتها على التنقل بين الأكوان.'
+        ],
+        postCreditEn: 'Clea recruits Doctor Strange to fix an Incursion he caused — direct Doomsday setup!',
+        postCreditAr: 'مشهد مهم جداً: كليا تطلب من دكتور سترينج التدخل فوراً لإيقاف تصادم كوني تسبب فيه!'
+      },
+      {
+        id: 533535,
+        mediaType: 'movie',
+        title: 'Deadpool & Wolverine',
+        year: 2024,
+        rating: 7.7,
+        posterPath: '/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg',
+        tier: 'essential',
+        taglineEn: 'Introduces Anchor Beings & brings X-Men into the Multiverse war.',
+        taglineAr: 'يقدّم مفهوم "الكائنات المحورية" ويدمج عالم X-Men في صراع الأكوان.',
+        recapEn: [
+          'Introduces "Anchor Beings": key heroes whose death causes their entire universe to slowly die.',
+          'Deadpool teams up with a variant Wolverine and saves his universe alongside the TVA.',
+          'Establishes that the X-Men universe is now actively connected to the MCU Multiverse.'
+        ],
+        recapAr: [
+          'يقدّم فكرة "الكائن المحوري": بطل أساسي يؤدي موته إلى فناء كونه بالكامل.',
+          'يتعاون ديدبول مع وولفرين من كون آخر وينقذان عالمهما بالتعاون مع الـ TVA.',
+          'يفتح الباب رسمياً لظهور أبطال X-Men داخل صراع Avengers: Doomsday.'
+        ],
+        postCreditEn: 'Humorous Johnny Storm scene — no major plot twist.',
+        postCreditAr: 'مشهد كوميدي لجوني ستورم — لا يحتوي على تلميح قصصي كبير.'
+      },
+      {
+        id: 822119,
+        mediaType: 'movie',
+        title: 'Captain America: Brave New World',
+        year: 2025,
+        rating: 6.2,
+        posterPath: '/pzIddUEMWhWzfvLI3TwxUG2wGoi.jpg',
+        tier: 'recommended',
+        taglineEn: 'Sam Wilson begins rebuilding the Avengers team.',
+        taglineAr: 'سام ويلسون يبدأ رسمياً في إعادة تشكيل فريق الأفنجرز.',
+        recapEn: [
+          'Sam Wilson proves himself as the new Captain America facing global political conspiracies.',
+          'President Thaddeus Ross transforms into Red Hulk and is imprisoned in the Raft.',
+          'Sam decides it is time to officially rebuild the Avengers.'
+        ],
+        recapAr: [
+          'يثبت سام ويلسون جدارته ككابتن أمريكا الجديد في مواجهة مؤامرة دولية.',
+          'يتحول الرئيس روس إلى ريد هالك ويتم احتجازه في سجن الـ Raft.',
+          'يقرر سام رسمياً البدء في تجميع فريق أفنجرز جديد.'
+        ],
+        postCreditEn: 'The Leader warns Sam about "the others" coming from alternate worlds.',
+        postCreditAr: 'تحذير مباشر في مشهد ما بعد التتر: هناك تهديد قادم من عوالم أخرى!'
+      },
+      {
+        id: 986056,
+        mediaType: 'movie',
+        title: 'Thunderbolts*',
+        year: 2025,
+        rating: 7.4,
+        posterPath: '/m9EtP1Yrzv6v7dMaC9mRaGhd1um.jpg',
+        tier: 'essential',
+        taglineEn: 'Forms the "New Avengers" team ahead of Doomsday.',
+        taglineAr: 'تشكيل فريق "الأفنجرز الجدد" قبل أحداث Doomsday.',
+        recapEn: [
+          'A team of anti-heroes (Yelena, Bucky, Red Guardian, Ghost, US Agent) are forced to work together.',
+          'They confront Sentry / The Void, one of the most powerful beings ever introduced in the MCU.',
+          'The team is publicly unveiled as the "New Avengers" — creating tension with Sam Wilson’s team.'
+        ],
+        recapAr: [
+          'يُجبر فريق من الأبطال المتمردين (يلينا، باكي، ريد جارديان وآخرين) على العمل معاً.',
+          'يواجهون "سنتري / ذا فويد" أحد أقوى الكيانات في تاريخ مارفل.',
+          'يتم إعلانهم رسمياً كـ "الأفنجرز الجدد"، مما يخلق توتراً مع فريق سام ويلسون.'
+        ],
+        postCreditEn: 'A mysterious interdimensional ship with a "4" logo enters Earth-616’s orbit!',
+        postCreditAr: 'مشهد ضخم: سفينة فضائية غامضة تحمل شعار "4" تدخل مدار الأرض!'
+      },
+      {
+        id: 617126,
+        mediaType: 'movie',
+        title: 'The Fantastic Four: First Steps',
+        year: 2025,
+        rating: 7.6,
+        posterPath: '/x26MtUlwtWD26d0G0FXcppxCJio.jpg',
+        tier: 'essential',
+        taglineEn: 'Introduces Marvel’s First Family & leads directly into Doctor Doom.',
+        taglineAr: 'يقدّم عائلة Fantastic Four ويمهّد مباشرة لدخول دكتور دوم.',
+        recapEn: [
+          'Set in a retro-futuristic alternate universe where Reed Richards, Sue, Johnny & Ben protect Earth.',
+          'They face Galactus and the Silver Surfer in a cosmic battle for survival.',
+          'Bridges the Fantastic Four directly into the main MCU timeline for Avengers: Doomsday.'
+        ],
+        recapAr: [
+          'تدور الأحداث في كون موازٍ بطابع مستقبلي كلاسيكي حيث يحمي الفريق الأرض.',
+          'يواجهون جالاكتوس وسيلفر سيرفر في معركة كونية مصيرية.',
+          'يربط الفيلم عائلة Fantastic Four مباشرة بعالم مارفل الرئيسي تمهيداً لـ Doomsday.'
+        ],
+        postCreditEn: 'Major Doctor Doom tease — directly launches Avengers: Doomsday!',
+        postCreditAr: 'أهم مشهد بعد التتر: التمهيد المباشر لدكتور دوم وانطلاق Avengers: Doomsday!'
+      },
+      {
+        id: 640146,
+        mediaType: 'movie',
+        title: 'Ant-Man and the Wasp: Quantumania',
+        year: 2023,
+        rating: 6.3,
+        posterPath: '/qnqGbB22YJ7dSs4o6M7exTpNxPz.jpg',
+        tier: 'skippable',
+        taglineEn: 'Safe to skip — the Kang storyline was pivoted toward Doctor Doom.',
+        taglineAr: 'يمكن تخطيه — خط قصة كانج تم استبداله بمسار دكتور دوم.',
+        recapEn: [
+          'Scott Lang and his family get pulled into the Quantum Realm and defeat a Kang variant.',
+          'Since Marvel pivoted the Saga’s main villain to Doctor Doom, this film is optional.'
+        ],
+        recapAr: [
+          'ينتقل سكوت لانج وعائلته إلى عالم الكم ويهزمون إحدى نسخ كانج.',
+          'بعد تحويل مارفل للشرير الرئيسي إلى دكتور دوم، أصبح هذا الفيلم اختيارياً.'
+        ],
+        postCreditEn: 'Council of Kangs scene (largely superseded by Doctor Doom).',
+        postCreditAr: 'مشهد مجلس نسخ كانج (أصبح أقل أهمية بعد تغيير المسار لدكتور دوم).'
+      }
+    ]
+  }
+];
+
+function findRoadmapForItem(mediaType, id) {
+  const numId = Number(id);
+  for (const rm of WATCH_ROADMAPS) {
+    if (
+      (rm.targetTmdbIds && rm.targetTmdbIds.includes(numId)) ||
+      rm.items.some((it) => it.id === numId && it.mediaType === mediaType)
+    ) {
+      return rm;
+    }
+  }
+  return null;
+}
+
 const MOVIE_GENRES = [
   { id: 0, name: 'All', ar: 'الكل' },
   { id: 28, name: 'Action', ar: 'أكشن' },
@@ -881,6 +1117,7 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, onToast) {
     return false;
   }
 }
+
 async function generateMovieStoryCard({
   item,
   platforms = [],
@@ -921,7 +1158,6 @@ async function generateMovieStoryCard({
       ctx.restore();
     }
 
-    // Header brand strip
     drawCineluxBadgeOnCanvas(ctx, 84, 96, 72);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 42px Outfit, sans-serif';
@@ -934,7 +1170,6 @@ async function generateMovieStoryCard({
       166
     );
 
-    // Poster frame
     const pW = 620;
     const pH = 930;
     const pX = (W - pW) / 2;
@@ -965,7 +1200,6 @@ async function generateMovieStoryCard({
     }
     ctx.restore();
 
-    // Title (wrap up to 2 lines)
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 58px Outfit, sans-serif';
@@ -1000,7 +1234,6 @@ async function generateMovieStoryCard({
       ctx.fillText(item.genres.slice(0, 3).join('  •  '), W / 2, metaY + 62);
     }
 
-    // Platform pill
     const pillText =
       platforms.length > 0
         ? `STREAMING IN ${country === 'SA' ? 'SAUDI ARABIA' : 'EGYPT'}: ${platforms.slice(0, 2).join(' • ')}`
@@ -1017,7 +1250,6 @@ async function generateMovieStoryCard({
     ctx.font = '800 28px sans-serif';
     ctx.fillText(pillText, W / 2, metaY + 162);
 
-    // Footer CTA
     ctx.fillStyle = '#64748B';
     ctx.font = '700 26px sans-serif';
     ctx.fillText('TRACK • DISCOVER • WATCH SMARTER WITH CINELUX', W / 2, H - 96);
@@ -1064,7 +1296,6 @@ async function generateTasteDnaStoryCard({ tasteDna, country = 'EG', accentHex =
     ctx.font = '900 72px Outfit, sans-serif';
     ctx.fillText('Cinema Profile', W / 2, 385);
 
-    // 4 Stat Cards
     const stats = [
       [String(tasteDna.movieCount), 'MOVIES LIKED'],
       [String(tasteDna.tvCount), 'TV SERIES'],
@@ -1091,7 +1322,6 @@ async function generateTasteDnaStoryCard({ tasteDna, country = 'EG', accentHex =
       ctx.fillText(lbl, bx + 215, by + 142);
     });
 
-    // Top Genres Bars
     ctx.textAlign = 'left';
     ctx.fillStyle = '#94A3B8';
     ctx.font = '800 28px sans-serif';
@@ -1124,7 +1354,6 @@ async function generateTasteDnaStoryCard({ tasteDna, country = 'EG', accentHex =
       ctx.fill();
     });
 
-    // Top App pill
     ctx.textAlign = 'center';
     drawCanvasRoundedRect(ctx, 140, 1590, 800, 100, 50);
     ctx.fillStyle = `${accentHex}33`;
@@ -1134,11 +1363,7 @@ async function generateTasteDnaStoryCard({ tasteDna, country = 'EG', accentHex =
     ctx.stroke();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 32px sans-serif';
-    ctx.fillText(
-      `TOP STREAMING APP (${country}): ${tasteDna.topApp || 'Netflix'}`,
-      W / 2,
-      1652
-    );
+    ctx.fillText(`TOP STREAMING APP (${country}): ${tasteDna.topApp || 'Netflix'}`, W / 2, 1652);
 
     ctx.fillStyle = '#64748B';
     ctx.font = '700 26px sans-serif';
@@ -1424,7 +1649,7 @@ async function shareCineluxAppInvite(rawUrl, country = 'EG', onToast) {
   const reg = REGIONS[country] || REGIONS.EG;
   const msg = [
     `🎬 *Cinelux — Smart Movies & Series Guide (${reg.flag} EG & SA)*`,
-    `✨ Streaming availability (Netflix, Shahid, Watch It, Prime, OSN+, Apple TV+), Blind Pick roulette, Spotlights & AI Taste DNA.`,
+    `✨ Streaming availability (Netflix, Shahid, Watch It, Prime, OSN+, Apple TV+), Watch Roadmaps, Smart Catch-Up Stories & AI Taste DNA.`,
     `📲 *Download Cinelux App:*`,
     url
   ].join('\n');
@@ -2044,8 +2269,273 @@ function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent, 
   );
 }
 /* ============================================================================
-   4. MOVIE DETAIL MODAL (WITH 9:16 STORY CARD) + ADVANCED SEARCH + ONBOARDING
+   4. SMART CATCH-UP STORIES, MOVIE DETAIL (WITH ROADMAP CARD), SEARCH & SETUP
    ============================================================================ */
+function SmartCatchUpModal({
+  roadmap,
+  initialMode = 'unwatched',
+  seenMap = {},
+  isAr = false,
+  accent,
+  onClose,
+  onOpenItem,
+  onToggleSeen
+}) {
+  const [mode, setMode] = useState(initialMode); // 'unwatched' | 'watched' | 'all'
+  const [idx, setIdx] = useState(0);
+
+  const slides = useMemo(() => {
+    if (!roadmap?.items) return [];
+    const list = roadmap.items.filter((it) => {
+      const watched = Boolean(seenMap[itemKey(it.mediaType, it.id)]);
+      if (mode === 'unwatched') return !watched && it.tier !== 'skippable';
+      if (mode === 'watched') return watched;
+      return it.tier !== 'skippable';
+    });
+    return list.length > 0 ? list : roadmap.items.filter((it) => it.tier !== 'skippable');
+  }, [roadmap, seenMap, mode]);
+
+  useEffect(() => {
+    setIdx(0);
+  }, [mode, roadmap?.id]);
+
+  if (!roadmap) return null;
+  const cur = slides[idx] || slides[0];
+  if (!cur) return null;
+
+  const isWatched = Boolean(seenMap[itemKey(cur.mediaType, cur.id)]);
+  const recapPoints = isAr ? cur.recapAr || cur.recapEn : cur.recapEn;
+  const postCredit = isAr ? cur.postCreditAr || cur.postCreditEn : cur.postCreditEn;
+  const tierLabel =
+    cur.tier === 'essential'
+      ? isAr
+        ? '🔥 أساسي'
+        : '🔥 ESSENTIAL'
+      : cur.tier === 'recommended'
+      ? isAr
+        ? '⚡ مُفضّل'
+        : '⚡ RECOMMENDED'
+      : isAr
+      ? '⏭️ اختياري'
+      : '⏭️ SKIPPABLE';
+
+  const ytRecapUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+    roadmap.youtubeRecapQuery || `${roadmap.titleEn} full recap`
+  )}`;
+
+  const goPrev = () => setIdx((i) => Math.max(0, i - 1));
+  const goNext = () => {
+    if (idx < slides.length - 1) setIdx((i) => i + 1);
+    else onClose();
+  };
+
+  return (
+    <div
+      dir={isAr ? 'rtl' : 'ltr'}
+      className="fixed inset-0 z-[85] bg-black text-white flex flex-col justify-between animate-fadeIn overflow-hidden"
+    >
+      {cur.posterPath && (
+        <img
+          src={`${IMG_W500}${cur.posterPath}`}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-25 pointer-events-none"
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-slate-950/80 to-black/95 pointer-events-none" />
+
+      {/* Top Story Progress Bars + Header */}
+      <div className="relative z-10 px-4 pt-3 pb-2 space-y-2.5 max-w-lg w-full mx-auto">
+        <div className="flex gap-1" dir="ltr">
+          {slides.map((s, i) => (
+            <div key={s.id} className="flex-1 h-1 rounded-full bg-white/20 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  i <= idx ? `bg-gradient-to-r ${accent.bar}` : 'w-0'
+                }`}
+                style={{ width: i <= idx ? '100%' : '0%' }}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">
+              ⚡ {isAr ? 'ملخص سريع تفاعلي' : 'SMART CATCH-UP STORIES'} &bull; {idx + 1}/{slides.length}
+            </div>
+            <div className="text-xs font-extrabold truncate font-outfit">
+              {isAr ? roadmap.titleAr : roadmap.titleEn}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center shrink-0 active:scale-90"
+            aria-label="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Spoiler Shield Mode Switcher */}
+        <div className="grid grid-cols-3 gap-1 bg-white/10 p-1 rounded-xl border border-white/10">
+          {[
+            ['unwatched', isAr ? 'اللي فاتني' : 'Missed Only'],
+            ['watched', isAr ? 'تذكير (شفته)' : 'Refresh Seen'],
+            ['all', isAr ? 'القصة كاملة' : 'Full Story']
+          ].map(([m, lbl]) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMode(m)}
+              className={`py-1.5 rounded-lg text-[10.5px] font-extrabold transition-all ${
+                mode === m
+                  ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm`
+                  : 'text-slate-300'
+              }`}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Story Card Content */}
+      <div className="relative z-10 flex-1 overflow-y-auto px-4 py-2 max-w-lg w-full mx-auto flex flex-col justify-center">
+        <div className="rounded-3xl bg-white/[0.06] border border-white/15 backdrop-blur-xl p-4 space-y-3.5 shadow-2xl">
+          <div className="flex items-center gap-3">
+            {cur.posterPath && (
+              <img
+                src={`${IMG_W500}${cur.posterPath}`}
+                alt={cur.title}
+                className="w-16 h-24 rounded-xl object-cover border border-white/20 shrink-0 shadow-lg"
+              />
+            )}
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/35 text-amber-300 text-[9.5px] font-black">
+                  {tierLabel}
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-white/10 text-slate-200 text-[10px] font-bold">
+                  {cur.year}
+                </span>
+                {isWatched && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[9.5px] font-extrabold">
+                    ✓ {isAr ? 'شاهدته' : 'Watched'}
+                  </span>
+                )}
+              </div>
+              <h3 className="text-base font-black font-outfit leading-snug">{cur.title}</h3>
+              <p className="text-[11px] text-slate-300 leading-snug">
+                {isAr ? cur.taglineAr : cur.taglineEn}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">
+              {isAr ? 'أهم الأحداث في 3 نقاط:' : 'Key Plot Recap:'}
+            </div>
+            {(recapPoints || []).map((pt, i) => (
+              <div
+                key={i}
+                className="p-2.5 rounded-xl bg-black/40 border border-white/10 text-xs leading-relaxed text-slate-100 flex items-start gap-2"
+              >
+                <span className="w-5 h-5 rounded-full bg-sky-500/25 text-sky-300 text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                  {i + 1}
+                </span>
+                <span>{pt}</span>
+              </div>
+            ))}
+          </div>
+
+          {postCredit && (
+            <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200 leading-relaxed">
+              <span className="font-black text-amber-300">
+                {isAr ? '🎬 مشهد ما بعد التتر: ' : '🎬 Post-Credit Scene: '}
+              </span>
+              <span>{postCredit}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => onToggleSeen(cur)}
+              className={`py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-95 ${
+                isWatched
+                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                  : 'bg-white/10 border-white/15 text-white'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{isWatched ? (isAr ? 'تمت المشاهدة' : 'Watched ✓') : isAr ? 'علّم كمشاهد' : 'Mark Watched'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenItem(cur);
+              }}
+              className="py-2 rounded-xl text-xs font-extrabold bg-white/10 border border-white/15 text-white flex items-center justify-center gap-1.5 active:scale-95"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>{isAr ? 'صفحة العمل' : 'Open Title'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Navigation Controls */}
+      <div className="relative z-10 px-4 pb-6 pt-2 max-w-lg w-full mx-auto space-y-2">
+        {idx === slides.length - 1 && (
+          <a
+            href={ytRecapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-2.5 rounded-xl text-xs font-extrabold bg-rose-500/20 border border-rose-400/35 text-rose-200 flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>
+              {isAr ? 'شاهد فيديو ملخص كامل على يوتيوب' : 'Watch Full Video Recap on YouTube'}
+            </span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        )}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            disabled={idx === 0}
+            onClick={goPrev}
+            className="py-3 rounded-2xl text-xs font-extrabold bg-white/10 border border-white/15 text-white flex items-center justify-center gap-1 disabled:opacity-35 active:scale-95"
+          >
+            <ChevronLeft className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />
+            <span>{isAr ? 'السابق' : 'Previous'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            className={`py-3 rounded-2xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-lg flex items-center justify-center gap-1 active:scale-95`}
+          >
+            <span>
+              {idx < slides.length - 1
+                ? isAr
+                  ? 'التالي'
+                  : 'Next'
+                : isAr
+                ? 'إنهاء الملخص ✓'
+                : 'Finish Recap ✓'}
+            </span>
+            {idx < slides.length - 1 && (
+              <ChevronRight className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function MovieDetailModal({
   item,
   onClose,
@@ -2060,6 +2550,7 @@ function MovieDetailModal({
   accent,
   frameMode,
   mySubs,
+  seenMap = {},
   isLiked,
   isSaved,
   isSeen,
@@ -2079,6 +2570,8 @@ function MovieDetailModal({
   onSelectPerson,
   onOpenSimilar,
   onOpenLightbox,
+  onOpenRoadmap,
+  onOpenCatchUp,
   onProvidersLoaded,
   onShareToast
 }) {
@@ -2256,6 +2749,16 @@ function MovieDetailModal({
   );
   const canRemind = futureItem || effectivePlatforms.length === 0 || Boolean(merged.nextAirDate);
 
+  // Check if this title belongs to a Watch Roadmap
+  const matchedRoadmap = findRoadmapForItem(merged.mediaType, merged.id);
+  const roadmapProgress = useMemo(() => {
+    if (!matchedRoadmap) return null;
+    const essentials = matchedRoadmap.items.filter((x) => x.tier === 'essential');
+    const done = essentials.filter((x) => seenMap[itemKey(x.mediaType, x.id)]).length;
+    const pct = essentials.length > 0 ? Math.round((done / essentials.length) * 100) : 0;
+    return { done, total: essentials.length, pct };
+  }, [matchedRoadmap, seenMap]);
+
   const imdbUrl = merged.imdbId
     ? `https://www.imdb.com/title/${merged.imdbId}/`
     : `https://www.imdb.com/find/?q=${encodeURIComponent(merged.title)}`;
@@ -2413,6 +2916,50 @@ function MovieDetailModal({
         </div>
 
         <div className="p-4 pb-10 space-y-4">
+          {matchedRoadmap && roadmapProgress && (
+            <div
+              className={`rounded-2xl p-3.5 border space-y-2.5 ${
+                isDark
+                  ? 'bg-gradient-to-r from-sky-500/15 via-violet-500/10 to-transparent border-sky-400/30'
+                  : 'bg-gradient-to-r from-sky-50 to-violet-50 border-sky-200 shadow-sm'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">
+                    🗺️ {isAr ? 'جزء من خريطة مشاهدة' : 'PART OF WATCH ROADMAP'}
+                  </div>
+                  <div className="text-xs font-extrabold truncate font-outfit mt-0.5">
+                    {isAr ? matchedRoadmap.titleAr : matchedRoadmap.titleEn}
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 text-[10.5px] font-black shrink-0">
+                  {roadmapProgress.pct}% {isAr ? 'جاهز' : 'Ready'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenRoadmap && onOpenRoadmap(matchedRoadmap)}
+                  className={`py-2 px-2.5 rounded-xl text-[11px] font-extrabold border active:scale-95 ${
+                    isDark
+                      ? 'bg-white/[0.07] border-white/15 text-white'
+                      : 'bg-white border-slate-200 text-slate-800'
+                  }`}
+                >
+                  🗺️ {isAr ? 'افتح الخريطة' : 'Open Roadmap'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenCatchUp && onOpenCatchUp(matchedRoadmap)}
+                  className={`py-2 px-2.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-sm active:scale-95`}
+                >
+                  ⚡ {isAr ? 'لخّصلي اللي فاتني' : '2-Min Catch-Up'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {countdown && (
             <div
               className={`rounded-2xl p-3 border flex items-center justify-between gap-2 ${
@@ -4037,7 +4584,7 @@ function QuickOnboardingModal({
   );
 }
 /* ============================================================================
-   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v5.8)
+   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v5.9)
    ============================================================================ */
 function QuickSpinModal({
   open,
@@ -5474,7 +6021,7 @@ function SettingsModal({
                 isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'
               }`}
             >
-              v5.8
+              v5.9
             </span>
           </div>
           <button
@@ -5929,7 +6476,7 @@ function SettingsModal({
   );
 }
 /* ============================================================================
-   6. MAIN CINELUX APPLICATION (v5.8 — STORY CARD 9:16 + ONBOARDING + GA4)
+   6. MAIN CINELUX APPLICATION (v5.9 — WATCH ROADMAPS + SMART CATCH-UP STORIES)
    ============================================================================ */
 function CineluxMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
@@ -5994,13 +6541,17 @@ function CineluxMain() {
   const [searching, setSearching] = useState(false);
   const [pinnedFilterFeed, setPinnedFilterFeed] = useState(null);
 
-  // Feeds & Dedicated Spotlights State
+  // Feeds, Spotlights & Watch Roadmaps State
   const [trendingWin, setTrendingWin] = useState('day');
   const [trendingList, setTrendingList] = useState([]);
+  const [spotlightMode, setSpotlightMode] = useState('collections'); // 'collections' | 'roadmaps'
   const [spotlightId, setSpotlightId] = useState(SPOTLIGHT_COLLECTIONS[0].id);
   const [spotlightList, setSpotlightList] = useState([]);
   const [spotlightLoading, setSpotlightLoading] = useState(false);
   const [spotlightMyAppsOnly, setSpotlightMyAppsOnly] = useState(false);
+  const [activeRoadmapId, setActiveRoadmapId] = useState(WATCH_ROADMAPS[0].id);
+  const [roadmapTierFilter, setRoadmapTierFilter] = useState('all'); // 'all' | 'essential' | 'recommended' | 'skippable'
+  const [catchUpRoadmap, setCatchUpRoadmap] = useState(null);
   const [trailerTab, setTrailerTab] = useState('popular');
   const [trailerList, setTrailerList] = useState([]);
   const [showcaseBackdrop, setShowcaseBackdrop] = useState('');
@@ -6147,6 +6698,7 @@ function CineluxMain() {
   const backStateRef = useRef({});
   backStateRef.current = {
     lightbox,
+    catchUpRoadmap,
     trailerMode,
     selectedItem,
     onboardingOpen,
@@ -6175,6 +6727,7 @@ function CineluxMain() {
     if (onboardingOpen) parts.push('setup');
     if (selectedItem) parts.push(`item-${selectedItem.id}`);
     if (selectedItem && trailerMode !== 'card') parts.push('player');
+    if (catchUpRoadmap) parts.push('recap');
     if (lightbox.open) parts.push('poster');
     return `#${parts.join('/')}`;
   }, [
@@ -6190,10 +6743,16 @@ function CineluxMain() {
     onboardingOpen,
     selectedItem,
     trailerMode,
+    catchUpRoadmap,
     lightbox.open
   ]);
 
   const handleStepBack = useCallback(() => {
+    const storyOverlay = document.getElementById('cinelux-story-preview');
+    if (storyOverlay) {
+      storyOverlay.remove();
+      return true;
+    }
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl) {
       try {
@@ -6207,6 +6766,10 @@ function CineluxMain() {
     const s = backStateRef.current;
     if (s.lightbox?.open) {
       setLightbox({ open: false, url: '', caption: '' });
+      return true;
+    }
+    if (s.catchUpRoadmap) {
+      setCatchUpRoadmap(null);
       return true;
     }
     if (s.selectedItem && s.trailerMode && s.trailerMode !== 'card') {
@@ -6417,6 +6980,14 @@ function CineluxMain() {
     });
   }, []);
 
+  // Hydrate Roadmap items when user opens Roadmaps mode
+  useEffect(() => {
+    if (activeTab === 'spotlights' && spotlightMode === 'roadmaps') {
+      const rm = WATCH_ROADMAPS.find((r) => r.id === activeRoadmapId) || WATCH_ROADMAPS[0];
+      if (rm?.items) hydrateProviders(rm.items);
+    }
+  }, [activeTab, spotlightMode, activeRoadmapId, hydrateProviders]);
+
   // Streaming Radar for "Remind Me" Alerts
   const reminderItems = useMemo(() => Object.values(remindersMap || {}), [remindersMap]);
   useEffect(() => {
@@ -6564,7 +7135,7 @@ function CineluxMain() {
   // Dedicated Full-Screen Spotlights Tab Feed
   useEffect(() => {
     const col = SPOTLIGHT_COLLECTIONS.find((c) => c.id === spotlightId) || SPOTLIGHT_COLLECTIONS[0];
-    const cKey = `spotlight_v58_${country}_${col.id}`;
+    const cKey = `spotlight_v59_${country}_${col.id}`;
     if (feedCacheRef.current[cKey]) {
       setSpotlightList(feedCacheRef.current[cKey]);
       return undefined;
@@ -6883,7 +7454,7 @@ function CineluxMain() {
     return () => clearTimeout(timer);
   }, [searchQuery, executeSearch]);
 
-  // Smart For You AI (Works Immediately From Onboarding Genres + Trains Deeper From Likes)
+  // Smart For You AI
   const likedList = useMemo(() => Object.values(likesMap), [likesMap]);
   const watchlistList = useMemo(() => Object.values(watchlistMap), [watchlistMap]);
 
@@ -7147,7 +7718,7 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 18,
+        version: 19,
         exportedAt: new Date().toISOString(),
         uiLang,
         country,
@@ -7664,6 +8235,20 @@ function CineluxMain() {
   const activeCinemaList = cinemaMode === 'upcoming' ? upcomingCinemaList : cinemaList;
   const activeSpotlightCol =
     SPOTLIGHT_COLLECTIONS.find((c) => c.id === spotlightId) || SPOTLIGHT_COLLECTIONS[0];
+
+  const activeRoadmap =
+    WATCH_ROADMAPS.find((r) => r.id === activeRoadmapId) || WATCH_ROADMAPS[0];
+  const activeRoadmapEssentials = activeRoadmap.items.filter((x) => x.tier === 'essential');
+  const activeRoadmapDoneCount = activeRoadmapEssentials.filter(
+    (x) => seenMap[itemKey(x.mediaType, x.id)]
+  ).length;
+  const activeRoadmapPct =
+    activeRoadmapEssentials.length > 0
+      ? Math.round((activeRoadmapDoneCount / activeRoadmapEssentials.length) * 100)
+      : 0;
+  const filteredRoadmapItems = activeRoadmap.items.filter((x) =>
+    roadmapTierFilter === 'all' ? true : x.tier === roadmapTierFilter
+  );
 
   const visibleSpotlightItems = useMemo(() => {
     if (!spotlightMyAppsOnly) return spotlightList;
@@ -8367,146 +8952,360 @@ function CineluxMain() {
           </div>
         )}
 
-        {/* ==================== TAB 3: DEDICATED FULL-SCREEN SPOTLIGHTS ==================== */}
+        {/* ==================== TAB 3: SPOTLIGHTS + WATCH ROADMAPS ==================== */}
         {activeTab === 'spotlights' && (
           <div key="spotlights" className="space-y-4 animate-fadeIn">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-extrabold font-outfit flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-amber-400" />
-                  <span>
-                    {isAr ? 'المواسم والباقات المختارة' : 'Seasonal & Curated Spotlights'}
-                  </span>
-                </h2>
-                <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {isAr ? activeSpotlightCol.subAr : activeSpotlightCol.subEn}
-                </p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSpotlightMyAppsOnly((v) => !v)}
-                  className={`px-2.5 py-1.5 rounded-xl text-[10.5px] font-extrabold border transition-all active:scale-95 ${
-                    spotlightMyAppsOnly
-                      ? `bg-gradient-to-r ${accent.grad} text-white border-transparent`
-                      : isDark
-                      ? 'bg-white/[0.05] border-white/[0.08] text-slate-300'
-                      : 'bg-white border-slate-200 text-slate-700'
-                  }`}
-                >
-                  ✓ {isAr ? 'منصاتي' : 'My Apps'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewLayout((v) => (v === 'grid' ? 'cards' : 'grid'))}
-                  className={`w-8 h-8 rounded-xl border flex items-center justify-center active:scale-95 ${
-                    isDark
-                      ? 'bg-white/[0.05] border-white/[0.08] text-slate-200'
-                      : 'bg-white border-slate-200 text-slate-700'
-                  }`}
-                  title="Toggle View"
-                >
-                  {viewLayout === 'grid' ? (
-                    <Rows3 className="w-4 h-4" />
-                  ) : (
-                    <LayoutGrid className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {SPOTLIGHT_COLLECTIONS.map((col) => {
-                const active = spotlightId === col.id;
-                return (
-                  <button
-                    key={col.id}
-                    type="button"
-                    onClick={() => setSpotlightId(col.id)}
-                    className={`p-2.5 rounded-2xl text-xs font-extrabold border text-start transition-all active:scale-[0.98] truncate ${
-                      active
-                        ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md`
-                        : isDark
-                        ? 'bg-[#0F1626]/80 border-white/[0.08] text-slate-200'
-                        : 'bg-white/85 border-slate-200/80 text-slate-800 shadow-sm'
-                    }`}
-                  >
-                    {isAr ? col.labelAr : col.labelEn}
-                  </button>
-                );
-              })}
-            </div>
-
-            {spotlightHero && !spotlightLoading && (
-              <div
-                onClick={() => openItemDetail(spotlightHero)}
-                className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden bg-slate-950 border border-white/15 shadow-2xl cursor-pointer group"
+            {/* Mode Switcher: Collections vs Watch Roadmaps */}
+            <div className={`${glassCard} rounded-2xl p-1 grid grid-cols-2 gap-1`}>
+              <button
+                type="button"
+                onClick={() => setSpotlightMode('collections')}
+                className={`py-2 rounded-xl text-xs font-extrabold transition-all active:scale-95 ${
+                  spotlightMode === 'collections'
+                    ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm`
+                    : isDark
+                    ? 'text-slate-400'
+                    : 'text-slate-600'
+                }`}
               >
-                {(spotlightHero.backdropPath || spotlightHero.posterPath) && (
-                  <img
-                    src={
-                      spotlightHero.backdropPath
-                        ? `${IMG_W780}${spotlightHero.backdropPath}`
-                        : `${IMG_W500}${spotlightHero.posterPath}`
-                    }
-                    alt={spotlightHero.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-transparent flex flex-col justify-end p-4">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <span className="px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[9.5px] font-black uppercase tracking-wider">
-                      #1 Spotlight
-                    </span>
-                    {spotlightHero.rating > 0 && (
-                      <span className="px-2 py-0.5 rounded-md bg-black/70 text-amber-300 text-[10px] font-extrabold border border-white/10">
-                        ★ {spotlightHero.rating}
-                      </span>
-                    )}
-                    {(() => {
-                      const p = getProviderEntry(
-                        providersMap,
-                        country,
-                        spotlightHero.mediaType,
-                        spotlightHero.id,
-                        spotlightHero
-                      )?.platforms?.[0];
-                      return p ? (
-                        <span
-                          style={{ backgroundColor: PLATFORMS[p]?.color || '#0284C7' }}
-                          className="px-2 py-0.5 rounded-md text-[9.5px] font-black text-white uppercase"
-                        >
-                          {p}
-                        </span>
-                      ) : null;
-                    })()}
+                ✨ {isAr ? 'الباقات والمواسم' : 'Collections'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSpotlightMode('roadmaps')}
+                className={`py-2 rounded-xl text-xs font-extrabold transition-all active:scale-95 ${
+                  spotlightMode === 'roadmaps'
+                    ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm`
+                    : isDark
+                    ? 'text-slate-400'
+                    : 'text-slate-600'
+                }`}
+              >
+                🗺️ {isAr ? 'خرائط المشاهدة' : 'Watch Roadmaps'}
+              </button>
+            </div>
+
+            {spotlightMode === 'roadmaps' ? (
+              <div className="space-y-3.5 animate-fadeIn">
+                <div className={`${glassCard} rounded-2xl p-4 space-y-3`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">
+                        🗺️ {isAr ? 'خريطة المشاهدة الذكية' : 'FRANCHISE WATCH ROADMAP'}
+                      </div>
+                      <h2 className="text-base font-black font-outfit mt-0.5">
+                        {isAr ? activeRoadmap.titleAr : activeRoadmap.titleEn}
+                      </h2>
+                      <p className={`text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                        {isAr ? activeRoadmap.subAr : activeRoadmap.subEn}
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-black text-white font-outfit leading-tight line-clamp-1">
-                    {spotlightHero.title}
-                  </h3>
-                  <p className="text-[11px] text-slate-300 line-clamp-2 mt-0.5">
-                    {spotlightHero.overview}
-                  </p>
+
+                  {/* Readiness Progress Bar */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-extrabold">
+                      <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
+                        {isAr
+                          ? `جهوزيتك: ${activeRoadmapDoneCount} من ${activeRoadmapEssentials.length} أعمال أساسية`
+                          : `Readiness: ${activeRoadmapDoneCount}/${activeRoadmapEssentials.length} Essential Titles`}
+                      </span>
+                      <span className="text-sky-400">{activeRoadmapPct}%</span>
+                    </div>
+                    <div className="w-full h-2.5 rounded-full bg-slate-500/20 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full bg-gradient-to-r ${accent.bar} transition-all duration-500`}
+                        style={{ width: `${activeRoadmapPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackEvent('roadmap_catchup_opened', { roadmap: activeRoadmap.id });
+                      setCatchUpRoadmap(activeRoadmap);
+                    }}
+                    className={`w-full py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform`}
+                  >
+                    <Zap className="w-4 h-4" />
+                    <span>
+                      {isAr
+                        ? '⚡ لخّصلي اللي فاتني في دقيقتين (Stories)'
+                        : '⚡ 2-Min Smart Catch-Up Stories'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Tier Filter Chips */}
+                <div className="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar">
+                  {[
+                    ['all', isAr ? 'الكل' : 'All'],
+                    ['essential', isAr ? '🔥 أساسي' : '🔥 Essential'],
+                    ['recommended', isAr ? '⚡ مُفضّل' : '⚡ Recommended'],
+                    ['skippable', isAr ? '⏭️ اختياري' : '⏭️ Skippable']
+                  ].map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setRoadmapTierFilter(val)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 ${
+                        roadmapTierFilter === val
+                          ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm`
+                          : isDark
+                          ? 'bg-[#0F1626]/80 border-white/[0.08] text-slate-300'
+                          : 'bg-white border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Roadmap Timeline Cards */}
+                <div className="space-y-3">
+                  {filteredRoadmapItems.map((rmItem, idx) => {
+                    const k = itemKey(rmItem.mediaType, rmItem.id);
+                    const watched = Boolean(seenMap[k]);
+                    const prov = getProviderEntry(providersMap, country, rmItem.mediaType, rmItem.id, rmItem);
+                    const plats = prov?.platforms || [];
+                    const tierBadge =
+                      rmItem.tier === 'essential'
+                        ? {
+                            lbl: isAr ? '🔥 أساسي' : '🔥 Essential',
+                            cls: isDark
+                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }
+                        : rmItem.tier === 'recommended'
+                        ? {
+                            lbl: isAr ? '⚡ مُفضّل' : '⚡ Recommended',
+                            cls: isDark
+                              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }
+                        : {
+                            lbl: isAr ? '⏭️ اختياري' : '⏭️ Skippable',
+                            cls: isDark
+                              ? 'bg-white/[0.07] text-slate-400 border-white/10'
+                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                          };
+
+                    return (
+                      <article
+                        key={k}
+                        onClick={() => openItemDetail(rmItem)}
+                        className={`${glassCard} rounded-2xl p-3 flex gap-3 cursor-pointer active:scale-[0.988] transition-transform ${
+                          watched ? 'opacity-80' : ''
+                        }`}
+                      >
+                        <div className="w-[84px] shrink-0">
+                          <FramedPoster
+                            item={rmItem}
+                            platforms={plats}
+                            frameMode={frameMode}
+                            isDark={isDark}
+                            showScore
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0 flex flex-col justify-between space-y-1.5">
+                          <div>
+                            <div className="flex items-center justify-between gap-1.5 mb-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10px] font-black text-sky-400">#{idx + 1}</span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-md text-[9.5px] font-extrabold border ${tierBadge.cls}`}
+                                >
+                                  {tierBadge.lbl}
+                                </span>
+                                <span className="text-[10px] font-bold text-slate-400">
+                                  {rmItem.year}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => toggleSeen(rmItem, e)}
+                                className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border flex items-center gap-1 shrink-0 active:scale-90 ${
+                                  watched
+                                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                                    : isDark
+                                    ? 'bg-white/[0.05] border-white/10 text-slate-300'
+                                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                                }`}
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>{watched ? (isAr ? 'شفته' : 'Seen') : isAr ? 'مشاهدة' : 'Mark'}</span>
+                              </button>
+                            </div>
+                            <h3 className="text-sm font-extrabold font-outfit leading-snug line-clamp-1">
+                              {rmItem.title}
+                            </h3>
+                            <p
+                              className={`text-[11px] leading-relaxed mt-0.5 ${
+                                isDark ? 'text-slate-300' : 'text-slate-600'
+                              }`}
+                            >
+                              {isAr ? rmItem.taglineAr : rmItem.taglineEn}
+                            </p>
+                          </div>
+                          {(isAr ? rmItem.postCreditAr : rmItem.postCreditEn) && (
+                            <div
+                              className={`text-[10px] px-2 py-1 rounded-lg border line-clamp-2 ${
+                                isDark
+                                  ? 'bg-amber-500/10 border-amber-500/20 text-amber-200'
+                                  : 'bg-amber-50 border-amber-200 text-amber-900'
+                              }`}
+                            >
+                              🎬 {isAr ? rmItem.postCreditAr : rmItem.postCreditEn}
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               </div>
-            )}
-
-            {spotlightLoading ? (
-              <div className={`${glassCard} rounded-2xl h-44 animate-pulse`} />
-            ) : visibleSpotlightItems.length === 0 ? (
-              <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-400`}>
-                {isAr
-                  ? 'لا توجد أعمال ضمن منصاتك المحددة في هذه الباقة.'
-                  : 'No titles in this spotlight match your selected apps yet.'}
-              </div>
-            ) : viewLayout === 'grid' ? (
-              <div className="grid grid-cols-3 gap-2.5">
-                {visibleSpotlightItems.map(renderGridCard)}
-              </div>
             ) : (
-              <div className="space-y-3">
-                {visibleSpotlightItems.map((it) => renderExploreCard(it, '', false, true))}
-              </div>
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-extrabold font-outfit flex items-center gap-1.5">
+                      <Award className="w-4 h-4 text-amber-400" />
+                      <span>
+                        {isAr ? 'المواسم والباقات المختارة' : 'Seasonal & Curated Spotlights'}
+                      </span>
+                    </h2>
+                    <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                      {isAr ? activeSpotlightCol.subAr : activeSpotlightCol.subEn}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSpotlightMyAppsOnly((v) => !v)}
+                      className={`px-2.5 py-1.5 rounded-xl text-[10.5px] font-extrabold border transition-all active:scale-95 ${
+                        spotlightMyAppsOnly
+                          ? `bg-gradient-to-r ${accent.grad} text-white border-transparent`
+                          : isDark
+                          ? 'bg-white/[0.05] border-white/[0.08] text-slate-300'
+                          : 'bg-white border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      ✓ {isAr ? 'منصاتي' : 'My Apps'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewLayout((v) => (v === 'grid' ? 'cards' : 'grid'))}
+                      className={`w-8 h-8 rounded-xl border flex items-center justify-center active:scale-95 ${
+                        isDark
+                          ? 'bg-white/[0.05] border-white/[0.08] text-slate-200'
+                          : 'bg-white border-slate-200 text-slate-700'
+                      }`}
+                      title="Toggle View"
+                    >
+                      {viewLayout === 'grid' ? (
+                        <Rows3 className="w-4 h-4" />
+                      ) : (
+                        <LayoutGrid className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {SPOTLIGHT_COLLECTIONS.map((col) => {
+                    const active = spotlightId === col.id;
+                    return (
+                      <button
+                        key={col.id}
+                        type="button"
+                        onClick={() => setSpotlightId(col.id)}
+                        className={`p-2.5 rounded-2xl text-xs font-extrabold border text-start transition-all active:scale-[0.98] truncate ${
+                          active
+                            ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md`
+                            : isDark
+                            ? 'bg-[#0F1626]/80 border-white/[0.08] text-slate-200'
+                            : 'bg-white/85 border-slate-200/80 text-slate-800 shadow-sm'
+                        }`}
+                      >
+                        {isAr ? col.labelAr : col.labelEn}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {spotlightHero && !spotlightLoading && (
+                  <div
+                    onClick={() => openItemDetail(spotlightHero)}
+                    className="relative w-full aspect-[16/9] rounded-3xl overflow-hidden bg-slate-950 border border-white/15 shadow-2xl cursor-pointer group"
+                  >
+                    {(spotlightHero.backdropPath || spotlightHero.posterPath) && (
+                      <img
+                        src={
+                          spotlightHero.backdropPath
+                            ? `${IMG_W780}${spotlightHero.backdropPath}`
+                            : `${IMG_W500}${spotlightHero.posterPath}`
+                        }
+                        alt={spotlightHero.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-transparent flex flex-col justify-end p-4">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[9.5px] font-black uppercase tracking-wider">
+                          #1 Spotlight
+                        </span>
+                        {spotlightHero.rating > 0 && (
+                          <span className="px-2 py-0.5 rounded-md bg-black/70 text-amber-300 text-[10px] font-extrabold border border-white/10">
+                            ★ {spotlightHero.rating}
+                          </span>
+                        )}
+                        {(() => {
+                          const p = getProviderEntry(
+                            providersMap,
+                            country,
+                            spotlightHero.mediaType,
+                            spotlightHero.id,
+                            spotlightHero
+                          )?.platforms?.[0];
+                          return p ? (
+                            <span
+                              style={{ backgroundColor: PLATFORMS[p]?.color || '#0284C7' }}
+                              className="px-2 py-0.5 rounded-md text-[9.5px] font-black text-white uppercase"
+                            >
+                              {p}
+                            </span>
+                          ) : null;
+                        })()}
+                      </div>
+                      <h3 className="text-lg font-black text-white font-outfit leading-tight line-clamp-1">
+                        {spotlightHero.title}
+                      </h3>
+                      <p className="text-[11px] text-slate-300 line-clamp-2 mt-0.5">
+                        {spotlightHero.overview}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {spotlightLoading ? (
+                  <div className={`${glassCard} rounded-2xl h-44 animate-pulse`} />
+                ) : visibleSpotlightItems.length === 0 ? (
+                  <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-400`}>
+                    {isAr
+                      ? 'لا توجد أعمال ضمن منصاتك المحددة في هذه الباقة.'
+                      : 'No titles in this spotlight match your selected apps yet.'}
+                  </div>
+                ) : viewLayout === 'grid' ? (
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {visibleSpotlightItems.map(renderGridCard)}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {visibleSpotlightItems.map((it) => renderExploreCard(it, '', false, true))}
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -8855,6 +9654,7 @@ function CineluxMain() {
         accent={accent}
         frameMode={frameMode}
         mySubs={mySubs}
+        seenMap={seenMap}
         isLiked={
           selectedItem ? Boolean(likesMap[itemKey(selectedItem.mediaType, selectedItem.id)]) : false
         }
@@ -8919,8 +9719,30 @@ function CineluxMain() {
         }}
         onOpenSimilar={(sim) => openItemDetail(sim)}
         onOpenLightbox={(url, caption) => setLightbox({ open: true, url, caption })}
+        onOpenRoadmap={(rm) => {
+          setSelectedItem(null);
+          setTrailerMode('card');
+          setActiveRoadmapId(rm.id);
+          setSpotlightMode('roadmaps');
+          setActiveTab('spotlights');
+        }}
+        onOpenCatchUp={(rm) => {
+          setSelectedItem(null);
+          setTrailerMode('card');
+          setCatchUpRoadmap(rm);
+        }}
         onProvidersLoaded={handleDetailProvidersLoaded}
         onShareToast={showToast}
+      />
+
+      <SmartCatchUpModal
+        roadmap={catchUpRoadmap}
+        seenMap={seenMap}
+        isAr={isAr}
+        accent={accent}
+        onClose={() => setCatchUpRoadmap(null)}
+        onOpenItem={openItemDetail}
+        onToggleSeen={toggleSeen}
       />
 
       <AdvancedSearchModal
@@ -9146,5 +9968,3 @@ if (ReactDOM.createRoot) {
   </script>
 </body>
 </html>
-
-    
