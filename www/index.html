@@ -158,6 +158,9 @@ const Zap = createLucideIcon(<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 
 const Users = createLucideIcon(<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>);
 const Layers = createLucideIcon(<><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></>);
 const HistoryIcon = createLucideIcon(<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></>);
+const Crown = createLucideIcon(<><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /><path d="M5 21h14" /></>);
+const Bell = createLucideIcon(<><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>);
+const EyeOff = createLucideIcon(<><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" /></>);
 
 /* ============================================================================
    1. CONSTANTS, TMDB KEYS, PLATFORMS, CINEMA CHAINS & FALLBACK CATALOG
@@ -272,7 +275,7 @@ const FALLBACK_CATALOG = [
   }
 ];
 
-// 4 Selectable Accent Themes
+// 6 Selectable Accent Themes (including VIP Royal & Cyber Neon)
 const ACCENTS = {
   sapphire: {
     id: 'sapphire',
@@ -321,6 +324,30 @@ const ACCENTS = {
     softLight: 'bg-emerald-50 text-emerald-900 border-emerald-200',
     softDark: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25',
     bar: 'from-emerald-400 to-teal-500'
+  },
+  royal: {
+    id: 'royal',
+    name: 'Royal Amethyst ✨',
+    hex: '#7C3AED',
+    grad: 'from-violet-500 to-purple-700',
+    solid: 'bg-violet-600',
+    textLight: 'text-violet-700',
+    textDark: 'text-violet-400',
+    softLight: 'bg-violet-50 text-violet-900 border-violet-200',
+    softDark: 'bg-violet-500/15 text-violet-300 border-violet-400/25',
+    bar: 'from-violet-400 to-fuchsia-500'
+  },
+  cyber: {
+    id: 'cyber',
+    name: 'Cyber Neon ✨',
+    hex: '#06B6D4',
+    grad: 'from-cyan-400 to-blue-600',
+    solid: 'bg-cyan-600',
+    textLight: 'text-cyan-700',
+    textDark: 'text-cyan-300',
+    softLight: 'bg-cyan-50 text-cyan-900 border-cyan-200',
+    softDark: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25',
+    bar: 'from-cyan-300 to-sky-500'
   }
 };
 
@@ -430,6 +457,53 @@ const REGIONS = {
   }
 };
 
+// Curated Seasonal Hub Collections (Ramadan, Eid & Awards)
+const SEASONAL_THEMES = [
+  {
+    id: 'ramadan',
+    label: '🌙 دراما رمضان وعربي',
+    subtitle: 'أقوى المسلسلات العربية على شاهد و Watch It والمنصات',
+    mediaType: 'tv',
+    buildParams: (c) => ({
+      region: c,
+      watch_region: c,
+      with_original_language: 'ar',
+      'first_air_date.gte': '2024-01-01',
+      sort_by: 'popularity.desc',
+      language: 'en-US'
+    })
+  },
+  {
+    id: 'eid',
+    label: '🎉 أفلام العيد والسهرات',
+    subtitle: 'أحدث الأفلام المصرية والعربية في السينما والمنصات',
+    mediaType: 'movie',
+    buildParams: (c) => ({
+      region: c,
+      watch_region: c,
+      with_original_language: 'ar',
+      ...(c === 'EG' ? { with_origin_country: 'EG' } : {}),
+      'primary_release_date.gte': '2023-01-01',
+      sort_by: 'popularity.desc',
+      language: 'en-US'
+    })
+  },
+  {
+    id: 'oscars',
+    label: '🏆 روائع الجوائز +8',
+    subtitle: 'أفلام عالمية بتقييم استثنائي وترشيحات جوائز كبرى',
+    mediaType: 'movie',
+    buildParams: (c) => ({
+      region: c,
+      watch_region: c,
+      sort_by: 'vote_average.desc',
+      'vote_count.gte': 1800,
+      'vote_average.gte': 8.0,
+      language: 'en-US'
+    })
+  }
+];
+
 const MOVIE_GENRES = [
   { id: 0, name: 'All' },
   { id: 28, name: 'Action' },
@@ -507,7 +581,7 @@ const LANGUAGES_LIST = [
 ];
 
 /* ============================================================================
-   2. SAFE STORAGE, ICON DOWNLOADER & NETWORK HELPERS (SANDBOX-SAFE)
+   2. SAFE STORAGE, ICON DOWNLOADER, COUNTDOWN & NETWORK HELPERS
    ============================================================================ */
 function safeReadStorage(key, fallback) {
   try {
@@ -629,11 +703,30 @@ function provKey(country, mediaType, id) {
 
 function isFutureRelease(item) {
   if (!item?.releaseDate) return false;
-  const relTs = new Date(`${item.releaseDate}T00:00:00`).getTime();
+  const relTs = new Date(`${item.releaseDate.slice(0, 10)}T00:00:00`).getTime();
   if (Number.isNaN(relTs)) return false;
   const now = new Date();
   const todayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return relTs > todayTs;
+}
+
+function getCountdownInfo(dateStr) {
+  if (!dateStr) return null;
+  const relTs = new Date(`${dateStr.slice(0, 10)}T00:00:00`).getTime();
+  if (Number.isNaN(relTs)) return null;
+  const now = new Date();
+  const todayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const diffDays = Math.ceil((relTs - todayTs) / (1000 * 60 * 60 * 24));
+  if (diffDays > 0) {
+    return {
+      days: diffDays,
+      label: diffDays === 1 ? 'غداً 🔥' : `باقي ${diffDays} يوم`
+    };
+  }
+  if (diffDays === 0) {
+    return { days: 0, label: 'ينزل اليوم 🎉' };
+  }
+  return null;
 }
 
 function formatCinemaDate(dateStr) {
@@ -756,8 +849,8 @@ async function shareCineluxAppInvite(rawUrl, country = 'EG', onToast) {
   const reg = REGIONS[country] || REGIONS.EG;
   const msg = [
     `🎬 *Cinelux — Smart Movies & Series Guide (${reg.flag} EG & SA)*`,
-    `✨ Streaming availability (Netflix, Shahid, Watch It, Prime, OSN+, Apple TV+), Quick Spin roulette, Cinema releases & AI Taste DNA.`,
-    `📲 *Download Cinelux Android App (APK):*`,
+    `✨ Streaming availability (Netflix, Shahid, Watch It, Prime, OSN+, Apple TV+), Blind Pick roulette, Cinema countdowns & AI Taste DNA.`,
+    `📲 *Download Cinelux Android App:*`,
     url
   ].join('\n');
   await shareTextOrCopy('Download Cinelux App', msg, 'App download invite copied for WhatsApp!', onToast);
@@ -781,8 +874,9 @@ function getCriticVerdict(score) {
 }
 
 function getEgyptStatusBadge(item, providerEntry, isCinemaNowPlaying = false) {
-  if (isFutureRelease(item)) {
-    return { label: 'Coming Soon', tone: 'soon' };
+  const cd = getCountdownInfo(item?.localCinemaDate || item?.releaseDate);
+  if (cd && cd.days > 0) {
+    return { label: cd.label, tone: 'soon' };
   }
   if (isCinemaNowPlaying) {
     return { label: 'In Theaters', tone: 'theaters' };
@@ -792,13 +886,13 @@ function getEgyptStatusBadge(item, providerEntry, isCinemaNowPlaying = false) {
     return { label: 'Streaming', tone: 'streaming' };
   }
   if (item?.releaseDate) {
-    const relTs = new Date(`${item.releaseDate}T00:00:00`).getTime();
+    const relTs = new Date(`${item.releaseDate.slice(0, 10)}T00:00:00`).getTime();
     if (!Number.isNaN(relTs)) {
       const now = new Date();
       const todayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
       const diffDays = Math.ceil((relTs - todayTs) / (1000 * 60 * 60 * 24));
       if (diffDays > 0) {
-        return { label: 'Coming Soon', tone: 'soon' };
+        return { label: `باقي ${diffDays} يوم`, tone: 'soon' };
       }
       if (item.mediaType === 'movie' && diffDays >= -45 && diffDays <= 0) {
         return { label: 'In Theaters', tone: 'theaters' };
@@ -940,25 +1034,12 @@ function mapProviderEntry(providerObj) {
   if (pid === 2 || pid === 10 || pid === 3 || pid === 192) return null;
   if (n.includes('apple tv store') || n === 'apple itunes' || n === 'amazon video') return null;
 
-  // Netflix (8, 1796)
   if (pid === 8 || pid === 1796 || n.includes('netflix')) return 'Netflix';
-
-  // Amazon Prime Video (119, 9)
   if (pid === 119 || pid === 9 || n.includes('prime video')) return 'Prime Video';
-
-  // OSN+ (629 in EG/SA/AE, plus legacy 2102/464/626)
   if (pid === 629 || pid === 2102 || pid === 464 || pid === 626 || n.includes('osn')) return 'OSN+';
-
-  // Shahid / Shahid VIP (1715, 564)
   if (pid === 1715 || pid === 564 || n.includes('shahid')) return 'Shahid';
-
-  // Disney+ (337, 122)
   if (pid === 337 || pid === 122 || n.includes('disney+')) return 'Disney+';
-
-  // Apple TV+ (350 — TMDB labels flatrate Apple TV+ as "Apple TV" with ID 350)
   if (pid === 350 || n === 'apple tv' || n.includes('apple tv+') || n.includes('apple tv plus')) return 'Apple TV+';
-
-  // Watch It (matched strictly by name so ID 1899 HBO Max never collides)
   if (n.includes('watch it') || n.includes('watchit')) return 'Watch It';
 
   return null;
@@ -1135,7 +1216,7 @@ function CineluxIntroSplash({ visible, onFinish }) {
 }
 
 /* ============================================================================
-   5. FRAMED POSTER COMPONENT (PLATFORM GLOW FRAME + STATUS BADGES)
+   5. FRAMED POSTER COMPONENT (PLATFORM GLOW FRAME + STATUS & COUNTDOWN BADGES)
    ============================================================================ */
 const FramedPoster = memo(function FramedPoster({
   item,
@@ -1413,9 +1494,8 @@ function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent, 
     </div>
   );
 }
-
 /* ============================================================================
-   7. MOVIE & TV DETAIL MODAL (COLLECTION + SEASONS + CINEMA + ARABIC SYNOPSIS)
+   7. MOVIE & TV DETAIL MODAL (RECAP + REMIND ME + COUNTDOWN + COLLECTION)
    ============================================================================ */
 function MovieDetailModal({
   item,
@@ -1426,6 +1506,7 @@ function MovieDetailModal({
   appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL,
   isCinemaNowPlaying = false,
   isDark,
+  isAmoled = false,
   accent,
   frameMode,
   mySubs,
@@ -1433,6 +1514,7 @@ function MovieDetailModal({
   isSaved,
   isSeen,
   isCompared,
+  isReminded = false,
   personalRating,
   personalNote,
   episodeProgress,
@@ -1441,6 +1523,7 @@ function MovieDetailModal({
   onToggleSave,
   onToggleSeen,
   onToggleCompare,
+  onToggleRemind,
   onSetRating,
   onSetNote,
   onSelectPerson,
@@ -1529,9 +1612,12 @@ function MovieDetailModal({
             ? d.seasons.filter((s) => s.season_number > 0)
             : [];
 
+        const nextAirDate = item.mediaType === 'tv' && d?.next_episode_to_air?.air_date ? d.next_episode_to_air.air_date : '';
+
         setDetails({
           ...normalized,
           localCinemaDate: localTheatricalDate,
+          nextAirDate,
           runtimeStr,
           imdbId: d?.imdb_id || d?.external_ids?.imdb_id || '',
           ytKey: yt?.key || '',
@@ -1546,7 +1632,6 @@ function MovieDetailModal({
             .map((r) => normalizeMedia(r, item.mediaType))
         });
 
-        // Fetch Movie Collection / Franchise parts if movie belongs to a series
         if (item.mediaType === 'movie' && d?.belongs_to_collection?.id) {
           tmdbFetch(`/collection/${d.belongs_to_collection.id}`, { language: 'en-US' })
             .then((col) => {
@@ -1588,6 +1673,9 @@ function MovieDetailModal({
   const isTv = merged.mediaType === 'tv';
   const showCinemaBox =
     !isTv && (isCinemaNowPlaying || statusBadge?.tone === 'theaters' || statusBadge?.tone === 'soon');
+
+  const countdown = getCountdownInfo(merged.nextAirDate || merged.localCinemaDate || merged.releaseDate);
+  const canRemind = futureItem || effectivePlatforms.length === 0 || Boolean(merged.nextAirDate);
 
   const imdbUrl = merged.imdbId
     ? `https://www.imdb.com/title/${merged.imdbId}/`
@@ -1635,8 +1723,16 @@ function MovieDetailModal({
   const curEpisode = episodeProgress?.episode || 1;
   const startDateDisplay = formatCinemaDate(merged.localCinemaDate || merged.releaseDate);
 
+  const modalShellCls = isDark
+    ? isAmoled
+      ? 'bg-black/95 border-white/[0.12] text-slate-100'
+      : 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100'
+    : 'bg-[#F4F9FF]/95 border-white text-slate-900';
+
   const sectionCardCls = isDark
-    ? 'bg-[#0F1626]/85 backdrop-blur-xl border border-white/[0.07] text-slate-100'
+    ? isAmoled
+      ? 'bg-[#07070A]/95 backdrop-blur-xl border border-white/[0.11] text-slate-100'
+      : 'bg-[#0F1626]/85 backdrop-blur-xl border border-white/[0.07] text-slate-100'
     : 'bg-white/85 backdrop-blur-xl border border-white/90 text-slate-900 shadow-sm';
 
   return (
@@ -1645,20 +1741,20 @@ function MovieDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
       className={`fixed inset-0 z-[60] flex items-end sm:items-center justify-center animate-fadeIn ${
-        isDark ? 'bg-black/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
+        isDark ? 'bg-black/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
       }`}
     >
       <div
         ref={scrollContainerRef}
-        className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${
-          isDark
-            ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100'
-            : 'bg-[#F4F9FF]/95 border-white text-slate-900'
-        }`}
+        className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${modalShellCls}`}
       >
         <div
           className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between gap-2 backdrop-blur-2xl border-b ${
-            isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'
+            isDark
+              ? isAmoled
+                ? 'bg-black/95 border-white/[0.12]'
+                : 'bg-[#0B1220]/95 border-white/[0.07]'
+              : 'bg-white/95 border-slate-200/70'
           }`}
         >
           <div className="min-w-0">
@@ -1672,6 +1768,23 @@ function MovieDetailModal({
             <div className="text-base font-bold truncate font-outfit">{merged.title}</div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {(canRemind || isReminded) && onToggleRemind && (
+              <button
+                type="button"
+                onClick={onToggleRemind}
+                className={`px-2.5 h-9 rounded-full flex items-center gap-1 text-[11px] font-extrabold border active:scale-95 transition-all ${
+                  isReminded
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                    : isDark
+                    ? 'bg-white/[0.06] border-white/[0.1] text-amber-300'
+                    : 'bg-amber-50 border-amber-200 text-amber-800 shadow-sm'
+                }`}
+                title="تنبيهي عند توفر العمل على المنصات"
+              >
+                <Bell className={`w-3.5 h-3.5 ${isReminded ? 'fill-current' : ''}`} />
+                <span>{isReminded ? 'مُفعّل' : 'فكرني'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleQuickShare}
@@ -1700,6 +1813,39 @@ function MovieDetailModal({
         </div>
 
         <div className="p-4 pb-10 space-y-4">
+          {countdown && (
+            <div
+              className={`rounded-2xl p-3 border flex items-center justify-between gap-2 ${
+                isDark
+                  ? 'bg-gradient-to-r from-amber-500/15 via-sky-500/10 to-transparent border-amber-400/30 text-amber-200'
+                  : 'bg-gradient-to-r from-amber-50 to-sky-50 border-amber-200 text-amber-900'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+                <div className="text-xs font-extrabold truncate">
+                  ⏳ Hype Countdown: {countdown.label}
+                  {merged.nextAirDate ? ` (الحلقة القادمة ${formatCinemaDate(merged.nextAirDate)})` : startDateDisplay ? ` (${startDateDisplay})` : ''}
+                </div>
+              </div>
+              {onToggleRemind && (
+                <button
+                  type="button"
+                  onClick={onToggleRemind}
+                  className={`px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold shrink-0 ${
+                    isReminded
+                      ? 'bg-amber-500 text-slate-950'
+                      : isDark
+                      ? 'bg-white/10 text-white'
+                      : 'bg-slate-900 text-white'
+                  }`}
+                >
+                  {isReminded ? '🔔 جرس مفعّل' : '+ فكرني'}
+                </button>
+              )}
+            </div>
+          )}
+
           <BuiltInTrailerPlayer
             item={merged}
             ytVideos={merged.ytVideos || (merged.ytKey ? [{ key: merged.ytKey, type: 'Trailer' }] : [])}
@@ -1910,7 +2056,7 @@ function MovieDetailModal({
                       : 'bg-amber-50 text-amber-800 border border-amber-200'
                   }`}
                 >
-                  {futureItem ? 'Coming Soon' : 'Now Playing'}
+                  {countdown ? countdown.label : futureItem ? 'Coming Soon' : 'Now Playing'}
                 </span>
               </div>
 
@@ -1958,7 +2104,7 @@ function MovieDetailModal({
             </div>
           )}
 
-          {/* TV Seasons Breakdown + Progress Tracker */}
+          {/* TV Seasons Breakdown + Progress Tracker + Quick Recap */}
           {isTv && (
             <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-3`}>
               <div className="flex items-center justify-between">
@@ -2065,6 +2211,32 @@ function MovieDetailModal({
                   </button>
                 </div>
               </div>
+
+              {(() => {
+                const totalSeasons = merged.seasons?.length || 1;
+                const recapSeason =
+                  curSeason > 1 ? curSeason - 1 : totalSeasons > 1 ? totalSeasons - 1 : 1;
+                const recapUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+                  `${merged.title} season ${recapSeason} recap summary`
+                )}`;
+                return (
+                  <a
+                    href={recapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform ${
+                      isDark ? accent.softDark : accent.softLight
+                    }`}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      Quick Recap: ملخص Season {recapSeason}
+                      {curSeason > 1 || totalSeasons > 1 ? ` (قبل الموسم ${recapSeason + 1})` : ''}
+                    </span>
+                    <ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
+                  </a>
+                );
+              })()}
             </div>
           )}
 
@@ -2122,7 +2294,7 @@ function MovieDetailModal({
               </span>
               <span className={`text-[11px] font-bold ${isDark ? accent.textDark : accent.textLight}`}>
                 {futureItem
-                  ? `Coming Soon (${startDateDisplay})`
+                  ? `${countdown ? countdown.label : 'Coming Soon'} (${startDateDisplay})`
                   : effectivePlatforms.length > 0
                   ? `${regInfo.flag} Streaming in ${regInfo.name}`
                   : merged.providers?.regionLabel || (loading ? `Checking ${regInfo.code}...` : `${regInfo.flag} ${regInfo.name}`)}
@@ -2179,22 +2351,44 @@ function MovieDetailModal({
                 })}
               </div>
             ) : (
-              <div className={`text-xs py-1 flex items-center justify-between gap-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                <span>
-                  {futureItem
-                    ? `Scheduled cinema release: ${startDateDisplay}. Streaming availability appears after theatrical run.`
-                    : loading
-                    ? `Checking ${regInfo.name} subscription platforms...`
-                    : `Not on a flat-rate subscription in ${regInfo.name} yet (paid rentals excluded).`}
-                </span>
-                {!loading && (
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${
-                      isDark ? 'bg-white/[0.08] text-slate-200' : 'bg-slate-200/80 text-slate-800'
+              <div className="space-y-2.5">
+                <div className={`text-xs py-1 flex items-center justify-between gap-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  <span>
+                    {futureItem
+                      ? `Scheduled cinema release: ${startDateDisplay}. Streaming availability appears after theatrical run.`
+                      : loading
+                      ? `Checking ${regInfo.name} subscription platforms...`
+                      : `Not on a flat-rate subscription in ${regInfo.name} yet (paid rentals excluded).`}
+                  </span>
+                  {!loading && (
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${
+                        isDark ? 'bg-white/[0.08] text-slate-200' : 'bg-slate-200/80 text-slate-800'
+                      }`}
+                    >
+                      {statusBadge?.label || 'Awaiting Streaming'}
+                    </span>
+                  )}
+                </div>
+                {!loading && onToggleRemind && (
+                  <button
+                    type="button"
+                    onClick={onToggleRemind}
+                    className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all ${
+                      isReminded
+                        ? 'bg-amber-500 text-slate-950 border-amber-400'
+                        : isDark
+                        ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                        : 'bg-amber-50 border-amber-200 text-amber-900'
                     }`}
                   >
-                    {statusBadge?.label || 'Awaiting Streaming'}
-                  </span>
+                    <Bell className={`w-3.5 h-3.5 ${isReminded ? 'fill-current' : ''}`} />
+                    <span>
+                      {isReminded
+                        ? '🔔 سننبهك فور نزوله على المنصات في ' + regInfo.nameAr
+                        : '🔔 فكرني أول ما ينزل على المنصات في ' + regInfo.nameAr}
+                    </span>
+                  </button>
                 )}
               </div>
             )}
@@ -2795,7 +2989,6 @@ function AdvancedSearchModal({
                       <div
                         key={itemKey(it.mediaType, it.id)}
                         onClick={() => {
-                          // Keep AdvancedSearchModal open underneath so Back returns to exact scroll position!
                           onOpenItem(it);
                         }}
                         className="cursor-pointer active:scale-95 transition-transform"
@@ -2841,7 +3034,7 @@ function AdvancedSearchModal({
 }
 
 /* ============================================================================
-   9A. QUICK SPIN MODAL (INSTANT 1-TAP ROULETTE — ZERO SETUP FRICTION)
+   9A. QUICK SPIN & BLIND PICK MODAL (1-TAP ROULETTE + 3-CLUE MYSTERY MODE)
    ============================================================================ */
 function QuickSpinModal({
   open,
@@ -2857,11 +3050,14 @@ function QuickSpinModal({
   accent,
   frameMode,
   onPickWinner,
+  onHydrateList,
   onShareToast
 }) {
   const [pickType, setPickType] = useState(defaultMediaType || 'movie');
   const [myAppsFilter, setMyAppsFilter] = useState(Boolean(onlyMyAppsDefault));
   const [spinOrigin, setSpinOrigin] = useState(originDefault || 'all');
+  const [blindMode, setBlindMode] = useState(false);
+  const [blindRevealed, setBlindRevealed] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [currentCard, setCurrentCard] = useState(null);
   const [winner, setWinner] = useState(null);
@@ -2877,6 +3073,7 @@ function QuickSpinModal({
       const useOrig = origArg !== undefined ? origArg : spinOrigin;
       setSpinning(true);
       setWinner(null);
+      setBlindRevealed(false);
 
       try {
         const cacheKey = `${regInfo.code}_${t}_${useApps ? mySubs.join(',') : 'all'}_${useOrig}`;
@@ -2916,6 +3113,7 @@ function QuickSpinModal({
           }
           if (pool.length > 0) {
             poolCacheRef.current[cacheKey] = pool;
+            if (onHydrateList) onHydrateList(pool.slice(0, 12));
           }
         }
 
@@ -2925,6 +3123,8 @@ function QuickSpinModal({
         }
 
         const chosen = pool[Math.floor(Math.random() * pool.length)];
+        if (onHydrateList) onHydrateList([chosen]);
+
         let ticks = 0;
         if (intervalRef.current) clearInterval(intervalRef.current);
         intervalRef.current = setInterval(() => {
@@ -2944,7 +3144,7 @@ function QuickSpinModal({
         setSpinning(false);
       }
     },
-    [pickType, myAppsFilter, spinOrigin, regInfo.code, mySubs]
+    [pickType, myAppsFilter, spinOrigin, regInfo.code, mySubs, onHydrateList]
   );
 
   useEffect(() => {
@@ -2954,6 +3154,7 @@ function QuickSpinModal({
       setPickType(initType);
       setMyAppsFilter(Boolean(onlyMyAppsDefault));
       setSpinOrigin(initOrig);
+      setBlindRevealed(false);
       triggerInstantSpin(initType, Boolean(onlyMyAppsDefault), initOrig);
     }
     return () => {
@@ -2965,13 +3166,32 @@ function QuickSpinModal({
 
   const winProv = winner ? getProviderEntry(providersMap, country, winner.mediaType, winner.id, winner) : null;
   const winPlats = winProv?.platforms || [];
+  const isHiddenMystery = blindMode && !blindRevealed;
+
+  const blindCluePlot = (() => {
+    const raw = String(currentCard?.overview || '').trim();
+    if (!raw) return 'عمل مشوّق بتقييم مرتفع ومختار على ذوق السهرة.';
+    const titleWords = String(currentCard?.title || '')
+      .split(/\s+/)
+      .filter((w) => w.length >= 4);
+    let masked = raw;
+    titleWords.forEach((w) => {
+      try {
+        const rx = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        masked = masked.replace(rx, '•••');
+      } catch {
+        // ignore
+      }
+    });
+    return masked.length > 150 ? `${masked.slice(0, 148)}...` : masked;
+  })();
 
   const handleShareWinner = async () => {
     if (!winner) return;
-    const code = encodeFriendCode([winner], regInfo.code, 'Quick Spin Winner');
+    const code = encodeFriendCode([winner], regInfo.code, blindMode ? 'Blind Pick Mystery' : 'Quick Spin Winner');
     const ytSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${winner.title} official trailer`)}`;
     const text = [
-      `⚡ *Cinelux Quick Spin Pick!*`,
+      blindMode ? `🕵️ *Cinelux Blind Pick Reveal!*` : `⚡ *Cinelux Quick Spin Pick!*`,
       `🎬 *${winner.title}*${winner.year ? ` (${winner.year})` : ''} — ★ ${winner.rating || '7.5'}/10`,
       winPlats.length ? `📺 ${regInfo.flag} ${regInfo.name}: *${winPlats.join(' • ')}*` : `🎟️ ${regInfo.flag} Check Theaters / Streaming`,
       `▶️ Trailer: ${ytSearch}`,
@@ -3014,8 +3234,14 @@ function QuickSpinModal({
           }`}
         >
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
-            <Zap className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} />
-            <span>Quick Spin ({regInfo.flag} {regInfo.name})</span>
+            {blindMode ? (
+              <EyeOff className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Zap className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} />
+            )}
+            <span>
+              {blindMode ? 'Blind Pick Mystery' : 'Quick Spin'} ({regInfo.flag} {regInfo.name})
+            </span>
           </div>
           <button
             type="button"
@@ -3030,6 +3256,24 @@ function QuickSpinModal({
 
         <div className="p-4 pb-8 space-y-3.5">
           <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                const nextBlind = !blindMode;
+                setBlindMode(nextBlind);
+                setBlindRevealed(false);
+              }}
+              className={`px-3 py-1 rounded-full text-[11px] font-extrabold border flex items-center gap-1 transition-all active:scale-95 ${
+                blindMode
+                  ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                  : isDark
+                  ? 'bg-amber-500/15 border-amber-400/30 text-amber-300'
+                  : 'bg-amber-50 border-amber-300 text-amber-900'
+              }`}
+            >
+              <EyeOff className="w-3 h-3" />
+              <span>🕵️ Blind Pick</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -3055,17 +3299,6 @@ function QuickSpinModal({
             <button
               type="button"
               onClick={() => {
-                const next = spinOrigin === 'global' ? 'all' : 'global';
-                setSpinOrigin(next);
-                triggerInstantSpin(pickType, myAppsFilter, next);
-              }}
-              className={pillCls(spinOrigin === 'global')}
-            >
-              🌍 Global
-            </button>
-            <button
-              type="button"
-              onClick={() => {
                 const next = !myAppsFilter;
                 setMyAppsFilter(next);
                 triggerInstantSpin(pickType, next, spinOrigin);
@@ -3082,52 +3315,123 @@ function QuickSpinModal({
             }`}
           >
             <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-500">
-              {spinning ? `⚡ Shuffling ★ 7.0+ ${regInfo.name} Picks...` : '🎯 Instant Spin Winner'}
+              {spinning
+                ? `⚡ Shuffling ★ 7.0+ ${regInfo.name} Picks...`
+                : isHiddenMystery
+                ? '🕵️ Mystery Pick — اقرأ الـ 3 تلميحات واكشف الاختيار!'
+                : '🎯 Instant Spin Winner'}
             </div>
 
             {currentCard ? (
-              <>
-                <div className={`w-32 mx-auto transition-transform duration-150 ${spinning ? 'scale-95 opacity-90' : 'scale-100'}`}>
-                  <FramedPoster
-                    item={currentCard}
-                    platforms={winPlats}
-                    frameMode={frameMode || 'glow'}
-                    isDark={isDark}
-                    showScore
-                  />
-                </div>
-                <div className="font-extrabold text-base font-outfit leading-snug">
-                  {currentCard.title} {currentCard.year ? `(${currentCard.year})` : ''}
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  {(currentCard.genres || []).slice(0, 3).map((g) => (
-                    <span
-                      key={g}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                        isDark ? 'bg-white/[0.06] text-slate-300' : 'bg-sky-50 text-sky-900'
+              isHiddenMystery ? (
+                <div className="space-y-3 py-1">
+                  <div className="relative w-28 aspect-[2/3] mx-auto rounded-2xl overflow-hidden border border-amber-400/40 bg-slate-900 shadow-xl flex items-center justify-center">
+                    {currentCard.posterPath && (
+                      <img
+                        src={`${IMG_W500}${currentCard.posterPath}`}
+                        alt="Mystery Pick"
+                        className="w-full h-full object-cover blur-xl scale-125 opacity-55"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-slate-950/55 flex flex-col items-center justify-center p-2">
+                      <EyeOff className="w-7 h-7 text-amber-400 mb-1" />
+                      <span className="text-[10px] font-black tracking-widest uppercase text-amber-300">
+                        MYSTERY
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 text-left">
+                    <div
+                      className={`p-2.5 rounded-xl border text-xs ${
+                        isDark ? 'bg-white/[0.04] border-white/[0.07]' : 'bg-slate-50 border-slate-200'
                       }`}
                     >
-                      {g}
-                    </span>
-                  ))}
+                      <span className="font-extrabold text-amber-500">1. التقييم والعام: </span>
+                      <span className="font-bold">
+                        ★ {currentCard.rating || '7.5'}/10 &bull; {currentCard.year || 'Modern'} &bull;{' '}
+                        {(currentCard.genres || []).slice(0, 3).join(' • ') || 'Drama / Thriller'}
+                      </span>
+                    </div>
+                    <div
+                      className={`p-2.5 rounded-xl border text-xs ${
+                        isDark ? 'bg-white/[0.04] border-white/[0.07]' : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <span className="font-extrabold text-emerald-500">2. المنصة في {regInfo.nameAr}: </span>
+                      <span className="font-bold">
+                        {winPlats.length > 0
+                          ? `متاح على ${winPlats.join(' • ')}`
+                          : myAppsFilter
+                          ? 'ضمن اشتراكات منصاتك المختارة'
+                          : 'إصدار سينمائي / عالمي مميز'}
+                      </span>
+                    </div>
+                    <div
+                      className={`p-2.5 rounded-xl border text-xs leading-relaxed ${
+                        isDark ? 'bg-white/[0.04] border-white/[0.07] text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <span className="font-extrabold text-sky-400">3. تلميح القصة: </span>
+                      <span>{blindCluePlot}</span>
+                    </div>
+                  </div>
                 </div>
-              </>
+              ) : (
+                <>
+                  <div className={`w-32 mx-auto transition-transform duration-150 ${spinning ? 'scale-95 opacity-90' : 'scale-100'}`}>
+                    <FramedPoster
+                      item={currentCard}
+                      platforms={winPlats}
+                      frameMode={frameMode || 'glow'}
+                      isDark={isDark}
+                      showScore
+                    />
+                  </div>
+                  <div className="font-extrabold text-base font-outfit leading-snug">
+                    {currentCard.title} {currentCard.year ? `(${currentCard.year})` : ''}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {(currentCard.genres || []).slice(0, 3).map((g) => (
+                      <span
+                        key={g}
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                          isDark ? 'bg-white/[0.06] text-slate-300' : 'bg-sky-50 text-sky-900'
+                        }`}
+                      >
+                        {g}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )
             ) : (
               <div className="h-48 flex items-center justify-center text-xs text-slate-400">Spinning...</div>
             )}
 
             <div className="grid grid-cols-12 gap-2 pt-2">
-              <button
-                type="button"
-                disabled={!winner || spinning}
-                onClick={() => {
-                  if (!winner) return;
-                  onPickWinner(winner);
-                }}
-                className={`col-span-6 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md active:scale-95 transition-transform disabled:opacity-50`}
-              >
-                Open &amp; Trailer
-              </button>
+              {isHiddenMystery ? (
+                <button
+                  type="button"
+                  disabled={!winner || spinning}
+                  onClick={() => setBlindRevealed(true)}
+                  className="col-span-6 py-2.5 rounded-xl text-xs font-extrabold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 shadow-md active:scale-95 transition-transform disabled:opacity-50"
+                >
+                  ✨ اكشف العمل!
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!winner || spinning}
+                  onClick={() => {
+                    if (!winner) return;
+                    onPickWinner(winner);
+                  }}
+                  className={`col-span-6 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md active:scale-95 transition-transform disabled:opacity-50`}
+                >
+                  Open &amp; Trailer
+                </button>
+              )}
               <button
                 type="button"
                 disabled={spinning}
@@ -3137,11 +3441,11 @@ function QuickSpinModal({
                 }`}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${spinning ? 'animate-spin' : ''}`} />
-                <span>Spin</span>
+                <span>{isHiddenMystery ? 'غيره' : 'Spin'}</span>
               </button>
               <button
                 type="button"
-                disabled={!winner || spinning}
+                disabled={!winner || spinning || isHiddenMystery}
                 onClick={handleShareWinner}
                 className={`col-span-2 py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center active:scale-95 transition-transform disabled:opacity-40 ${
                   isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'
@@ -3202,7 +3506,7 @@ function FriendPicksModal({
       '',
       `📲 *Paste this message inside Cinelux (Friends button) to browse all ${Math.min(12, sourceItems.length)} picks:*`,
       code,
-      ...(cleanApkUrl(appDownloadUrl) ? ['', `⬇️ *Download Cinelux App (APK):*`, cleanApkUrl(appDownloadUrl)] : [])
+      ...(cleanApkUrl(appDownloadUrl) ? ['', `⬇️ *Download Cinelux App:*`, cleanApkUrl(appDownloadUrl)] : [])
     ];
     await shareTextOrCopy('My Cinelux Top Picks', lines.join('\n'), 'Top 5 + Friend Code copied for WhatsApp!', onToast);
   };
@@ -3266,7 +3570,7 @@ function FriendPicksModal({
               <CineluxLogo size={24} />
             </div>
             <p className={`text-[11.5px] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-              Send your Google Drive APK download link directly on WhatsApp or Telegram so friends can install Cinelux in seconds.
+              Share your Cinelux download link directly on WhatsApp or Telegram so friends can install the app in seconds.
             </p>
             <button
               type="button"
@@ -3794,7 +4098,7 @@ function SpinTonightModal({
 }
 
 /* ============================================================================
-   10. COMPARE MODAL & SETTINGS MODAL (APK ICON KIT + BACKUP/RESTORE)
+   10. COMPARE MODAL & SETTINGS MODAL (VIP AMOLED + APK KIT + BACKUP/RESTORE)
    ============================================================================ */
 function CompareModal({ items, country = 'EG', providersMap, ratingsMap, isDark, frameMode, onClose, onOpenItem }) {
   if (!items || items.length < 2) return null;
@@ -3894,6 +4198,8 @@ function SettingsModal({
   onOpenFriends,
   isDark,
   setIsDark,
+  isAmoled = false,
+  setIsAmoled,
   accent,
   accentId,
   setAccentId,
@@ -3924,19 +4230,25 @@ function SettingsModal({
       <div
         className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${
           isDark
-            ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100'
+            ? isAmoled
+              ? 'bg-black/95 border-white/[0.12] text-slate-100'
+              : 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100'
             : 'bg-[#F4F9FF]/95 border-white text-slate-900'
         }`}
       >
         <div
           className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b backdrop-blur-2xl ${
-            isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'
+            isDark
+              ? isAmoled
+                ? 'bg-black/95 border-white/[0.12]'
+                : 'bg-[#0B1220]/95 border-white/[0.07]'
+              : 'bg-white/95 border-slate-200/70'
           }`}
         >
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>Cinelux Settings</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-slate-300' : 'bg-slate-100 text-slate-600'}`}>v5.5</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v5.6</span>
           </div>
           <button
             type="button"
@@ -3959,7 +4271,7 @@ function SettingsModal({
               <div className="flex items-center gap-2">
                 <Share2 className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} />
                 <span className="text-xs font-extrabold uppercase tracking-wider font-outfit">
-                  Share Cinelux App &amp; APK Kit
+                  Share Cinelux App &amp; Store/APK Link
                 </span>
               </div>
               <CineluxLogo size={28} />
@@ -3976,13 +4288,13 @@ function SettingsModal({
 
             <div className="space-y-1">
               <div className={`text-[10.5px] font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Google Drive Download Link (Pre-loaded &amp; editable)
+                App Download Link (Swap to Play Store URL when published)
               </div>
               <input
                 type="url"
                 value={appDownloadUrl}
                 onChange={(e) => setAppDownloadUrl && setAppDownloadUrl(e.target.value)}
-                placeholder="https://drive.google.com/..."
+                placeholder="https://play.google.com/store/apps/details?id=..."
                 className={`w-full rounded-xl px-2.5 py-2 text-[11.5px] outline-none border ${
                   isDark
                     ? 'bg-black/35 border-white/10 text-slate-100 placeholder-slate-500'
@@ -4050,39 +4362,65 @@ function SettingsModal({
 
           <div>
             <div className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Appearance
+              Appearance &amp; VIP Display
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => setIsDark(false)}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-2 ${
+                onClick={() => {
+                  setIsDark(false);
+                  if (setIsAmoled) setIsAmoled(false);
+                }}
+                className={`py-2.5 px-2 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 ${
                   !isDark
-                    ? 'bg-sky-600 text-white border-transparent shadow-sm'
+                    ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm`
                     : 'bg-white/[0.05] border-white/[0.08] text-slate-300'
                 }`}
               >
-                <Sun className="w-4 h-4" />
-                <span>Daylight Glacier</span>
+                <Sun className="w-3.5 h-3.5 shrink-0" />
+                <span>Daylight</span>
               </button>
               <button
                 type="button"
-                onClick={() => setIsDark(true)}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-2 ${
-                  isDark
-                    ? 'bg-sky-600 text-white border-transparent shadow-sm'
+                onClick={() => {
+                  setIsDark(true);
+                  if (setIsAmoled) setIsAmoled(false);
+                }}
+                className={`py-2.5 px-2 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 ${
+                  isDark && !isAmoled
+                    ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm`
+                    : isDark
+                    ? 'bg-white/[0.05] border-white/[0.08] text-slate-300'
                     : 'bg-white border-slate-200 text-slate-700'
                 }`}
               >
-                <Moon className="w-4 h-4" />
-                <span>Obsidian Dark</span>
+                <Moon className="w-3.5 h-3.5 shrink-0" />
+                <span>Obsidian</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsDark(true);
+                  if (setIsAmoled) setIsAmoled(true);
+                  if (onToast) onToast('✨ VIP AMOLED Pure Black Activated');
+                }}
+                className={`py-2.5 px-2 rounded-xl text-[11px] font-extrabold border flex items-center justify-center gap-1 ${
+                  isDark && isAmoled
+                    ? 'bg-black text-amber-300 border-amber-400/60 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
+                    : isDark
+                    ? 'bg-black/60 border-white/[0.1] text-amber-300/90'
+                    : 'bg-slate-900 border-slate-800 text-amber-300'
+                }`}
+              >
+                <Crown className="w-3.5 h-3.5 shrink-0" />
+                <span>AMOLED</span>
               </button>
             </div>
           </div>
 
           <div>
             <div className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Accent Theme
+              Accent Theme (Includes VIP Colors)
             </div>
             <div className="grid grid-cols-2 gap-2">
               {Object.values(ACCENTS).map((a) => {
@@ -4103,7 +4441,7 @@ function SettingsModal({
                     }`}
                   >
                     <span className="w-3.5 h-3.5 rounded-full shrink-0" style={{ backgroundColor: a.hex }} />
-                    <span>{a.name}</span>
+                    <span className="truncate">{a.name}</span>
                   </button>
                 );
               })}
@@ -4258,9 +4596,8 @@ function SettingsModal({
     </div>
   );
 }
-
 /* ============================================================================
-   11. MAIN CINELUX APPLICATION
+   11. MAIN CINELUX APPLICATION (v5.6 — AMOLED + SEASONAL HUB + RADAR + AI+)
    ============================================================================ */
 function CineluxMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
@@ -4283,6 +4620,7 @@ function CineluxMain() {
       : DEFAULT_APK_DOWNLOAD_URL
   );
   const [isDark, setIsDark] = useState(Boolean(savedUser.isDark));
+  const [isAmoled, setIsAmoled] = useState(Boolean(savedUser.isAmoled));
   const [accentId, setAccentId] = useState(
     savedUser.accentId && ACCENTS[savedUser.accentId] ? savedUser.accentId : 'sapphire'
   );
@@ -4295,13 +4633,15 @@ function CineluxMain() {
   const [onlyMyApps, setOnlyMyApps] = useState(false);
   const [originFilter, setOriginFilter] = useState('all');
 
-  // User Library State + Recently Viewed
+  // User Library State + Reminders Radar + Recently Viewed
   const [likesMap, setLikesMap] = useState(savedUser.likesMap || {});
   const [watchlistMap, setWatchlistMap] = useState(savedUser.watchlistMap || {});
   const [seenMap, setSeenMap] = useState(savedUser.seenMap || {});
   const [ratingsMap, setRatingsMap] = useState(savedUser.ratingsMap || {});
   const [notesMap, setNotesMap] = useState(savedUser.notesMap || {});
   const [episodesMap, setEpisodesMap] = useState(savedUser.episodesMap || {});
+  const [remindersMap, setRemindersMap] = useState(savedUser.remindersMap || {});
+  const [droppedAlerts, setDroppedAlerts] = useState([]);
   const [recentViewed, setRecentViewed] = useState(
     Array.isArray(savedUser.recentViewed) ? savedUser.recentViewed.slice(0, 10) : []
   );
@@ -4317,6 +4657,8 @@ function CineluxMain() {
 
   const [trendingWin, setTrendingWin] = useState('day');
   const [trendingList, setTrendingList] = useState([]);
+  const [seasonalId, setSeasonalId] = useState(SEASONAL_THEMES[0].id);
+  const [seasonalList, setSeasonalList] = useState([]);
   const [trailerTab, setTrailerTab] = useState('popular');
   const [trailerList, setTrailerList] = useState([]);
   const [showcaseBackdrop, setShowcaseBackdrop] = useState('');
@@ -4344,6 +4686,7 @@ function CineluxMain() {
   const [toastMsg, setToastMsg] = useState('');
 
   const feedCacheRef = useRef({});
+  const radarNotifiedRef = useRef(false);
 
   const [providersMap, setProvidersMap] = useState(() => {
     try {
@@ -4372,16 +4715,21 @@ function CineluxMain() {
   const showToast = useCallback((msg) => {
     setToastMsg(msg);
     clearTimeout(window.__cineluxToast);
-    window.__cineluxToast = setTimeout(() => setToastMsg(''), 2300);
+    window.__cineluxToast = setTimeout(() => setToastMsg(''), 2500);
   }, []);
 
   const regInfo = REGIONS[country] || REGIONS.EG;
 
   useEffect(() => {
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? (isAmoled ? '#000000' : '#070B14') : '#E6F2FE');
+    }
     safeWriteStorage(STORAGE_KEYS.USER, {
       country,
       appDownloadUrl,
       isDark,
+      isAmoled,
       accentId,
       frameMode,
       mySubs,
@@ -4391,12 +4739,14 @@ function CineluxMain() {
       ratingsMap,
       notesMap,
       episodesMap,
+      remindersMap,
       recentViewed
     });
   }, [
     country,
     appDownloadUrl,
     isDark,
+    isAmoled,
     accentId,
     frameMode,
     mySubs,
@@ -4406,8 +4756,18 @@ function CineluxMain() {
     ratingsMap,
     notesMap,
     episodesMap,
+    remindersMap,
     recentViewed
   ]);
+
+  useEffect(() => {
+    const onPushToast = (e) => {
+      const msg = e?.detail?.message;
+      if (msg) showToast(msg);
+    };
+    window.addEventListener('cinelux-push-toast', onPushToast);
+    return () => window.removeEventListener('cinelux-push-toast', onPushToast);
+  }, [showToast]);
 
   const openItemDetail = useCallback((it) => {
     if (!it?.id) return;
@@ -4471,7 +4831,6 @@ function CineluxMain() {
   ]);
 
   const handleStepBack = useCallback(() => {
-    // 1. Exit Fullscreen Video first if active
     const fsEl =
       document.fullscreenElement ||
       document.webkitFullscreenElement ||
@@ -4488,7 +4847,6 @@ function CineluxMain() {
     }
 
     const s = backStateRef.current;
-    // 2. Step back one layer at a time (leaving underlying Filter/Search intact!)
     if (s.lightbox?.open) {
       setLightbox({ open: false, url: '', caption: '' });
       return true;
@@ -4541,7 +4899,6 @@ function CineluxMain() {
     return false;
   }, []);
 
-  // Push real hash entry whenever UI opens a deeper layer so Android WebView Back triggers hashchange
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.location.hash !== routeHash) {
@@ -4572,7 +4929,6 @@ function CineluxMain() {
     const onHashOrPop = () => {
       if (suppressHashChangeRef.current) return;
       const currentHash = window.location.hash;
-      // Ignore if hash already matches current UI state
       if (currentHash === routeHash) return;
 
       const handled = handleStepBack();
@@ -4709,6 +5065,49 @@ function CineluxMain() {
     });
   }, []);
 
+  // ============================================================================
+  // "REMIND ME" STREAMING RADAR (SCANS SAVED REMINDERS ON LAUNCH)
+  // ============================================================================
+  const reminderItems = useMemo(() => Object.values(remindersMap || {}), [remindersMap]);
+
+  useEffect(() => {
+    if (reminderItems.length === 0) {
+      setDroppedAlerts([]);
+      return undefined;
+    }
+    let active = true;
+    (async () => {
+      const nonFuture = reminderItems.filter((it) => it?.id && !isFutureRelease(it));
+      hydrateProviders(nonFuture);
+      const found = [];
+      for (const it of nonFuture.slice(0, 12)) {
+        let entry = getProviderEntry(providersRef.current, country, it.mediaType, it.id, it);
+        if (!entry) {
+          try {
+            const ep = it.mediaType === 'tv' ? `/tv/${it.id}/watch/providers` : `/movie/${it.id}/watch/providers`;
+            const data = await tmdbFetch(ep);
+            entry = parseWatchProviders(data?.results, country);
+            handleDetailProvidersLoaded(country, it.mediaType, it.id, entry);
+          } catch {
+            // ignore
+          }
+        }
+        if (entry?.platforms?.length > 0) {
+          found.push({ item: it, platforms: entry.platforms });
+        }
+      }
+      if (!active) return;
+      setDroppedAlerts(found);
+      if (found.length > 0 && !radarNotifiedRef.current) {
+        radarNotifiedRef.current = true;
+        showToast(`🔔 متوفر الآن: "${found[0].item.title}" نزل على ${found[0].platforms[0]}!`);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [reminderItems, country, hydrateProviders, handleDetailProvidersLoaded, showToast]);
+
   useEffect(() => {
     setSelectedGenre(0);
   }, [mediaType]);
@@ -4803,6 +5202,38 @@ function CineluxMain() {
       active = false;
     };
   }, [country, hydrateProviders]);
+
+  // Seasonal Hub Feed (Ramadan / Eid / Awards)
+  useEffect(() => {
+    const theme = SEASONAL_THEMES.find((t) => t.id === seasonalId) || SEASONAL_THEMES[0];
+    const cKey = `seasonal_${country}_${theme.id}`;
+    if (feedCacheRef.current[cKey]) {
+      setSeasonalList(feedCacheRef.current[cKey]);
+      return undefined;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const ep = theme.mediaType === 'tv' ? '/discover/tv' : '/discover/movie';
+        const res = await tmdbFetch(ep, theme.buildParams(country));
+        const list = (res?.results || [])
+          .filter((r) => r?.poster_path)
+          .slice(0, 14)
+          .map((r) => normalizeMedia(r, theme.mediaType));
+        if (active) {
+          const final = list.length > 0 ? list : FALLBACK_CATALOG;
+          feedCacheRef.current[cKey] = final;
+          setSeasonalList(final);
+          hydrateProviders(final);
+        }
+      } catch {
+        if (active) setSeasonalList(FALLBACK_CATALOG);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [country, seasonalId, hydrateProviders]);
 
   const applyOriginParams = useCallback(
     (baseParams, isTopRated = false) => {
@@ -4922,7 +5353,7 @@ function CineluxMain() {
       } catch {
         if (active) {
           setTrailerList(FALLBACK_CATALOG);
-          if (FALLBACK_CATALOG[0]?.backdropPath) setShowcaseBackdrop(FALLBACK_CATALOG[0].backdropPath);
+          if (FALLBACK_CATALOG[0]?.backdropPath) setShowcaseBackdrop(FALLBACK_CATALOG[0]?.backdropPath);
         }
       }
     })();
@@ -5074,7 +5505,7 @@ function CineluxMain() {
     return () => clearTimeout(timer);
   }, [searchQuery, executeSearch]);
 
-  // 6. For You AI Recommendations
+  // 6. Upgraded Smart For You AI (Prioritizes highest personal ratings & excludes watched)
   const likedList = useMemo(() => Object.values(likesMap), [likesMap]);
   const watchlistList = useMemo(() => Object.values(watchlistMap), [watchlistMap]);
 
@@ -5087,9 +5518,16 @@ function CineluxMain() {
     let active = true;
     (async () => {
       try {
-        const seeds = likedList.slice(-3);
+        const rankedSeeds = [...likedList]
+          .sort((a, b) => {
+            const ra = ratingsMap[itemKey(a.mediaType, a.id)] || a.rating || 0;
+            const rb = ratingsMap[itemKey(b.mediaType, b.id)] || b.rating || 0;
+            return rb - ra;
+          })
+          .slice(0, 4);
+
         const batches = await Promise.all(
-          seeds.map((seed) =>
+          rankedSeeds.map((seed) =>
             tmdbFetch(`/${seed.mediaType === 'tv' ? 'tv' : 'movie'}/${seed.id}/recommendations`, {
               language: 'en-US'
             })
@@ -5105,15 +5543,17 @@ function CineluxMain() {
             .forEach((r) => {
               const m = normalizeMedia(r, seed.mediaType);
               const k = itemKey(m.mediaType, m.id);
-              if (!likesMap[k] && !map.has(k)) {
-                const pct = Math.min(99, Math.max(79, Math.round(74 + (m.rating || 7) * 2.5)));
-                map.set(k, { item: m, pct, reason: `${pct}% Match • Because you liked "${seed.title}"` });
+              if (!likesMap[k] && !seenMap[k] && !map.has(k)) {
+                const prov = getProviderEntry(providersRef.current, country, m.mediaType, m.id, m);
+                const onMineBonus = (prov?.platforms || []).some((p) => mySubs.includes(p)) ? 4 : 0;
+                const pct = Math.min(99, Math.max(80, Math.round(74 + (m.rating || 7) * 2.5 + onMineBonus)));
+                map.set(k, { item: m, pct, reason: `${pct}% Match • Because you loved "${seed.title}"` });
               }
             });
         });
         const sorted = Array.from(map.values())
           .sort((a, b) => b.pct - a.pct)
-          .slice(0, 14);
+          .slice(0, 16);
         if (active) {
           setAiRecs(sorted);
           hydrateProviders(sorted.map((x) => x.item));
@@ -5125,7 +5565,7 @@ function CineluxMain() {
     return () => {
       active = false;
     };
-  }, [activeTab, likedList, likesMap, hydrateProviders]);
+  }, [activeTab, likedList, likesMap, seenMap, ratingsMap, mySubs, country, hydrateProviders]);
 
   const tasteDna = useMemo(() => {
     const movieCount = likedList.filter((i) => i.mediaType === 'movie').length;
@@ -5155,6 +5595,19 @@ function CineluxMain() {
     return { movieCount, tvCount, seenCount, avgRating, topGenres, maxGenre, topApp };
   }, [likedList, seenMap, ratingsMap, providersMap, mySubs, country]);
 
+  // Hype Countdown items from Reminders + Watchlist
+  const hypeCountdownList = useMemo(() => {
+    const mergedMap = new Map();
+    [...reminderItems, ...watchlistList].forEach((it) => {
+      if (!it?.id) return;
+      const cd = getCountdownInfo(it.localCinemaDate || it.releaseDate);
+      if (cd && cd.days >= 0) {
+        mergedMap.set(itemKey(it.mediaType, it.id), { item: it, cd });
+      }
+    });
+    return Array.from(mergedMap.values()).sort((a, b) => a.cd.days - b.cd.days);
+  }, [reminderItems, watchlistList]);
+
   const filterLibraryList = useCallback(
     (list) => {
       return (list || []).filter((it) => {
@@ -5167,10 +5620,13 @@ function CineluxMain() {
         if (libraryFilter === 'unwatched') {
           return !seenMap[itemKey(it.mediaType, it.id)];
         }
+        if (libraryFilter === 'reminders') {
+          return Boolean(remindersMap[itemKey(it.mediaType, it.id)]);
+        }
         return true;
       });
     },
-    [libraryFilter, providersMap, country, mySubs, seenMap]
+    [libraryFilter, providersMap, country, mySubs, seenMap, remindersMap]
   );
 
   const filteredLikedList = useMemo(() => filterLibraryList(likedList), [filterLibraryList, likedList]);
@@ -5209,6 +5665,25 @@ function CineluxMain() {
     });
   };
 
+  const toggleRemind = (item, e) => {
+    if (e) e.stopPropagation();
+    const k = itemKey(item.mediaType, item.id);
+    setRemindersMap((prev) => {
+      const next = { ...prev };
+      if (next[k]) {
+        delete next[k];
+        showToast('تم إلغاء تنبيه النزول');
+      } else {
+        next[k] = { ...item, addedAt: Date.now() };
+        showToast('🔔 تم تفعيل الجرس! سننبهك فور توفره على المنصات');
+      }
+      return next;
+    });
+    if (!watchlistMap[k]) {
+      setWatchlistMap((prev) => ({ ...prev, [k]: item }));
+    }
+  };
+
   const toggleSeen = (item, e) => {
     if (e) e.stopPropagation();
     const k = itemKey(item.mediaType, item.id);
@@ -5243,17 +5718,19 @@ function CineluxMain() {
     JSON.stringify(
       {
         app: 'Cinelux',
-        version: 15,
+        version: 16,
         exportedAt: new Date().toISOString(),
         country,
         appDownloadUrl,
+        isAmoled,
         mySubs,
         likesMap,
         watchlistMap,
         seenMap,
         ratingsMap,
         notesMap,
-        episodesMap
+        episodesMap,
+        remindersMap
       },
       null,
       2
@@ -5268,6 +5745,7 @@ function CineluxMain() {
       }
       if (parsed.country === 'EG' || parsed.country === 'SA') setCountry(parsed.country);
       if (typeof parsed.appDownloadUrl === 'string' && parsed.appDownloadUrl.trim()) setAppDownloadUrl(parsed.appDownloadUrl.trim());
+      if (typeof parsed.isAmoled === 'boolean') setIsAmoled(parsed.isAmoled);
       if (Array.isArray(parsed.mySubs)) setMySubs(parsed.mySubs.filter((s) => Boolean(PLATFORMS[s])));
       if (parsed.likesMap && typeof parsed.likesMap === 'object') setLikesMap(parsed.likesMap);
       if (parsed.watchlistMap && typeof parsed.watchlistMap === 'object') setWatchlistMap(parsed.watchlistMap);
@@ -5275,6 +5753,7 @@ function CineluxMain() {
       if (parsed.ratingsMap && typeof parsed.ratingsMap === 'object') setRatingsMap(parsed.ratingsMap);
       if (parsed.notesMap && typeof parsed.notesMap === 'object') setNotesMap(parsed.notesMap);
       if (parsed.episodesMap && typeof parsed.episodesMap === 'object') setEpisodesMap(parsed.episodesMap);
+      if (parsed.remindersMap && typeof parsed.remindersMap === 'object') setRemindersMap(parsed.remindersMap);
       showToast('Backup restored successfully!');
       return true;
     } catch {
@@ -5284,7 +5763,9 @@ function CineluxMain() {
   };
 
   const glassCard = isDark
-    ? 'bg-[#0F1626]/80 backdrop-blur-xl border border-white/[0.07] shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
+    ? isAmoled
+      ? 'bg-[#060608]/95 backdrop-blur-xl border border-white/[0.11] shadow-[0_8px_30px_rgba(0,0,0,0.85)]'
+      : 'bg-[#0F1626]/80 backdrop-blur-xl border border-white/[0.07] shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
     : 'bg-white/75 backdrop-blur-xl border border-white/80 shadow-sm';
 
   const renderCarouselCard = (item) => {
@@ -5326,6 +5807,7 @@ function CineluxMain() {
     const liked = Boolean(likesMap[k]);
     const saved = Boolean(watchlistMap[k]);
     const seen = Boolean(seenMap[k]);
+    const reminded = Boolean(remindersMap[k]);
     const inCmp = compareItems.some((x) => itemKey(x.mediaType, x.id) === k);
     const myRate = ratingsMap[k];
     const epProg = item.mediaType === 'tv' ? episodesMap[k] : null;
@@ -5333,6 +5815,7 @@ function CineluxMain() {
     const statusBadge = getEgyptStatusBadge(item, provEntry, inEgyptCinema);
     const cinemaStartStr = forceCinema && item.releaseDate ? formatCinemaDate(item.releaseDate) : '';
     const futureItem = isFutureRelease(item);
+    const showBellBtn = futureItem || plats.length === 0 || reminded;
 
     return (
       <article
@@ -5411,6 +5894,23 @@ function CineluxMain() {
               </div>
 
               <div className="flex items-center gap-1 ml-auto shrink-0">
+                {showBellBtn && (
+                  <button
+                    type="button"
+                    onClick={(e) => toggleRemind(item, e)}
+                    className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${
+                      reminded
+                        ? 'bg-amber-500 text-slate-950 border-amber-400'
+                        : isDark
+                        ? 'bg-white/[0.05] border-white/[0.07] text-amber-300'
+                        : 'bg-amber-50/80 border-amber-200 text-amber-700'
+                    }`}
+                    aria-label="Remind Me"
+                    title="فكرني لما ينزل على المنصات"
+                  >
+                    <Bell className={`w-3.5 h-3.5 ${reminded ? 'fill-current' : ''}`} />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={(e) => toggleSeen(item, e)}
@@ -5611,6 +6111,63 @@ function CineluxMain() {
     );
   };
 
+  const renderDroppedRadarBanner = () => {
+    if (droppedAlerts.length === 0) return null;
+    return (
+      <div
+        className={`rounded-2xl p-3 border space-y-2 animate-fadeIn ${
+          isDark
+            ? 'bg-gradient-to-r from-emerald-500/15 via-amber-500/10 to-transparent border-emerald-400/35'
+            : 'bg-gradient-to-r from-emerald-50 to-amber-50 border-emerald-300 shadow-sm'
+        }`}
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold">
+            <Bell className="w-4 h-4 text-emerald-400 fill-emerald-400" />
+            <span>🎉 نزل دلوقتي على المنصات ({regInfo.flag} {regInfo.nameAr})!</span>
+          </div>
+          <span className="text-[10px] font-bold text-emerald-500">{droppedAlerts.length} متاح</span>
+        </div>
+        <div className="space-y-1.5">
+          {droppedAlerts.map(({ item, platforms }) => {
+            const k = itemKey(item.mediaType, item.id);
+            return (
+              <div
+                key={k}
+                onClick={() => openItemDetail(item)}
+                className={`p-2 rounded-xl border flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] ${
+                  isDark ? 'bg-black/35 border-white/10' : 'bg-white border-slate-200'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold truncate">{item.title}</div>
+                  <div className="text-[10.5px] font-bold text-emerald-500 truncate">
+                    متاح الآن على: {platforms.join(' • ')}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setRemindersMap((prev) => {
+                      const next = { ...prev };
+                      delete next[k];
+                      return next;
+                    });
+                    setDroppedAlerts((prev) => prev.filter((x) => itemKey(x.item.mediaType, x.item.id) !== k));
+                  }}
+                  className="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 shrink-0"
+                >
+                  تم ✓
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   const renderLibraryFilters = () => (
     <div className="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar">
       {[
@@ -5618,6 +6175,7 @@ function CineluxMain() {
         ['movie', '🎬 أفلام'],
         ['tv', '📺 مسلسلات'],
         ['myapps', '✓ على منصاتي'],
+        ['reminders', `🔔 فكرني (${reminderItems.length})`],
         ['unwatched', '👁️ لم أشاهده']
       ].map(([val, lbl]) => (
         <button
@@ -5640,12 +6198,15 @@ function CineluxMain() {
 
   const activeGenres = mediaType === 'tv' ? TV_GENRES : MOVIE_GENRES;
   const activeCinemaList = cinemaMode === 'upcoming' ? upcomingCinemaList : cinemaList;
+  const activeSeasonObj = SEASONAL_THEMES.find((t) => t.id === seasonalId) || SEASONAL_THEMES[0];
 
   return (
     <div
       className={`min-h-screen w-full relative overflow-x-hidden pb-32 transition-colors duration-300 font-jakarta ${
         isDark
-          ? 'bg-[#070B14] text-slate-100'
+          ? isAmoled
+            ? 'bg-black text-slate-100'
+            : 'bg-[#070B14] text-slate-100'
           : 'bg-gradient-to-b from-[#E6F2FE] via-[#F2F8FF] to-[#FFFDF7] text-slate-900'
       }`}
     >
@@ -5670,22 +6231,24 @@ function CineluxMain() {
 
       {mountIntro && <CineluxIntroSplash visible={showIntro} onFinish={handleFinishIntro} />}
 
-      {/* Non-Blocking Ambient Glacier Aurora Mesh */}
-      <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0">
-        {isDark ? (
-          <>
-            <div className="absolute -top-24 -right-20 w-80 h-80 rounded-full blur-3xl bg-sky-600/12" />
-            <div className="absolute top-1/3 -left-24 w-72 h-72 rounded-full blur-3xl bg-teal-600/10" />
-            <div className="absolute bottom-20 -right-16 w-72 h-72 rounded-full blur-3xl bg-amber-600/8" />
-          </>
-        ) : (
-          <>
-            <div className="absolute -top-24 -right-16 w-80 h-80 rounded-full blur-3xl bg-sky-400/25" />
-            <div className="absolute top-44 -left-24 w-80 h-80 rounded-full blur-3xl bg-teal-300/22" />
-            <div className="absolute bottom-24 -right-16 w-72 h-72 rounded-full blur-3xl bg-amber-300/20" />
-          </>
-        )}
-      </div>
+      {/* Non-Blocking Ambient Glacier Aurora Mesh (Hidden in Pure Black AMOLED Mode) */}
+      {!isAmoled && (
+        <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0">
+          {isDark ? (
+            <>
+              <div className="absolute -top-24 -right-20 w-80 h-80 rounded-full blur-3xl bg-sky-600/12" />
+              <div className="absolute top-1/3 -left-24 w-72 h-72 rounded-full blur-3xl bg-teal-600/10" />
+              <div className="absolute bottom-20 -right-16 w-72 h-72 rounded-full blur-3xl bg-amber-600/8" />
+            </>
+          ) : (
+            <>
+              <div className="absolute -top-24 -right-16 w-80 h-80 rounded-full blur-3xl bg-sky-400/25" />
+              <div className="absolute top-44 -left-24 w-80 h-80 rounded-full blur-3xl bg-teal-300/22" />
+              <div className="absolute bottom-24 -right-16 w-72 h-72 rounded-full blur-3xl bg-amber-300/20" />
+            </>
+          )}
+        </div>
+      )}
 
       {/* Toast Notification */}
       {toastMsg && (
@@ -5706,6 +6269,11 @@ function CineluxMain() {
             <span className="whitespace-nowrap shrink-0 text-[19px] font-extrabold tracking-tight font-outfit">
               Cinelux
             </span>
+            {isAmoled && isDark && (
+              <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                VIP
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -5717,7 +6285,7 @@ function CineluxMain() {
                   ? accent.softDark
                   : 'bg-white/90 border-sky-200/90 text-sky-700 shadow-sm'
               }`}
-              title="Instant 1-Tap Roulette Spin"
+              title="Quick Spin & Blind Pick Roulette"
             >
               <Zap className="w-3.5 h-3.5" />
               <span>Spin</span>
@@ -5981,6 +6549,8 @@ function CineluxMain() {
         {/* ==================== TAB 1: DISCOVER ==================== */}
         {activeTab === 'discover' && (
           <div key={`discover-${mediaType}`} className="space-y-5 animate-fadeIn">
+            {renderDroppedRadarBanner()}
+
             {pinnedFilterFeed && !searchQuery.trim() && (
               <section className="space-y-3">
                 <div className={`${glassCard} rounded-2xl p-3 flex items-center justify-between gap-2`}>
@@ -6058,6 +6628,44 @@ function CineluxMain() {
                   </div>
                   <div className="flex overflow-x-auto gap-3.5 pb-3 snap-x no-scrollbar">
                     {trendingList.map(renderCarouselCard)}
+                  </div>
+                </section>
+
+                {/* Seasonal Hub (Ramadan / Eid / Awards) */}
+                <section className={`${glassCard} rounded-3xl p-3.5 space-y-3`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold font-outfit flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>المواسم والاختيارات الخاصة</span>
+                      </div>
+                      <div className={`text-[11px] truncate mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                        {activeSeasonObj.subtitle}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex overflow-x-auto gap-1.5 pb-0.5 no-scrollbar">
+                    {SEASONAL_THEMES.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setSeasonalId(st.id)}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold border shrink-0 transition-all active:scale-95 ${
+                          seasonalId === st.id
+                            ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm`
+                            : isDark
+                            ? 'bg-white/[0.05] border-white/[0.08] text-slate-300'
+                            : 'bg-white border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex overflow-x-auto gap-3.5 pb-1 snap-x no-scrollbar">
+                    {seasonalList.map(renderCarouselCard)}
                   </div>
                 </section>
 
@@ -6163,7 +6771,6 @@ function CineluxMain() {
                   </div>
                 </section>
 
-                {/* Recently Viewed Strip */}
                 {recentViewed.length > 0 && (
                   <section>
                     <div className="flex items-center justify-between mb-2.5">
@@ -6230,7 +6837,7 @@ function CineluxMain() {
                 <div className="flex items-center gap-1 bg-black/15 p-0.5 rounded-full">
                   {[
                     ['now', 'يُعرض الآن'],
-                    ['upcoming', 'قريباً 🗓️']
+                    ['upcoming', 'قريباً ⏳']
                   ].map(([val, lbl]) => (
                     <button
                       key={val}
@@ -6251,7 +6858,7 @@ function CineluxMain() {
               </div>
               <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 {cinemaMode === 'upcoming'
-                  ? `الأفلام المقرر نزولها قريباً في سينمات ${regInfo.nameAr} بتواريخ العرض الرسمية.`
+                  ? `عدّاد تنازلي للأفلام القادمة في سينمات ${regInfo.nameAr} — اضغط 🔔 عشان نفكرك أول ما تنزل على المنصات.`
                   : `عروض السينما الحالية في ${regInfo.nameAr} (عربي + عالمي).`}{' '}
                 <b className={isDark ? 'text-slate-200' : 'text-slate-900'}>السينمات:</b>{' '}
                 <b>{regInfo.cinemaRoadmap}</b> &bull; <b className="text-amber-500">{regInfo.ticketEstimate}</b>.
@@ -6306,14 +6913,14 @@ function CineluxMain() {
           </div>
         )}
 
-        {/* ==================== TAB 4: WATCHLIST ==================== */}
+        {/* ==================== TAB 4: WATCHLIST (+ HYPE COUNTDOWN & RADAR) ==================== */}
         {activeTab === 'watchlist' && (
-          <div key="watchlist" className="space-y-3 animate-fadeIn">
+          <div key="watchlist" className="space-y-3.5 animate-fadeIn">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-extrabold font-outfit">My Watchlist</h2>
+                <h2 className="text-base font-extrabold font-outfit">My Watchlist &amp; Alerts</h2>
                 <span className={`text-[11px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {filteredWatchlistList.length} of {watchlistList.length} shown
+                  {filteredWatchlistList.length} of {watchlistList.length} shown &bull; 🔔 {reminderItems.length} تنبيه
                 </span>
               </div>
               <button
@@ -6325,7 +6932,40 @@ function CineluxMain() {
                 <span>Share / Friend Code</span>
               </button>
             </div>
-            {watchlistList.length > 0 && renderLibraryFilters()}
+
+            {renderDroppedRadarBanner()}
+
+            {hypeCountdownList.length > 0 && (
+              <div className={`${glassCard} rounded-2xl p-3 space-y-2`}>
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-extrabold flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                    <span>⏳ Hype Countdown (قريباً في قائمتك)</span>
+                  </div>
+                  <span className="text-[10.5px] font-bold text-amber-400">{hypeCountdownList.length} قادم</span>
+                </div>
+                <div className="flex overflow-x-auto gap-2.5 pb-1 no-scrollbar">
+                  {hypeCountdownList.map(({ item, cd }) => (
+                    <div
+                      key={itemKey(item.mediaType, item.id)}
+                      onClick={() => openItemDetail(item)}
+                      className="w-[104px] shrink-0 cursor-pointer active:scale-95 transition-transform"
+                    >
+                      <FramedPoster
+                        item={item}
+                        frameMode={frameMode}
+                        isDark={isDark}
+                        statusBadge={{ label: cd.label, tone: 'soon' }}
+                      />
+                      <div className="text-[11px] font-bold mt-1 truncate">{item.title}</div>
+                      <div className="text-[10px] font-extrabold text-amber-400">{cd.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(watchlistList.length > 0 || reminderItems.length > 0) && renderLibraryFilters()}
             {filteredWatchlistList.length > 0 ? (
               <div className="space-y-3">{filteredWatchlistList.map((it) => renderExploreCard(it))}</div>
             ) : (
@@ -6335,7 +6975,7 @@ function CineluxMain() {
                   {watchlistList.length > 0 ? 'No titles match this filter' : 'Your Watchlist is empty'}
                 </div>
                 <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Save movies and TV shows you plan to watch next.
+                  Save titles or tap 🔔 فكرني on upcoming movies to get alerted when they hit streaming.
                 </div>
               </div>
             )}
@@ -6405,7 +7045,7 @@ function CineluxMain() {
             </div>
 
             <div className="space-y-3">
-              <h2 className="text-base font-extrabold font-outfit">Recommended For You</h2>
+              <h2 className="text-base font-extrabold font-outfit">Smart AI Picks (Unwatched Only)</h2>
               {aiRecs.length > 0 ? (
                 aiRecs.map(({ item, reason }) => renderExploreCard(item, reason))
               ) : (
@@ -6423,7 +7063,9 @@ function CineluxMain() {
         <nav
           className={`relative pointer-events-auto max-w-[490px] mx-auto rounded-2xl p-1.5 grid grid-cols-5 backdrop-blur-2xl border transform-gpu ${
             isDark
-              ? 'bg-[#0B1220]/90 border-white/[0.07] shadow-[0_12px_36px_rgba(0,0,0,0.65)]'
+              ? isAmoled
+                ? 'bg-black/95 border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.9)]'
+                : 'bg-[#0B1220]/90 border-white/[0.07] shadow-[0_12px_36px_rgba(0,0,0,0.65)]'
               : 'bg-white/85 border-white/90 shadow-[0_10px_30px_rgba(14,116,144,0.16)]'
           }`}
         >
@@ -6489,6 +7131,7 @@ function CineluxMain() {
           selectedItem ? selectedItem.mediaType === 'movie' && cinemaIdsSet.has(selectedItem.id) : false
         }
         isDark={isDark}
+        isAmoled={isAmoled}
         accent={accent}
         frameMode={frameMode}
         mySubs={mySubs}
@@ -6500,6 +7143,7 @@ function CineluxMain() {
             ? compareItems.some((x) => itemKey(x.mediaType, x.id) === itemKey(selectedItem.mediaType, selectedItem.id))
             : false
         }
+        isReminded={selectedItem ? Boolean(remindersMap[itemKey(selectedItem.mediaType, selectedItem.id)]) : false}
         personalRating={selectedItem ? ratingsMap[itemKey(selectedItem.mediaType, selectedItem.id)] || 0 : 0}
         personalNote={selectedItem ? notesMap[itemKey(selectedItem.mediaType, selectedItem.id)] || '' : ''}
         episodeProgress={selectedItem ? episodesMap[itemKey(selectedItem.mediaType, selectedItem.id)] : null}
@@ -6513,6 +7157,7 @@ function CineluxMain() {
         onToggleSave={() => selectedItem && toggleSave(selectedItem)}
         onToggleSeen={() => selectedItem && toggleSeen(selectedItem)}
         onToggleCompare={() => selectedItem && toggleCompare(selectedItem)}
+        onToggleRemind={() => selectedItem && toggleRemind(selectedItem)}
         onSetRating={(val) => {
           if (!selectedItem) return;
           const k = itemKey(selectedItem.mediaType, selectedItem.id);
@@ -6571,6 +7216,7 @@ function CineluxMain() {
         accent={accent}
         frameMode={frameMode}
         onPickWinner={(w) => openItemDetail(w)}
+        onHydrateList={hydrateProviders}
         onShareToast={showToast}
       />
 
@@ -6626,6 +7272,8 @@ function CineluxMain() {
         onOpenFriends={() => setFriendModalOpen(true)}
         isDark={isDark}
         setIsDark={setIsDark}
+        isAmoled={isAmoled}
+        setIsAmoled={setIsAmoled}
         accent={accent}
         accentId={accentId}
         setAccentId={setAccentId}
@@ -6649,6 +7297,8 @@ function CineluxMain() {
           setRatingsMap({});
           setNotesMap({});
           setEpisodesMap({});
+          setRemindersMap({});
+          setDroppedAlerts([]);
           setRecentViewed([]);
           setCompareItems([]);
           setSettingsOpen(false);
@@ -6709,7 +7359,13 @@ if (ReactDOM.createRoot) {
           });
 
           PushNotifications.addListener('pushNotificationReceived', (notification) => {
-            alert((notification.title || 'Cinelux') + '\n' + (notification.body || ''));
+            const title = notification.title || 'Cinelux';
+            const body = notification.body || '';
+            window.dispatchEvent(
+              new CustomEvent('cinelux-push-toast', {
+                detail: { message: body ? `${title}: ${body}` : title }
+              })
+            );
           });
 
           await PushNotifications.register();
