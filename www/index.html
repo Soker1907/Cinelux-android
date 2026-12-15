@@ -2751,13 +2751,14 @@ function MovieDetailModal({
 
   // Check if this title belongs to a Watch Roadmap
   const matchedRoadmap = findRoadmapForItem(merged.mediaType, merged.id);
-  const roadmapProgress = useMemo(() => {
-    if (!matchedRoadmap) return null;
+    let roadmapProgress = null;
+  if (matchedRoadmap) {
     const essentials = matchedRoadmap.items.filter((x) => x.tier === 'essential');
     const done = essentials.filter((x) => seenMap[itemKey(x.mediaType, x.id)]).length;
     const pct = essentials.length > 0 ? Math.round((done / essentials.length) * 100) : 0;
-    return { done, total: essentials.length, pct };
-  }, [matchedRoadmap, seenMap]);
+    roadmapProgress = { done, total: essentials.length, pct };
+  }
+
 
   const imdbUrl = merged.imdbId
     ? `https://www.imdb.com/title/${merged.imdbId}/`
