@@ -762,31 +762,99 @@ function loadCorsImage(url) {
 
 async function exportCanvasAsStory(canvas, filename, shareTitle, onToast) {
   try {
+    const dataUrl = canvas.toDataURL('image/png');
     const blob = await new Promise((res) => canvas.toBlob(res, 'image/png', 0.95));
-    if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
-      const file = new File([blob], filename, { type: 'image/png' });
-      if (navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          title: shareTitle,
-          text: `${shareTitle} — Discover on Cinelux`,
-          files: [file]
-        });
-        trackEvent('story_card_shared', { title: shareTitle });
-        return true;
+
+    // Remove any existing preview overlay
+    const old = document.getElementById('cinelux-story-preview');
+    if (old) old.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'cinelux-story-preview';
+    overlay.style.cssText =
+      'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;';
+
+    const img = document.createElement('img');
+    img.src = dataUrl;
+    img.alt = shareTitle || 'Cinelux Story Card';
+    img.style.cssText =
+      'max-width:100%;max-height:84vh;border-radius:18px;object-fit:contain;box-shadow:0 20px 60px rgba(0,0,0,0.85);';
+
+    const bar = document.createElement('div');
+    bar.style.cssText =
+      'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(15,23,42,0.92);border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(12px);padding:8px 10px;border-radius:999px;z-index:100000;';
+
+    const mkBtn = (label, bg, color = '#fff') => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.style.cssText = `border:0;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;background:${bg};color:${color};white-space:nowrap;`;
+      return b;
+    };
+
+    const shareBtn = mkBtn('Share', 'linear-gradient(90deg,#0ea5e9,#2563eb)');
+    shareBtn.onclick = async (e) => {
+      e.stopPropagation();
+      try {
+        if (blob && navigator.share && navigator.canShare) {
+          const file = new File([blob], filename, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: shareTitle,
+              text: `${shareTitle} — Discover on Cinelux`,
+              files: [file]
+            });
+            trackEvent('story_card_shared', { title: shareTitle });
+            return;
+          }
+        }
+        if (onToast) onToast('Tap "Clean" & take a screenshot to save!');
+      } catch {
+        // user cancelled share sheet
       }
-    }
-    const url = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    trackEvent('story_card_downloaded', { title: shareTitle });
-    if (onToast) onToast('9:16 Story Card saved! Ready for Reels / Stories');
+    };
+
+    const saveBtn = mkBtn('Save', 'rgba(255,255,255,0.14)');
+    saveBtn.onclick = (e) => {
+      e.stopPropagation();
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      trackEvent('story_card_downloaded', { title: shareTitle });
+      if (onToast) onToast('Saved! (Or use Clean View + Screenshot)');
+    };
+
+    let cleanMode = false;
+    const cleanBtn = mkBtn('Clean', 'rgba(251,191,36,0.2)', '#fde68a');
+    cleanBtn.onclick = (e) => {
+      e.stopPropagation();
+      cleanMode = true;
+      bar.style.display = 'none';
+      if (onToast) onToast('Tap anywhere to show buttons');
+    };
+
+    const closeBtn = mkBtn('✕', 'rgba(244,63,94,0.25)', '#fda4af');
+    closeBtn.onclick = (e) => {
+      e.stopPropagation();
+      overlay.remove();
+    };
+
+    overlay.onclick = () => {
+      if (cleanMode) {
+        cleanMode = false;
+        bar.style.display = 'flex';
+      }
+    };
+
+    bar.append(shareBtn, saveBtn, cleanBtn, closeBtn);
+    overlay.append(img, bar);
+    document.body.appendChild(overlay);
     return true;
   } catch {
-    if (onToast) onToast('Story Card ready');
+    if (onToast) onToast('Could not open Story Card');
     return false;
   }
 }
