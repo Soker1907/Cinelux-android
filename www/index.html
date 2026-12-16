@@ -7,16 +7,21 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Cinelux" />
+  <meta name="apple-mobile-web-app-title" content="WatchPick" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <title>Cinelux</title>
+  <title>WatchPick — Streaming Guide</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
+    :root {
+      --bg-obsidian: #070B14;
+      --cyan-neon: #00D2FF;
+      --gold-accent: #F59E0B;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -27,52 +32,56 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    @keyframes cineluxIntroGlowShrink {
-      0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.82); }
-      42% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.22); }
-      70% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.12); }
-      100% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.6); }
+    @keyframes wpBeamPulse {
+      0%, 100% { opacity: 0.68; transform: scaleX(1); }
+      50% { opacity: 0.95; transform: scaleX(1.07); }
+    }
+    @keyframes wpIconReveal {
+      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.93); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes wpProgressSweep {
+      0% { transform: scaleX(0.06); }
+      65% { transform: scaleX(0.82); }
+      100% { transform: scaleX(1); }
+    }
+    @keyframes wpShimmerSweep {
+      0% { transform: translate3d(-140%, 0, 0) skewX(-20deg); }
+      100% { transform: translate3d(240%, 0, 0) skewX(-20deg); }
     }
 
-    @keyframes cineluxAuraPulse {
-      0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.75); }
-      45% { opacity: 0.75; transform: translate3d(0, 0, 0) scale(1.15); }
-      100% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.8); }
-    }
-
-    .cinelux-splash-overlay {
+    .wp-splash-overlay {
       position: fixed;
       inset: 0;
       z-index: 9999;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, #0c2240 0%, #070b14 70%, #04070e 100%);
+      background: #070B14;
       transition: opacity 320ms ease-out, visibility 320ms ease-out;
       pointer-events: none;
       will-change: opacity;
     }
-
-    .cinelux-splash-overlay.is-done {
+    .wp-splash-overlay.is-done {
       opacity: 0;
       visibility: hidden;
     }
-
-    .cinelux-splash-aura {
-      position: absolute;
-      width: 220px;
-      height: 220px;
-      border-radius: 9999px;
-      background: radial-gradient(circle, rgba(0, 210, 255, 0.28) 0%, rgba(2, 132, 199, 0.1) 52%, transparent 72%);
-      animation: cineluxAuraPulse 1.25s ease-out forwards;
+    .wp-animate-beam {
+      animation: wpBeamPulse 3s ease-in-out infinite;
       will-change: transform, opacity;
     }
-
-    .cinelux-splash-logo {
-      position: relative;
-      z-index: 2;
-      animation: cineluxIntroGlowShrink 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .wp-animate-icon {
+      animation: wpIconReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform, opacity;
+    }
+    .wp-animate-progress {
+      transform-origin: left center;
+      animation: wpProgressSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform;
+    }
+    .wp-animate-shimmer {
+      animation: wpShimmerSweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      will-change: transform;
     }
   </style>
 </head>
@@ -84,10 +93,10 @@ const { useState, useEffect, useMemo, useCallback, useRef, memo, startTransition
 
 const GA_MEASUREMENT_ID = '';
 
-(function initCineluxAnalytics() {
+(function initWatchPickAnalytics() {
   try {
-    if (!GA_MEASUREMENT_ID || typeof window === 'undefined' || window.__cineluxGaInit) return;
-    window.__cineluxGaInit = true;
+    if (!GA_MEASUREMENT_ID || typeof window === 'undefined' || window.__watchpickGaInit) return;
+    window.__watchpickGaInit = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function gtag() { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
@@ -237,70 +246,13 @@ const SPOTLIGHT_COLLECTIONS = [
   { id: 'family', labelEn: '🍿 Family Movie Night', labelAr: '🍿 سهرة عائلية آمنة', subEn: 'Feel-good adventures & family hits safe and fun for everyone', subAr: 'مغامرات وأفلام ممتعة وآمنة للمشاهدة مع العائلة', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, with_genres: '10751,12', without_genres: '27,53', sort_by: 'popularity.desc', 'vote_count.gte': 600, 'vote_average.gte': 7.2, language: 'en-US' }) }
 ];
 
-/* ============================================================================
-   UNIVERSES & STUDIOS PORTALS (DISNEY+ STYLE AUTO-FETCHED FROM TMDB)
-   ============================================================================ */
 const UNIVERSES_LIST = [
-  {
-    id: 'marvel',
-    name: 'MARVEL',
-    subEn: 'Marvel Studios (MCU)',
-    subAr: 'عالم مارفل السينمائي',
-    companyIds: '420',
-    grad: 'from-red-600 via-rose-700 to-red-950',
-    border: 'border-red-500/40',
-    roadmapId: 'mcu_doomsday'
-  },
-  {
-    id: 'dc',
-    name: 'DC',
-    subEn: 'DC Studios & Elseworlds',
-    subAr: 'عالم DC السينمائي',
-    companyIds: '9993|128064',
-    grad: 'from-blue-600 via-indigo-700 to-slate-950',
-    border: 'border-blue-500/40',
-    roadmapId: null
-  },
-  {
-    id: 'starwars',
-    name: 'STAR WARS',
-    subEn: 'Lucasfilm Galaxy',
-    subAr: 'مجرة ستار وورز',
-    companyIds: '1',
-    grad: 'from-amber-500 via-yellow-700 to-zinc-950',
-    border: 'border-amber-400/40',
-    roadmapId: 'star_wars'
-  },
-  {
-    id: 'pixar',
-    name: 'PIXAR',
-    subEn: 'Pixar Animation Studios',
-    subAr: 'استوديوهات بيكسار',
-    companyIds: '3',
-    grad: 'from-sky-500 via-cyan-700 to-slate-950',
-    border: 'border-sky-400/40',
-    roadmapId: null
-  },
-  {
-    id: 'a24',
-    name: 'A24',
-    subEn: 'Elevated Prestige Cinema',
-    subAr: 'سينما A24 المستقلة',
-    companyIds: '41077',
-    grad: 'from-zinc-700 via-neutral-800 to-black',
-    border: 'border-white/25',
-    roadmapId: null
-  },
-  {
-    id: 'ghibli',
-    name: 'GHIBLI',
-    subEn: 'Studio Ghibli Classics',
-    subAr: 'روائع استوديو جيبلي',
-    companyIds: '10342',
-    grad: 'from-emerald-500 via-teal-700 to-slate-950',
-    border: 'border-emerald-400/40',
-    roadmapId: null
-  }
+  { id: 'marvel', name: 'MARVEL', subEn: 'Marvel Studios (MCU)', subAr: 'عالم مارفل السينمائي', companyIds: '420', grad: 'from-red-600 via-rose-700 to-red-950', border: 'border-red-500/40', roadmapId: 'mcu_doomsday' },
+  { id: 'dc', name: 'DC', subEn: 'DC Studios & Elseworlds', subAr: 'عالم DC السينمائي', companyIds: '9993|128064', grad: 'from-blue-600 via-indigo-700 to-slate-950', border: 'border-blue-500/40', roadmapId: null },
+  { id: 'starwars', name: 'STAR WARS', subEn: 'Lucasfilm Galaxy', subAr: 'مجرة ستار وورز', companyIds: '1', grad: 'from-amber-500 via-yellow-700 to-zinc-950', border: 'border-amber-400/40', roadmapId: 'star_wars' },
+  { id: 'pixar', name: 'PIXAR', subEn: 'Pixar Animation Studios', subAr: 'استوديوهات بيكسار', companyIds: '3', grad: 'from-sky-500 via-cyan-700 to-slate-950', border: 'border-sky-400/40', roadmapId: null },
+  { id: 'a24', name: 'A24', subEn: 'Elevated Prestige Cinema', subAr: 'سينما A24 المستقلة', companyIds: '41077', grad: 'from-zinc-700 via-neutral-800 to-black', border: 'border-white/25', roadmapId: null },
+  { id: 'ghibli', name: 'GHIBLI', subEn: 'Studio Ghibli Classics', subAr: 'روائع استوديو جيبلي', companyIds: '10342', grad: 'from-emerald-500 via-teal-700 to-slate-950', border: 'border-emerald-400/40', roadmapId: null }
 ];
 
 function getVideoRecapUrl(title, isAr = false) {
@@ -308,383 +260,86 @@ function getVideoRecapUrl(title, isAr = false) {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
 }
 
-/* ============================================================================
-   5 CHRONOLOGICAL WATCH ROADMAPS (STRICT EN / AR SEPARATION)
-   ============================================================================ */
 const WATCH_ROADMAPS = [
   {
-    id: 'mcu_doomsday',
-    shortEn: 'MCU: Doomsday',
-    shortAr: 'مارفل: Doomsday',
-    titleEn: 'Road to Avengers: Doomsday',
-    titleAr: 'خريطة الطريق إلى Avengers: Doomsday',
+    id: 'mcu_doomsday', shortEn: 'MCU: Doomsday', shortAr: 'مارفل: Doomsday',
+    titleEn: 'Road to Avengers: Doomsday', titleAr: 'خريطة الطريق إلى Avengers: Doomsday',
     subEn: 'Exact Multiverse story order: what you must watch (and what to skip) before Doctor Doom arrives.',
     subAr: 'الترتيب القصصي الصحيح للأكوان المتعددة: ما يجب مشاهدته (وما يمكنك تخطيه) قبل دكتور دوم.',
     youtubeRecapQuery: 'MCU Multiverse Saga full recap before Avengers Doomsday',
     targetTmdbIds: [1003596, 299534, 84958, 634649, 453395, 533535, 986056, 617126, 822119, 640146],
     items: [
-      {
-        id: 299534, mediaType: 'movie', title: 'Avengers: Endgame', year: 2019, rating: 8.2,
-        posterPath: '/or06FN3Dka5tukK1e9sl16pB3iy.jpg', tier: 'essential',
-        taglineEn: 'The foundation of the Multiverse & Tony Stark’s legacy.',
-        taglineAr: 'أساس الأكوان المتعددة ونهاية حقبة توني ستارك.',
-        recapEn: ['The Avengers use time travel to undo Thanos’s snap, creating branched timelines.', 'Tony Stark sacrifices himself — the key emotional link to Robert Downey Jr. returning as Doctor Doom.', 'Steve Rogers passes the Captain America shield to Sam Wilson.'],
-        recapAr: ['يستخدم الأفنجرز السفر عبر الزمن لإلغاء فرقعة ثانوس فتتفرع خطوط زمنية جديدة.', 'تضحية توني ستارك تمثل الرابط العاطفي الأهم قبل عودة روبرت داوني جونيور كدكتور دوم.', 'يسلّم ستيف روجرز درع كابتن أمريكا إلى سام ويلسون.'],
-        postCreditEn: 'No post-credit scene — only the nostalgic sound of Iron Man’s hammer.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر — فقط صوت طرق حديد آيرون مان.'
-      },
-      {
-        id: 84958, mediaType: 'tv', title: 'Loki (Seasons 1 & 2)', year: 2021, rating: 8.2,
-        posterPath: '/voHUmluYmKyleFkTu3lOXQG702u.jpg', tier: 'essential',
-        taglineEn: 'Explains the TVA, timelines, and who holds the Multiverse together.',
-        taglineAr: 'يشرح منظمة الـ TVA ومن يمسك بخيوط الأكوان المتعددة الآن.',
-        recapEn: ['The Sacred Timeline breaks open, unleashing infinite alternate universes.', 'The TVA shifts from pruning timelines to monitoring Multiversal threats.', 'Loki sacrifices his freedom to sit on the throne at the End of Time holding the Multiverse alive.'],
-        recapAr: ['ينكسر الخط الزمني المقدس وتنفتح أكوان متوازية لا نهائية.', 'تتحول الـ TVA من محو الخطوط الزمنية إلى مراقبة تهديدات الأكوان المتعددة.', 'يضحي لوكي بحريته ويجلس على عرش نهاية الزمن ليمسك بشجرة الأكوان المتعددة.'],
-        postCreditEn: 'Essential setup: Loki is now the living anchor Doctor Doom will likely target.',
-        postCreditAr: 'تمهيد أساسي: لوكي أصبح الركيزة الحية للأكوان التي قد يستهدفها دكتور دوم.'
-      },
-      {
-        id: 634649, mediaType: 'movie', title: 'Spider-Man: No Way Home', year: 2021, rating: 8.0,
-        posterPath: '/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg', tier: 'recommended',
-        taglineEn: 'First major Multiverse crack on Earth-616.',
-        taglineAr: 'أول تصدع ضخم في الأكوان المتعددة على الأرض الرئيسية.',
-        recapEn: ['Doctor Strange’s botched spell pulls villains and two alternate Spider-Men into Earth-616.', 'Everyone forgets Peter Parker’s identity to stop the universe from tearing apart.'],
-        recapAr: ['تعويذة دكتور سترينج تجلب الأشرار واثنين من سبايدرمان من أكوان أخرى.', 'يُمحى اسم بيتر باركر من ذاكرة الجميع لإنقاذ الكون من الانهيار.'],
-        postCreditEn: 'A piece of Venom’s symbiote is left behind in the MCU.',
-        postCreditAr: 'تبقى قطعة صغيرة من سيمبيوت فينوم داخل عالم مارفل.'
-      },
-      {
-        id: 453395, mediaType: 'movie', title: 'Doctor Strange in the Multiverse of Madness', year: 2022, rating: 7.3,
-        posterPath: '/9Gtg2DzBhmYamXTB1hKAfcwbBKK.jpg', tier: 'essential',
-        taglineEn: 'Introduces "Incursions" — the exact crisis behind Doomsday.',
-        taglineAr: 'يقدّم مفهوم "التصادمات الكونية (Incursions)" — أزمة Doomsday الرئيسية.',
-        recapEn: ['Introduces Incursions: when two universes collide and destroy one or both worlds.', 'Doctor Strange uses the Darkhold, growing a third eye as a consequence.', 'America Chavez stays at Kamar-Taj learning to control her universe-hopping powers.'],
-        recapAr: ['يُعرّفنا بالتصادمات الكونية حين يصطدم كونان ويدمر أحدهما الآخر.', 'يستخدم دكتور سترينج الداركهولد وتظهر له عين ثالثة كأثر جانبي.', 'تبقى أمريكا شافيز لتعلم التحكم في قدرتها على التنقل بين الأكوان.'],
-        postCreditEn: 'Clea recruits Doctor Strange to fix an Incursion he caused — direct Doomsday setup!',
-        postCreditAr: 'مشهد مهم جداً: كليا تطلب من دكتور سترينج التدخل لإيقاف تصادم كوني!'
-      },
-      {
-        id: 533535, mediaType: 'movie', title: 'Deadpool & Wolverine', year: 2024, rating: 7.7,
-        posterPath: '/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg', tier: 'essential',
-        taglineEn: 'Introduces Anchor Beings & brings X-Men into the Multiverse war.',
-        taglineAr: 'يقدّم مفهوم "الكائنات المحورية" ويدمج عالم X-Men في صراع الأكوان.',
-        recapEn: ['Introduces "Anchor Beings": key heroes whose death causes their universe to slowly die.', 'Deadpool teams up with a variant Wolverine and saves his universe alongside the TVA.', 'Connects the X-Men universe directly to the MCU Multiverse.'],
-        recapAr: ['يقدّم فكرة "الكائن المحوري": بطل يؤدي موته إلى فناء كونه بالكامل.', 'يتعاون ديدبول مع وولفرين من كون آخر وينقذان عالمهما بالتعاون مع الـ TVA.', 'يفتح الباب رسمياً لظهور أبطال X-Men داخل صراع Avengers: Doomsday.'],
-        postCreditEn: 'Humorous Johnny Storm scene — no major plot twist.',
-        postCreditAr: 'مشهد كوميدي لجوني ستورم — لا يحتوي على تلميح قصصي كبير.'
-      },
-      {
-        id: 822119, mediaType: 'movie', title: 'Captain America: Brave New World', year: 2025, rating: 6.2,
-        posterPath: '/pzIddUEMWhWzfvLI3TwxUG2wGoi.jpg', tier: 'recommended',
-        taglineEn: 'Sam Wilson begins rebuilding the Avengers team.',
-        taglineAr: 'سام ويلسون يبدأ رسمياً في إعادة تشكيل فريق الأفنجرز.',
-        recapEn: ['Sam Wilson proves himself as Captain America facing global conspiracies.', 'President Ross transforms into Red Hulk and is imprisoned in the Raft.', 'Sam decides it is time to officially rebuild the Avengers.'],
-        recapAr: ['يثبت سام ويلسون جدارته ككابتن أمريكا الجديد في مواجهة مؤامرة دولية.', 'يتحول الرئيس روس إلى ريد هالك ويُحتجز في سجن الـ Raft.', 'يقرر سام رسمياً البدء في تجميع فريق أفنجرز جديد.'],
-        postCreditEn: 'The Leader warns Sam about "the others" coming from alternate worlds.',
-        postCreditAr: 'تحذير مباشر بعد التتر: هناك تهديد قادم من عوالم أخرى!'
-      },
-      {
-        id: 986056, mediaType: 'movie', title: 'Thunderbolts*', year: 2025, rating: 7.4,
-        posterPath: '/m9EtP1Yrzv6v7dMaC9mRaGhd1um.jpg', tier: 'essential',
-        taglineEn: 'Forms the "New Avengers" team ahead of Doomsday.',
-        taglineAr: 'تشكيل فريق "الأفنجرز الجدد" قبل أحداث Doomsday.',
-        recapEn: ['A team of anti-heroes (Yelena, Bucky, Red Guardian, Ghost) are forced to unite.', 'They confront Sentry / The Void, one of the most powerful beings in the MCU.', 'Unveiled as the "New Avengers" — creating tension with Sam Wilson’s team.'],
-        recapAr: ['يُجبر فريق من الأبطال المتمردين (يلينا، باكي وآخرين) على العمل معاً.', 'يواجهون "سنتري / ذا فويد" أحد أقوى الكيانات في تاريخ مارفل.', 'يتم إعلانهم كـ "الأفنجرز الجدد" مما يخلق توتراً مع فريق سام ويلسون.'],
-        postCreditEn: 'A mysterious interdimensional ship with a "4" logo enters Earth-616’s orbit!',
-        postCreditAr: 'مشهد ضخم: سفينة فضائية غامضة تحمل شعار "4" تدخل مدار الأرض!'
-      },
-      {
-        id: 617126, mediaType: 'movie', title: 'The Fantastic Four: First Steps', year: 2025, rating: 7.6,
-        posterPath: '/x26MtUlwtWD26d0G0FXcppxCJio.jpg', tier: 'essential',
-        taglineEn: 'Introduces Marvel’s First Family & leads directly into Doctor Doom.',
-        taglineAr: 'يقدّم عائلة Fantastic Four ويمهّد مباشرة لدخول دكتور دوم.',
-        recapEn: ['Set in a retro-futuristic alternate universe where Reed, Sue, Johnny & Ben protect Earth.', 'They face Galactus and the Silver Surfer in a cosmic battle for survival.', 'Bridges the Fantastic Four directly into the main MCU timeline.'],
-        recapAr: ['تدور الأحداث في كون موازٍ بطابع مستقبلي كلاسيكي حيث يحمي الفريق الأرض.', 'يواجهون جالاكتوس وسيلفر سيرفر في معركة كونية مصيرية.', 'يربط عائلة Fantastic Four مباشرة بعالم مارفل الرئيسي تمهيداً لـ Doomsday.'],
-        postCreditEn: 'Major Doctor Doom tease — directly launches Avengers: Doomsday!',
-        postCreditAr: 'أهم مشهد بعد التتر: التمهيد المباشر لدكتور دوم وانطلاق Avengers: Doomsday!'
-      },
-      {
-        id: 640146, mediaType: 'movie', title: 'Ant-Man and the Wasp: Quantumania', year: 2023, rating: 6.3,
-        posterPath: '/qnqGbB22YJ7dSs4o6M7exTpNxPz.jpg', tier: 'skippable',
-        taglineEn: 'Safe to skip — the Kang storyline was pivoted toward Doctor Doom.',
-        taglineAr: 'يمكن تخطيه — خط قصة كانج تم استبداله بمسار دكتور دوم.',
-        recapEn: ['Scott Lang and his family get pulled into the Quantum Realm and defeat a Kang variant.', 'Since Marvel pivoted the main villain to Doctor Doom, this film is optional.'],
-        recapAr: ['ينتقل سكوت لانج وعائلته لعالم الكم ويهزمون نسخة من كانج.', 'بعد تحويل الشرير الرئيسي لدكتور دوم أصبح هذا الفيلم اختيارياً.'],
-        postCreditEn: 'Council of Kangs scene (largely superseded by Doctor Doom).',
-        postCreditAr: 'مشهد مجلس كانج (أصبح أقل أهمية بعد تغيير المسار لدكتور دوم).'
-      }
+      { id: 299534, mediaType: 'movie', title: 'Avengers: Endgame', year: 2019, rating: 8.2, posterPath: '/or06FN3Dka5tukK1e9sl16pB3iy.jpg', tier: 'essential', taglineEn: 'The foundation of the Multiverse & Tony Stark’s legacy.', taglineAr: 'أساس الأكوان المتعددة ونهاية حقبة توني ستارك.', recapEn: ['The Avengers use time travel to undo Thanos’s snap, creating branched timelines.', 'Tony Stark sacrifices himself — the key emotional link to Robert Downey Jr. returning as Doctor Doom.', 'Steve Rogers passes the Captain America shield to Sam Wilson.'], recapAr: ['يستخدم الأفنجرز السفر عبر الزمن لإلغاء فرقعة ثانوس فتتفرع خطوط زمنية جديدة.', 'تضحية توني ستارك تمثل الرابط العاطفي الأهم قبل عودة روبرت داوني جونيور كدكتور دوم.', 'يسلّم ستيف روجرز درع كابتن أمريكا إلى سام ويلسون.'], postCreditEn: 'No post-credit scene — only the nostalgic sound of Iron Man’s hammer.', postCreditAr: 'لا يوجد مشهد بعد التتر — فقط صوت طرق حديد آيرون مان.' },
+      { id: 84958, mediaType: 'tv', title: 'Loki (Seasons 1 & 2)', year: 2021, rating: 8.2, posterPath: '/voHUmluYmKyleFkTu3lOXQG702u.jpg', tier: 'essential', taglineEn: 'Explains the TVA, timelines, and who holds the Multiverse together.', taglineAr: 'يشرح منظمة الـ TVA ومن يمسك بخيوط الأكوان المتعددة الآن.', recapEn: ['The Sacred Timeline breaks open, unleashing infinite alternate universes.', 'The TVA shifts from pruning timelines to monitoring Multiversal threats.', 'Loki sacrifices his freedom to sit on the throne at the End of Time holding the Multiverse alive.'], recapAr: ['ينكسر الخط الزمني المقدس وتنفتح أكوان متوازية لا نهائية.', 'تتحول الـ TVA من محو الخطوط الزمنية إلى مراقبة تهديدات الأكوان المتعددة.', 'يضحي لوكي بحريته ويجلس على عرش نهاية الزمن ليمسك بشجرة الأكوان المتعددة.'], postCreditEn: 'Essential setup: Loki is now the living anchor Doctor Doom will likely target.', postCreditAr: 'تمهيد أساسي: لوكي أصبح الركيزة الحية للأكوان التي قد يستهدفها دكتور دوم.' },
+      { id: 634649, mediaType: 'movie', title: 'Spider-Man: No Way Home', year: 2021, rating: 8.0, posterPath: '/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg', tier: 'recommended', taglineEn: 'First major Multiverse crack on Earth-616.', taglineAr: 'أول تصدع ضخم في الأكوان المتعددة على الأرض الرئيسية.', recapEn: ['Doctor Strange’s botched spell pulls villains and two alternate Spider-Men into Earth-616.', 'Everyone forgets Peter Parker’s identity to stop the universe from tearing apart.'], recapAr: ['تعويذة دكتور سترينج تجلب الأشرار واثنين من سبايدرمان من أكوان أخرى.', 'يُمحى اسم بيتر باركر من ذاكرة الجميع لإنقاذ الكون من الانهيار.'], postCreditEn: 'A piece of Venom’s symbiote is left behind in the MCU.', postCreditAr: 'تبقى قطعة صغيرة من سيمبيوت فينوم داخل عالم مارفل.' },
+      { id: 453395, mediaType: 'movie', title: 'Doctor Strange in the Multiverse of Madness', year: 2022, rating: 7.3, posterPath: '/9Gtg2DzBhmYamXTB1hKAfcwbBKK.jpg', tier: 'essential', taglineEn: 'Introduces "Incursions" — the exact crisis behind Doomsday.', taglineAr: 'يقدّم مفهوم "التصادمات الكونية (Incursions)" — أزمة Doomsday الرئيسية.', recapEn: ['Introduces Incursions: when two universes collide and destroy one or both worlds.', 'Doctor Strange uses the Darkhold, growing a third eye as a consequence.', 'America Chavez stays at Kamar-Taj learning to control her universe-hopping powers.'], recapAr: ['يُعرّفنا بالتصادمات الكونية حين يصطدم كونان ويدمر أحدهما الآخر.', 'يستخدم دكتور سترينج الداركهولد وتظهر له عين ثالثة كأثر جانبي.', 'تبقى أمريكا شافيز لتعلم التحكم في قدرتها على التنقل بين الأكوان.'], postCreditEn: 'Clea recruits Doctor Strange to fix an Incursion he caused — direct Doomsday setup!', postCreditAr: 'مشهد مهم جداً: كليا تطلب من دكتور سترينج التدخل لإيقاف تصادم كوني!' },
+      { id: 533535, mediaType: 'movie', title: 'Deadpool & Wolverine', year: 2024, rating: 7.7, posterPath: '/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg', tier: 'essential', taglineEn: 'Introduces Anchor Beings & brings X-Men into the Multiverse war.', taglineAr: 'يقدّم مفهوم "الكائنات المحورية" ويدمج عالم X-Men في صراع الأكوان.', recapEn: ['Introduces "Anchor Beings": key heroes whose death causes their universe to slowly die.', 'Deadpool teams up with a variant Wolverine and saves his universe alongside the TVA.', 'Connects the X-Men universe directly to the MCU Multiverse.'], recapAr: ['يقدّم فكرة "الكائن المحوري": بطل يؤدي موته إلى فناء كونه بالكامل.', 'يتعاون ديدبول مع وولفرين من كون آخر وينقذان عالمهما بالتعاون مع الـ TVA.', 'يفتح الباب رسمياً لظهور أبطال X-Men داخل صراع Avengers: Doomsday.'], postCreditEn: 'Humorous Johnny Storm scene — no major plot twist.', postCreditAr: 'مشهد كوميدي لجوني ستورم — لا يحتوي على تلميح قصصي كبير.' },
+      { id: 822119, mediaType: 'movie', title: 'Captain America: Brave New World', year: 2025, rating: 6.2, posterPath: '/pzIddUEMWhWzfvLI3TwxUG2wGoi.jpg', tier: 'recommended', taglineEn: 'Sam Wilson begins rebuilding the Avengers team.', taglineAr: 'سام ويلسون يبدأ رسمياً في إعادة تشكيل فريق الأفنجرز.', recapEn: ['Sam Wilson proves himself as Captain America facing global conspiracies.', 'President Ross transforms into Red Hulk and is imprisoned in the Raft.', 'Sam decides it is time to officially rebuild the Avengers.'], recapAr: ['يثبت سام ويلسون جدارته ككابتن أمريكا الجديد في مواجهة مؤامرة دولية.', 'يتحول الرئيس روس إلى ريد هالك ويُحتجز في سجن الـ Raft.', 'يقرر سام رسمياً البدء في تجميع فريق أفنجرز جديد.'], postCreditEn: 'The Leader warns Sam about "the others" coming from alternate worlds.', postCreditAr: 'تحذير مباشر بعد التتر: هناك تهديد قادم من عوالم أخرى!' },
+      { id: 986056, mediaType: 'movie', title: 'Thunderbolts*', year: 2025, rating: 7.4, posterPath: '/m9EtP1Yrzv6v7dMaC9mRaGhd1um.jpg', tier: 'essential', taglineEn: 'Forms the "New Avengers" team ahead of Doomsday.', taglineAr: 'تشكيل فريق "الأفنجرز الجدد" قبل أحداث Doomsday.', recapEn: ['A team of anti-heroes (Yelena, Bucky, Red Guardian, Ghost) are forced to unite.', 'They confront Sentry / The Void, one of the most powerful beings in the MCU.', 'Unveiled as the "New Avengers" — creating tension with Sam Wilson’s team.'], recapAr: ['يُجبر فريق من الأبطال المتمردين (يلينا، باكي وآخرين) على العمل معاً.', 'يواجهون "سنتري / ذا فويد" أحد أقوى الكيانات في تاريخ مارفل.', 'يتم إعلانهم كـ "الأفنجرز الجدد" مما يخلق توتراً مع فريق سام ويلسون.'], postCreditEn: 'A mysterious interdimensional ship with a "4" logo enters Earth-616’s orbit!', postCreditAr: 'مشهد ضخم: سفينة فضائية غامضة تحمل شعار "4" تدخل مدار الأرض!' },
+      { id: 617126, mediaType: 'movie', title: 'The Fantastic Four: First Steps', year: 2025, rating: 7.6, posterPath: '/x26MtUlwtWD26d0G0FXcppxCJio.jpg', tier: 'essential', taglineEn: 'Introduces Marvel’s First Family & leads directly into Doctor Doom.', taglineAr: 'يقدّم عائلة Fantastic Four ويمهّد مباشرة لدخول دكتور دوم.', recapEn: ['Set in a retro-futuristic alternate universe where Reed, Sue, Johnny & Ben protect Earth.', 'They face Galactus and the Silver Surfer in a cosmic battle for survival.', 'Bridges the Fantastic Four directly into the main MCU timeline.'], recapAr: ['تدور الأحداث في كون موازٍ بطابع مستقبلي كلاسيكي حيث يحمي الفريق الأرض.', 'يواجهون جالاكتوس وسيلفر سيرفر في معركة كونية مصيرية.', 'يربط عائلة Fantastic Four مباشرة بعالم مارفل الرئيسي تمهيداً لـ Doomsday.'], postCreditEn: 'Major Doctor Doom tease — directly launches Avengers: Doomsday!', postCreditAr: 'أهم مشهد بعد التتر: التمهيد المباشر لدكتور دوم وانطلاق Avengers: Doomsday!' },
+      { id: 640146, mediaType: 'movie', title: 'Ant-Man and the Wasp: Quantumania', year: 2023, rating: 6.3, posterPath: '/qnqGbB22YJ7dSs4o6M7exTpNxPz.jpg', tier: 'skippable', taglineEn: 'Safe to skip — the Kang storyline was pivoted toward Doctor Doom.', taglineAr: 'يمكن تخطيه — خط قصة كانج تم استبداله بمسار دكتور دوم.', recapEn: ['Scott Lang and his family get pulled into the Quantum Realm and defeat a Kang variant.', 'Since Marvel pivoted the main villain to Doctor Doom, this film is optional.'], recapAr: ['ينتقل سكوت لانج وعائلته لعالم الكم ويهزمون نسخة من كانج.', 'بعد تحويل الشرير الرئيسي لدكتور دوم أصبح هذا الفيلم اختيارياً.'], postCreditEn: 'Council of Kangs scene (largely superseded by Doctor Doom).', postCreditAr: 'مشهد مجلس كانج (أصبح أقل أهمية بعد تغيير المسار لدكتور دوم).' }
     ]
   },
   {
-    id: 'conjuring',
-    shortEn: 'The Conjuring',
-    shortAr: 'عالم Conjuring',
-    titleEn: 'The Conjuring Universe (Chronological)',
-    titleAr: 'عالم The Conjuring (بالترتيب الزمني للأحداث)',
+    id: 'conjuring', shortEn: 'The Conjuring', shortAr: 'عالم Conjuring',
+    titleEn: 'The Conjuring Universe (Chronological)', titleAr: 'عالم The Conjuring (بالترتيب الزمني للأحداث)',
     subEn: 'Watch the horror timeline from 1952 Romania to the Warrens’ deadliest cases.',
     subAr: 'شاهد سلسلة الرعب بالترتيب الزمني الحقيقي للأحداث من رومانيا 1952 حتى قضايا آل وارين.',
     youtubeRecapQuery: 'The Conjuring Universe complete timeline recap',
     targetTmdbIds: [439079, 396422, 968051, 250546, 138843, 521029, 259693, 423108],
     items: [
-      {
-        id: 439079, mediaType: 'movie', title: 'The Nun (1952)', year: 2018, rating: 5.9,
-        posterPath: '/sFC1ElvoKGdHJIWRpNB3xWJ9lJA.jpg', tier: 'essential',
-        taglineEn: '1952: Origin of the demon Valak in Romania.',
-        taglineAr: '1952: بداية ظهور الشيطان فالاك في دير برومانيا.',
-        recapEn: ['Father Burke and Sister Irene investigate a nun’s suicide in 1952 Romania.', 'They uncover Valak, a powerful demon that secretly possesses Frenchie (Maurice).'],
-        recapAr: ['يحقق الأب بيرك والأخت إيرين في حادثة غامضة بدير في رومانيا عام 1952.', 'يكشفون عن الشيطان فالاك الذي يتلبس موريس سراً في النهاية.'],
-        postCreditEn: 'Links directly to Ed & Lorraine Warren’s exorcism footage in The Conjuring (1971).',
-        postCreditAr: 'يرتبط مباشرة بتسجيل طرد الأرواح الذي عرضه آل وارين في The Conjuring.'
-      },
-      {
-        id: 396422, mediaType: 'movie', title: 'Annabelle: Creation (1955)', year: 2017, rating: 6.6,
-        posterPath: '/tb86j8jVCVsdZnzf8I6cIi65IeM.jpg', tier: 'essential',
-        taglineEn: '1955: How the Annabelle doll became possessed.',
-        taglineAr: '1955: كيف سكنت الروح الشريرة دمية أنابيل لأول مرة.',
-        recapEn: ['A dollmaker and his wife accidentally invite a demon into the Annabelle doll.', 'An orphan girl named Janice is possessed and later adopted as "Annabelle Higgins".'],
-        recapAr: ['يدعو صانع دمى وزوجته روحاً شريرة عن طريق الخطأ لتسكن دمية أنابيل.', 'يتلبس الشيطان الفتاة اليتيمة جانيس التي تُتبنى لاحقاً باسم أنابيل هيجينز.'],
-        postCreditEn: 'Teases Valak walking down the abbey halls in Romania.',
-        postCreditAr: 'مشهد بعد التتر يلمّح لعودة الراهبة فالاك.'
-      },
-      {
-        id: 968051, mediaType: 'movie', title: 'The Nun II (1956)', year: 2023, rating: 6.8,
-        posterPath: '/5gzzkR7y3hnY8AD1wXjCnVlHba5.jpg', tier: 'recommended',
-        taglineEn: '1956: Sister Irene faces Valak again in France.',
-        taglineAr: '1956: الأخت إيرين تواجه فالاك مجدداً في فرنسا.',
-        recapEn: ['Valak hunts for the Eyes of St. Lucy across Europe using Maurice as a vessel.', 'Sister Irene discovers her own spiritual lineage and banishes Valak temporarily.'],
-        recapAr: ['يطارد فالاك أثراً مقدساً عبر أوروبا مستخدماً جسد موريس.', 'تكتشف الأخت إيرين قوتها الروحية وتنجح في طرد فالاك مؤقتاً.'],
-        postCreditEn: 'Ed & Lorraine Warren receive a phone call from Father Gordon.',
-        postCreditAr: 'يتلقى إد ولورين وارين مكالمة هاتفية تمهّد لأحداث لاحقة.'
-      },
-      {
-        id: 250546, mediaType: 'movie', title: 'Annabelle (1967)', year: 2014, rating: 5.8,
-        posterPath: '/yLsuU2P2SpDYFwtZQ7dtf6ad6cl.jpg', tier: 'skippable',
-        taglineEn: '1967: The Form family encounters the cursed doll.',
-        taglineAr: '1967: عائلة فورم تواجه لعنة الدمية أنابيل.',
-        recapEn: ['A young couple is terrorized by the Annabelle doll after a cult attack.', 'The doll eventually ends up in an antique shop before reaching the Warrens.'],
-        recapAr: ['تتعرض عائلة شابة للرعب بسبب دمية أنابيل بعد هجوم طائفة شريرة.', 'تنتهي الدمية في متجر تحف قبل أن تصل لاحقاً لعائلة وارين.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 138843, mediaType: 'movie', title: 'The Conjuring (1971)', year: 2013, rating: 7.5,
-        posterPath: '/wVYREutTvI2tmxr6ujrHT704wGF.jpg', tier: 'essential',
-        taglineEn: '1971: Ed & Lorraine Warren’s iconic Perron farmhouse case.',
-        taglineAr: '1971: القضية الأشهر لآل وارين في مزرعة عائلة بيرون.',
-        recapEn: ['Ed and Lorraine Warren lock Annabelle in their artifact room.', 'They save the Perron family from the witch Bathsheba in Rhode Island.'],
-        recapAr: ['يحبس إد ولورين وارين دمية أنابيل داخل غرفة التحف الملعونة.', 'ينجحان في إنقاذ عائلة بيرون من روح الساحرة باتشيبا.'],
-        postCreditEn: 'Sets up the Amityville haunting case.',
-        postCreditAr: 'يمهّد لقضية منزل أميتيفيل الشهيرة.'
-      },
-      {
-        id: 259693, mediaType: 'movie', title: 'The Conjuring 2 (1977)', year: 2016, rating: 7.3,
-        posterPath: '/zEqyD0SBt6HL7W9JQoWwtd5Do1T.jpg', tier: 'essential',
-        taglineEn: '1977: The Enfield Poltergeist & Valak’s direct war on the Warrens.',
-        taglineAr: '1977: قضية إنفيلد في لندن ومواجهة لورين المباشرة مع فالاك.',
-        recapEn: ['The Warrens travel to London to help the Hodgson family.', 'Lorraine learns Valak’s true name and sends the demon back to Hell.'],
-        recapAr: ['يسافر آل وارين إلى لندن لمساعدة عائلة هودجسون.', 'تكتشف لورين الاسم الحقيقي لفالاك وتطرده إلى الجحيم.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 423108, mediaType: 'movie', title: 'The Conjuring: The Devil Made Me Do It (1981)', year: 2021, rating: 7.4,
-        posterPath: '/xbSuFiJbbBWCkyCCKIMfuDCA4yV.jpg', tier: 'recommended',
-        taglineEn: '1981: The first US murder trial citing demonic possession.',
-        taglineAr: '1981: أول محاكمة في أمريكا تستند للمس الشيطاني كدفاع.',
-        recapEn: ['The Warrens investigate a curse placed by an occultist on Arne Johnson.', 'They destroy the occultist’s altar to break the spell and save Arne.'],
-        recapAr: ['يحقق آل وارين في لعنة ألقتها ساحرة على الشاب آرني جونسون.', 'يدمران مذبح الساحرة لكسر اللعنة وإنقاذ آرني.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      }
+      { id: 439079, mediaType: 'movie', title: 'The Nun (1952)', year: 2018, rating: 5.9, posterPath: '/sFC1ElvoKGdHJIWRpNB3xWJ9lJA.jpg', tier: 'essential', taglineEn: '1952: Origin of the demon Valak in Romania.', taglineAr: '1952: بداية ظهور الشيطان فالاك في دير برومانيا.', recapEn: ['Father Burke and Sister Irene investigate a nun’s suicide in 1952 Romania.', 'They uncover Valak, a powerful demon that secretly possesses Frenchie (Maurice).'], recapAr: ['يحقق الأب بيرك والأخت إيرين في حادثة غامضة بدير في رومانيا عام 1952.', 'يكشفون عن الشيطان فالاك الذي يتلبس موريس سراً في النهاية.'], postCreditEn: 'Links directly to Ed & Lorraine Warren’s exorcism footage in The Conjuring (1971).', postCreditAr: 'يرتبط مباشرة بتسجيل طرد الأرواح الذي عرضه آل وارين في The Conjuring.' },
+      { id: 396422, mediaType: 'movie', title: 'Annabelle: Creation (1955)', year: 2017, rating: 6.6, posterPath: '/tb86j8jVCVsdZnzf8I6cIi65IeM.jpg', tier: 'essential', taglineEn: '1955: How the Annabelle doll became possessed.', taglineAr: '1955: كيف سكنت الروح الشريرة دمية أنابيل لأول مرة.', recapEn: ['A dollmaker and his wife accidentally invite a demon into the Annabelle doll.', 'An orphan girl named Janice is possessed and later adopted as "Annabelle Higgins".'], recapAr: ['يدعو صانع دمى وزوجته روحاً شريرة عن طريق الخطأ لتسكن دمية أنابيل.', 'يتلبس الشيطان الفتاة اليتيمة جانيس التي تُتبنى لاحقاً باسم أنابيل هيجينز.'], postCreditEn: 'Teases Valak walking down the abbey halls in Romania.', postCreditAr: 'مشهد بعد التتر يلمّح لعودة الراهبة فالاك.' },
+      { id: 968051, mediaType: 'movie', title: 'The Nun II (1956)', year: 2023, rating: 6.8, posterPath: '/5gzzkR7y3hnY8AD1wXjCnVlHba5.jpg', tier: 'recommended', taglineEn: '1956: Sister Irene faces Valak again in France.', taglineAr: '1956: الأخت إيرين تواجه فالاك مجدداً في فرنسا.', recapEn: ['Valak hunts for the Eyes of St. Lucy across Europe using Maurice as a vessel.', 'Sister Irene discovers her own spiritual lineage and banishes Valak temporarily.'], recapAr: ['يطارد فالاك أثراً مقدساً عبر أوروبا مستخدماً جسد موريس.', 'تكتشف الأخت إيرين قوتها الروحية وتنجح في طرد فالاك مؤقتاً.'], postCreditEn: 'Ed & Lorraine Warren receive a phone call from Father Gordon.', postCreditAr: 'يتلقى إد ولورين وارين مكالمة هاتفية تمهّد لأحداث لاحقة.' },
+      { id: 250546, mediaType: 'movie', title: 'Annabelle (1967)', year: 2014, rating: 5.8, posterPath: '/yLsuU2P2SpDYFwtZQ7dtf6ad6cl.jpg', tier: 'skippable', taglineEn: '1967: The Form family encounters the cursed doll.', taglineAr: '1967: عائلة فورم تواجه لعنة الدمية أنابيل.', recapEn: ['A young couple is terrorized by the Annabelle doll after a cult attack.', 'The doll eventually ends up in an antique shop before reaching the Warrens.'], recapAr: ['تتعرض عائلة شابة للرعب بسبب دمية أنابيل بعد هجوم طائفة شريرة.', 'تنتهي الدمية في متجر تحف قبل أن تصل لاحقاً لعائلة وارين.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 138843, mediaType: 'movie', title: 'The Conjuring (1971)', year: 2013, rating: 7.5, posterPath: '/wVYREutTvI2tmxr6ujrHT704wGF.jpg', tier: 'essential', taglineEn: '1971: Ed & Lorraine Warren’s iconic Perron farmhouse case.', taglineAr: '1971: القضية الأشهر لآل وارين في مزرعة عائلة بيرون.', recapEn: ['Ed and Lorraine Warren lock Annabelle in their artifact room.', 'They save the Perron family from the witch Bathsheba in Rhode Island.'], recapAr: ['يحبس إد ولورين وارين دمية أنابيل داخل غرفة التحف الملعونة.', 'ينجحان في إنقاذ عائلة بيرون من روح الساحرة باتشيبا.'], postCreditEn: 'Sets up the Amityville haunting case.', postCreditAr: 'يمهّد لقضية منزل أميتيفيل الشهيرة.' },
+      { id: 259693, mediaType: 'movie', title: 'The Conjuring 2 (1977)', year: 2016, rating: 7.3, posterPath: '/zEqyD0SBt6HL7W9JQoWwtd5Do1T.jpg', tier: 'essential', taglineEn: '1977: The Enfield Poltergeist & Valak’s direct war on the Warrens.', taglineAr: '1977: قضية إنفيلد في لندن ومواجهة لورين المباشرة مع فالاك.', recapEn: ['The Warrens travel to London to help the Hodgson family.', 'Lorraine learns Valak’s true name and sends the demon back to Hell.'], recapAr: ['يسافر آل وارين إلى لندن لمساعدة عائلة هودجسون.', 'تكتشف لورين الاسم الحقيقي لفالاك وتطرده إلى الجحيم.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 423108, mediaType: 'movie', title: 'The Conjuring: The Devil Made Me Do It (1981)', year: 2021, rating: 7.4, posterPath: '/xbSuFiJbbBWCkyCCKIMfuDCA4yV.jpg', tier: 'recommended', taglineEn: '1981: The first US murder trial citing demonic possession.', taglineAr: '1981: أول محاكمة في أمريكا تستند للمس الشيطاني كدفاع.', recapEn: ['The Warrens investigate a curse placed by an occultist on Arne Johnson.', 'They destroy the occultist’s altar to break the spell and save Arne.'], recapAr: ['يحقق آل وارين في لعنة ألقتها ساحرة على الشاب آرني جونسون.', 'يدمران مذبح الساحرة لكسر اللعنة وإنقاذ آرني.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' }
     ]
   },
   {
-    id: 'star_wars',
-    shortEn: 'Star Wars',
-    shortAr: 'ستار وورز',
-    titleEn: 'Star Wars: Skywalker Saga (Chronological)',
-    titleAr: 'ستار وورز: ملحمة سكاي ووكر (بالترتيب الزمني)',
+    id: 'star_wars', shortEn: 'Star Wars', shortAr: 'ستار وورز',
+    titleEn: 'Star Wars: Skywalker Saga (Chronological)', titleAr: 'ستار وورز: ملحمة سكاي ووكر (بالترتيب الزمني)',
     subEn: 'Follow Anakin & Luke’s complete galactic timeline from Episode I to IX.',
     subAr: 'تابع القصة الكاملة للمجرة من الحلقة الأولى وحتى التاسعة بالترتيب الزمني الصحيح.',
     youtubeRecapQuery: 'Star Wars full timeline chronological recap',
     targetTmdbIds: [1893, 1894, 1895, 330459, 11, 1891, 1892, 140607, 181808, 181812],
     items: [
-      {
-        id: 1893, mediaType: 'movie', title: 'Episode I: The Phantom Menace', year: 1999, rating: 6.5,
-        posterPath: '/6wkfovpn7Eq8dYNKaG5PY3q2oq6.jpg', tier: 'recommended',
-        taglineEn: 'Young Anakin Skywalker is discovered & Palpatine begins his rise.',
-        taglineAr: 'اكتشاف الطفل أناكين سكاي ووكر وبداية صعود بالباتين.',
-        recapEn: ['Qui-Gon Jinn discovers young Anakin Skywalker on Tatooine.', 'Obi-Wan Kenobi defeats Darth Maul and vows to train Anakin.'],
-        recapAr: ['يكتشف كواي-جون الطفل أناكين سكاي ووكر وقوته الهائلة.', 'يهزم أوبي وان دارث مول ويتعهد بتدريب أناكين ليصبح جيداي.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 1895, mediaType: 'movie', title: 'Episode III: Revenge of the Sith', year: 2005, rating: 7.4,
-        posterPath: '/xfSAoBEm9MNBjmlNcDYLvLSMlnq.jpg', tier: 'essential',
-        taglineEn: 'The fall of the Jedi & the birth of Darth Vader.',
-        taglineAr: 'سقوط الجيداي وتحول أناكين إلى دارث فيدر.',
-        recapEn: ['Palpatine executes Order 66, wiping out the Jedi Order.', 'Anakin falls to the Dark Side, loses to Obi-Wan on Mustafar, and becomes Darth Vader.', 'Luke and Leia are born and hidden on separate planets.'],
-        recapAr: ['ينفذ بالباتين الأمر 66 للقضاء على فرسان الجيداي.', 'يسقط أناكين في الجانب المظلم ويتحول إلى دارث فيدر بعد مبارزته مع أوبي وان.', 'يولد التوأم لوك وليا ويتم إخفاؤهما لحمايتهما.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 330459, mediaType: 'movie', title: 'Rogue One: A Star Wars Story', year: 2016, rating: 7.5,
-        posterPath: '/i0yw1mFbB7sNGHCs7EXZPzFkdA1.jpg', tier: 'recommended',
-        taglineEn: 'The daring heist to steal the Death Star plans.',
-        taglineAr: 'المهمة الانتحارية لسرقة مخططات نجمة الموت.',
-        recapEn: ['Jyn Erso and a Rebel squad steal the Death Star blueprints at great cost.', 'Leads directly into the opening seconds of Episode IV.'],
-        recapAr: ['تنجح جين إيرسو وفريق المتمردين في سرقة مخططات نجمة الموت.', 'ينتهي الفيلم عند نفس اللحظة التي يبدأ فيها الجزء الرابع مباشرة.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 11, mediaType: 'movie', title: 'Episode IV: A New Hope', year: 1977, rating: 8.2,
-        posterPath: '/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg', tier: 'essential',
-        taglineEn: 'Luke Skywalker joins the Rebellion & destroys the Death Star.',
-        taglineAr: 'انضمام لوك سكاي ووكر للثوار وتدمير نجمة الموت.',
-        recapEn: ['Luke Skywalker meets Obi-Wan, Han Solo, and rescues Princess Leia.', 'Luke uses the Force to destroy the Empire’s Death Star.'],
-        recapAr: ['يلتقي لوك بأوبي وان وهان سولو وينقذ الأميرة ليا.', 'يستخدم لوك القوة (The Force) لتدمير نجمة الموت.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 1891, mediaType: 'movie', title: 'Episode V: The Empire Strikes Back', year: 1980, rating: 8.4,
-        posterPath: '/nNAeTmF4CtdSgMDplXTDPOpYzsX.jpg', tier: 'essential',
-        taglineEn: 'Yoda trains Luke & Darth Vader reveals the greatest twist in cinema.',
-        taglineAr: 'تدريب يودا للوك والكشف عن السر الأكبر لدارث فيدر.',
-        recapEn: ['Luke trains with Master Yoda on Dagobah while Han and Leia flee the Empire.', 'Darth Vader defeats Luke and reveals: "I am your father."'],
-        recapAr: ['يتدرب لوك على يد المعلم يودا بينما يطارد الإمبراطورية هان وليا.', 'يهزم دارث فيدر لوك ويكشف له الحقيقة الصادمة بأنه والده.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 1892, mediaType: 'movie', title: 'Episode VI: Return of the Jedi', year: 1983, rating: 7.9,
-        posterPath: '/jQYlydvHm3kUix1f8prMucrplhm.jpg', tier: 'essential',
-        taglineEn: 'Vader’s redemption & the fall of the Galactic Empire.',
-        taglineAr: 'تضحية دارث فيدر وسقوط الإمبراطورية.',
-        recapEn: ['Luke confronts Emperor Palpatine and Darth Vader aboard the second Death Star.', 'Vader saves Luke by throwing Palpatine down the shaft, fulfilling the prophecy.'],
-        recapAr: ['يواجه لوك الإمبراطور بالباتين ودارث فيدر على متن نجمة الموت الثانية.', 'ينقذ فيدر ابنه لوك ويدمر الإمبراطور ليحقق التوازن للقوة.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      }
+      { id: 1893, mediaType: 'movie', title: 'Episode I: The Phantom Menace', year: 1999, rating: 6.5, posterPath: '/6wkfovpn7Eq8dYNKaG5PY3q2oq6.jpg', tier: 'recommended', taglineEn: 'Young Anakin Skywalker is discovered & Palpatine begins his rise.', taglineAr: 'اكتشاف الطفل أناكين سكاي ووكر وبداية صعود بالباتين.', recapEn: ['Qui-Gon Jinn discovers young Anakin Skywalker on Tatooine.', 'Obi-Wan Kenobi defeats Darth Maul and vows to train Anakin.'], recapAr: ['يكتشف كواي-جون الطفل أناكين سكاي ووكر وقوته الهائلة.', 'يهزم أوبي وان دارث مول ويتعهد بتدريب أناكين ليصبح جيداي.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 1895, mediaType: 'movie', title: 'Episode III: Revenge of the Sith', year: 2005, rating: 7.4, posterPath: '/xfSAoBEm9MNBjmlNcDYLvLSMlnq.jpg', tier: 'essential', taglineEn: 'The fall of the Jedi & the birth of Darth Vader.', taglineAr: 'سقوط الجيداي وتحول أناكين إلى دارث فيدر.', recapEn: ['Palpatine executes Order 66, wiping out the Jedi Order.', 'Anakin falls to the Dark Side, loses to Obi-Wan on Mustafar, and becomes Darth Vader.', 'Luke and Leia are born and hidden on separate planets.'], recapAr: ['ينفذ بالباتين الأمر 66 للقضاء على فرسان الجيداي.', 'يسقط أناكين في الجانب المظلم ويتحول إلى دارث فيدر بعد مبارزته مع أوبي وان.', 'يولد التوأم لوك وليا ويتم إخفاؤهما لحمايتهما.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 330459, mediaType: 'movie', title: 'Rogue One: A Star Wars Story', year: 2016, rating: 7.5, posterPath: '/i0yw1mFbB7sNGHCs7EXZPzFkdA1.jpg', tier: 'recommended', taglineEn: 'The daring heist to steal the Death Star plans.', taglineAr: 'المهمة الانتحارية لسرقة مخططات نجمة الموت.', recapEn: ['Jyn Erso and a Rebel squad steal the Death Star blueprints at great cost.', 'Leads directly into the opening seconds of Episode IV.'], recapAr: ['تنجح جين إيرسو وفريق المتمردين في سرقة مخططات نجمة الموت.', 'ينتهي الفيلم عند نفس اللحظة التي يبدأ فيها الجزء الرابع مباشرة.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 11, mediaType: 'movie', title: 'Episode IV: A New Hope', year: 1977, rating: 8.2, posterPath: '/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg', tier: 'essential', taglineEn: 'Luke Skywalker joins the Rebellion & destroys the Death Star.', taglineAr: 'انضمام لوك سكاي ووكر للثوار وتدمير نجمة الموت.', recapEn: ['Luke Skywalker meets Obi-Wan, Han Solo, and rescues Princess Leia.', 'Luke uses the Force to destroy the Empire’s Death Star.'], recapAr: ['يلتقي لوك بأوبي وان وهان سولو وينقذ الأميرة ليا.', 'يستخدم لوك القوة (The Force) لتدمير نجمة الموت.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 1891, mediaType: 'movie', title: 'Episode V: The Empire Strikes Back', year: 1980, rating: 8.4, posterPath: '/nNAeTmF4CtdSgMDplXTDPOpYzsX.jpg', tier: 'essential', taglineEn: 'Yoda trains Luke & Darth Vader reveals the greatest twist in cinema.', taglineAr: 'تدريب يودا للوك والكشف عن السر الأكبر لدارث فيدر.', recapEn: ['Luke trains with Master Yoda on Dagobah while Han and Leia flee the Empire.', 'Darth Vader defeats Luke and reveals: "I am your father."'], recapAr: ['يتدرب لوك على يد المعلم يودا بينما يطارد الإمبراطورية هان وليا.', 'يهزم دارث فيدر لوك ويكشف له الحقيقة الصادمة بأنه والده.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 1892, mediaType: 'movie', title: 'Episode VI: Return of the Jedi', year: 1983, rating: 7.9, posterPath: '/jQYlydvHm3kUix1f8prMucrplhm.jpg', tier: 'essential', taglineEn: 'Vader’s redemption & the fall of the Galactic Empire.', taglineAr: 'تضحية دارث فيدر وسقوط الإمبراطورية.', recapEn: ['Luke confronts Emperor Palpatine and Darth Vader aboard the second Death Star.', 'Vader saves Luke by throwing Palpatine down the shaft, fulfilling the prophecy.'], recapAr: ['يواجه لوك الإمبراطور بالباتين ودارث فيدر على متن نجمة الموت الثانية.', 'ينقذ فيدر ابنه لوك ويدمر الإمبراطور ليحقق التوازن للقوة.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' }
     ]
   },
   {
-    id: 'middle_earth',
-    shortEn: 'Middle-earth',
-    shortAr: 'سيد الخواتم',
-    titleEn: 'Middle-earth Complete Saga (Chronological)',
-    titleAr: 'ملحمة الأرض الوسطى (The Hobbit & Lord of the Rings)',
+    id: 'middle_earth', shortEn: 'Middle-earth', shortAr: 'سيد الخواتم',
+    titleEn: 'Middle-earth Complete Saga (Chronological)', titleAr: 'ملحمة الأرض الوسطى (The Hobbit & Lord of the Rings)',
     subEn: 'From Bilbo finding the One Ring to Frodo’s journey to Mount Doom.',
     subAr: 'من عثور بيلبو على الخاتم الأوحد وحتى رحلة فرودو إلى جبل الهلاك.',
     youtubeRecapQuery: 'Lord of the Rings and Hobbit full story recap',
     targetTmdbIds: [49051, 57158, 122917, 120, 121, 122],
     items: [
-      {
-        id: 49051, mediaType: 'movie', title: 'The Hobbit: An Unexpected Journey', year: 2012, rating: 7.3,
-        posterPath: '/yHA9Fc37VmpUA5UncTxxo3rTGVA.jpg', tier: 'recommended',
-        taglineEn: 'Bilbo Baggins joins Thorin’s quest & finds the One Ring.',
-        taglineAr: 'انطلاق بيلبو باجنز في المغامرة وعثوره على الخاتم الأوحد.',
-        recapEn: ['Gandalf recruits Bilbo Baggins to help 13 dwarves reclaim Erebor from Smaug.', 'Bilbo outwits Gollum in a riddle game and takes the One Ring.'],
-        recapAr: ['يختار جاندالف بيلبو لمساعدة 13 قزماً في استعادة مملكتهم من التنين سماوج.', 'يخدع بيلبو جولوم في لعبة الألغاز ويحصل على الخاتم السحري.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 120, mediaType: 'movie', title: 'The Lord of the Rings: The Fellowship of the Ring', year: 2001, rating: 8.4,
-        posterPath: '/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg', tier: 'essential',
-        taglineEn: 'Nine companions set out to destroy Sauron’s Ring.',
-        taglineAr: 'تشكيل رفقة الخاتم في رحلة تدمير خاتم ساورون.',
-        recapEn: ['Frodo inherits the One Ring and learns it must be destroyed in Mount Doom.', 'The Fellowship forms in Rivendell, Gandalf falls fighting the Balrog, and the group splits.'],
-        recapAr: ['يرث فرودو الخاتم ويدرك ضرورة تدميره في جبل الهلاك.', 'تتشكل رفقة الخاتم، يسقط جاندالف في معركة البالروج، وتتفرق المجموعة.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 121, mediaType: 'movie', title: 'The Lord of the Rings: The Two Towers', year: 2002, rating: 8.4,
-        posterPath: '/5VTN0pR8gcqV3EPUHHfMGnJYN9L.jpg', tier: 'essential',
-        taglineEn: 'The Battle of Helm’s Deep & Gollum guides Frodo.',
-        taglineAr: 'معركة هيلمز ديب ومرافقة جولوم لفرودو وسام.',
-        recapEn: ['Gandalf returns as Gandalf the White to help Aragorn win at Helm’s Deep.', 'Gollum becomes Frodo and Sam’s uneasy guide toward Mordor.'],
-        recapAr: ['يعود جاندالف كجاندالف الأبيض ليساعد أراجورن في الانتصار بمعركة هيلمز ديب.', 'يصطحب جولوم كلاً من فرودو وسام في طريقهما إلى موردور.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 122, mediaType: 'movie', title: 'The Lord of the Rings: The Return of the King', year: 2003, rating: 8.5,
-        posterPath: '/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg', tier: 'essential',
-        taglineEn: 'The final war for Middle-earth & destruction of the Ring.',
-        taglineAr: 'المعركة الأخيرة للأرض الوسطى وتدمير الخاتم.',
-        recapEn: ['Aragorn leads the armies of Men at the Black Gate to distract Sauron.', 'Frodo and Sam reach Mount Doom; Gollum falls with the Ring, destroying Sauron forever.'],
-        recapAr: ['يقود أراجورن جيوش البشر عند البوابة السوداء لتشتيت ساورون.', 'يصل فرودو وسام لجبل الهلاك ويسقط جولوم بالخاتم لينتهي ساورون للأبد.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      }
+      { id: 49051, mediaType: 'movie', title: 'The Hobbit: An Unexpected Journey', year: 2012, rating: 7.3, posterPath: '/yHA9Fc37VmpUA5UncTxxo3rTGVA.jpg', tier: 'recommended', taglineEn: 'Bilbo Baggins joins Thorin’s quest & finds the One Ring.', taglineAr: 'انطلاق بيلبو باجنز في المغامرة وعثوره على الخاتم الأوحد.', recapEn: ['Gandalf recruits Bilbo Baggins to help 13 dwarves reclaim Erebor from Smaug.', 'Bilbo outwits Gollum in a riddle game and takes the One Ring.'], recapAr: ['يختار جاندالف بيلبو لمساعدة 13 قزماً في استعادة مملكتهم من التنين سماوج.', 'يخدع بيلبو جولوم في لعبة الألغاز ويحصل على الخاتم السحري.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 120, mediaType: 'movie', title: 'The Lord of the Rings: The Fellowship of the Ring', year: 2001, rating: 8.4, posterPath: '/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg', tier: 'essential', taglineEn: 'Nine companions set out to destroy Sauron’s Ring.', taglineAr: 'تشكيل رفقة الخاتم في رحلة تدمير خاتم ساورون.', recapEn: ['Frodo inherits the One Ring and learns it must be destroyed in Mount Doom.', 'The Fellowship forms in Rivendell, Gandalf falls fighting the Balrog, and the group splits.'], recapAr: ['يرث فرودو الخاتم ويدرك ضرورة تدميره في جبل الهلاك.', 'تتشكل رفقة الخاتم، يسقط جاندالف في معركة البالروج، وتتفرق المجموعة.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 121, mediaType: 'movie', title: 'The Lord of the Rings: The Two Towers', year: 2002, rating: 8.4, posterPath: '/5VTN0pR8gcqV3EPUHHfMGnJYN9L.jpg', tier: 'essential', taglineEn: 'The Battle of Helm’s Deep & Gollum guides Frodo.', taglineAr: 'معركة هيلمز ديب ومرافقة جولوم لفرودو وسام.', recapEn: ['Gandalf returns as Gandalf the White to help Aragorn win at Helm’s Deep.', 'Gollum becomes Frodo and Sam’s uneasy guide toward Mordor.'], recapAr: ['يعود جاندالف كجاندالف الأبيض ليساعد أراجورن في الانتصار بمعركة هيلمز ديب.', 'يصطحب جولوم كلاً من فرودو وسام في طريقهما إلى موردور.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 122, mediaType: 'movie', title: 'The Lord of the Rings: The Return of the King', year: 2003, rating: 8.5, posterPath: '/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg', tier: 'essential', taglineEn: 'The final war for Middle-earth & destruction of the Ring.', taglineAr: 'المعركة الأخيرة للأرض الوسطى وتدمير الخاتم.', recapEn: ['Aragorn leads the armies of Men at the Black Gate to distract Sauron.', 'Frodo and Sam reach Mount Doom; Gollum falls with the Ring, destroying Sauron forever.'], recapAr: ['يقود أراجورن جيوش البشر عند البوابة السوداء لتشتيت ساورون.', 'يصل فرودو وسام لجبل الهلاك ويسقط جولوم بالخاتم لينتهي ساورون للأبد.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' }
     ]
   },
   {
-    id: 'monsterverse',
-    shortEn: 'MonsterVerse',
-    shortAr: 'عالم الوحوش',
-    titleEn: 'MonsterVerse: Godzilla & Kong (Chronological)',
-    titleAr: 'عالم الوحوش: جودزيلا وكونج (بالترتيب الزمني)',
+    id: 'monsterverse', shortEn: 'MonsterVerse', shortAr: 'عالم الوحوش',
+    titleEn: 'MonsterVerse: Godzilla & Kong (Chronological)', titleAr: 'عالم الوحوش: جودزيلا وكونج (بالترتيب الزمني)',
     subEn: 'From 1973 Skull Island to the Hollow Earth Titan alliance.',
     subAr: 'من جزيرة الجمجمة عام 1973 وحتى تحالف جودزيلا وكونج في الأرض الجوفاء.',
     youtubeRecapQuery: 'MonsterVerse Godzilla and Kong full timeline recap',
     targetTmdbIds: [293167, 124905, 373571, 399566, 823464],
     items: [
-      {
-        id: 293167, mediaType: 'movie', title: 'Kong: Skull Island (1973)', year: 2017, rating: 6.5,
-        posterPath: '/r2517Vz9EhDhj88qwbDVj8DCRZN.jpg', tier: 'essential',
-        taglineEn: '1973: Monarch discovers Kong on Skull Island.',
-        taglineAr: '1973: منظمة مونارك تكتشف كونج على جزيرة الجمجمة.',
-        recapEn: ['A 1973 expedition discovers Kong protecting Skull Island from Skullcrawlers.', 'Establishes Monarch’s secret mission to track Titans worldwide.'],
-        recapAr: ['تكتشف بعثة عام 1973 كونج وهو يحمي جزيرة الجمجمة من الوحوش.', 'يؤسس الفيلم لدور منظمة مونارك السري في تتبع العمالقة حول العالم.'],
-        postCreditEn: 'Cave paintings reveal Godzilla, Mothra, Rodan, and King Ghidorah!',
-        postCreditAr: 'رسومات كهوف تكشف وجود جودزيلا وموثرا وكينج جيدورا!'
-      },
-      {
-        id: 124905, mediaType: 'movie', title: 'Godzilla (2014)', year: 2014, rating: 6.3,
-        posterPath: '/zokD6uxR2iWfYM3Y84yGJDnNTK7.jpg', tier: 'recommended',
-        taglineEn: '2014: Godzilla reveals himself to the modern world.',
-        taglineAr: '2014: ظهور جودزيلا للعالم الحديث للمرة الأولى.',
-        recapEn: ['Ancient parasitic Titans (MUTOs) awaken and threaten San Francisco.', 'Godzilla emerges from the ocean to restore nature’s balance.'],
-        recapAr: ['تستيقظ وحوش عملاقة قديمة وتهدد مدينة سان فرانسيسكو.', 'يظهر جودزيلا من المحيط ليقضي عليها ويعيد التوازن للطبيعة.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 373571, mediaType: 'movie', title: 'Godzilla: King of the Monsters', year: 2019, rating: 6.7,
-        posterPath: '/mzOHg7Q5q9yHandsW0cUKzJL8z.jpg', tier: 'essential',
-        taglineEn: 'Godzilla battles three-headed alien Titan King Ghidorah.',
-        taglineAr: 'جودزيلا يواجه التنين الفضائي ذي الرؤوس الثلاثة كينج جيدورا.',
-        recapEn: ['Eco-terrorists awaken King Ghidorah, who commands all Titans to destroy Earth.', 'Godzilla defeats Ghidorah and is crowned King of the Monsters.'],
-        recapAr: ['يستيقظ كينج جيدورا ويأمر كل العمالقة بتدمير الأرض.', 'ينتصر جودزيلا على جيدورا ويُتوج ملكاً للوحوش.'],
-        postCreditEn: 'A severed Ghidorah head is recovered — used to build Mechagodzilla.',
-        postCreditAr: 'يتم العثور على رأس جيدورا المقطوع — ليُستخدم لاحقاً في بناء ميكا جودزيلا.'
-      },
-      {
-        id: 399566, mediaType: 'movie', title: 'Godzilla vs. Kong', year: 2021, rating: 7.6,
-        posterPath: '/pgqgaUx1cJb5oZQQ5v0tNARCeBp.jpg', tier: 'essential',
-        taglineEn: 'The two alphas clash before uniting against Mechagodzilla.',
-        taglineAr: 'صدام العمالقة قبل اتحادهما ضد ميكا جودزيلا.',
-        recapEn: ['Kong travels to the Hollow Earth to find his ancestral home.', 'Godzilla and Kong fight in Hong Kong, then team up to destroy Mechagodzilla.'],
-        recapAr: ['ينتقل كونج إلى الأرض الجوفاء بحثاً عن موطنه الأصلي.', 'يتقاتل جودزيلا وكونج ثم يتحدان لتدمير ميكا جودزيلا.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      },
-      {
-        id: 823464, mediaType: 'movie', title: 'Godzilla x Kong: The New Empire', year: 2024, rating: 7.1,
-        posterPath: '/z1p34vh7dEOnLDmyCrlUVLuoDzd.jpg', tier: 'essential',
-        taglineEn: 'Godzilla & Kong unite against the Skar King & Shimo.',
-        taglineAr: 'تحالف جودزيلا وكونج ضد سكار كينج والعملاقة شيمو.',
-        recapEn: ['Kong discovers a hidden tribe of Great Apes ruled by the tyrannical Skar King.', 'Evolved Godzilla and Kong free Shimo and defeat the Skar King together.'],
-        recapAr: ['يكتشف كونج قبيلة مخفية من القردة العملاقة يحكمها سكار كينج.', 'يتطور جودزيلا ويتعاون مع كونج لهزيمة سكار كينج وتحرير شيمو.'],
-        postCreditEn: 'No post-credit scene.',
-        postCreditAr: 'لا يوجد مشهد بعد التتر.'
-      }
+      { id: 293167, mediaType: 'movie', title: 'Kong: Skull Island (1973)', year: 2017, rating: 6.5, posterPath: '/r2517Vz9EhDhj88qwbDVj8DCRZN.jpg', tier: 'essential', taglineEn: '1973: Monarch discovers Kong on Skull Island.', taglineAr: '1973: منظمة مونارك تكتشف كونج على جزيرة الجمجمة.', recapEn: ['A 1973 expedition discovers Kong protecting Skull Island from Skullcrawlers.', 'Establishes Monarch’s secret mission to track Titans worldwide.'], recapAr: ['تكتشف بعثة عام 1973 كونج وهو يحمي جزيرة الجمجمة من الوحوش.', 'يؤسس الفيلم لدور منظمة مونارك السري في تتبع العمالقة حول العالم.'], postCreditEn: 'Cave paintings reveal Godzilla, Mothra, Rodan, and King Ghidorah!', postCreditAr: 'رسومات كهوف تكشف وجود جودزيلا وموثرا وكينج جيدورا!' },
+      { id: 124905, mediaType: 'movie', title: 'Godzilla (2014)', year: 2014, rating: 6.3, posterPath: '/zokD6uxR2iWfYM3Y84yGJDnNTK7.jpg', tier: 'recommended', taglineEn: '2014: Godzilla reveals himself to the modern world.', taglineAr: '2014: ظهور جودزيلا للعالم الحديث للمرة الأولى.', recapEn: ['Ancient parasitic Titans (MUTOs) awaken and threaten San Francisco.', 'Godzilla emerges from the ocean to restore nature’s balance.'], recapAr: ['تستيقظ وحوش عملاقة قديمة وتهدد مدينة سان فرانسيسكو.', 'يظهر جودزيلا من المحيط ليقضي عليها ويعيد التوازن للطبيعة.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 373571, mediaType: 'movie', title: 'Godzilla: King of the Monsters', year: 2019, rating: 6.7, posterPath: '/mzOHg7Q5q9yHandsW0cUKzJL8z.jpg', tier: 'essential', taglineEn: 'Godzilla battles three-headed alien Titan King Ghidorah.', taglineAr: 'جودزيلا يواجه التنين الفضائي ذي الرؤوس الثلاثة كينج جيدورا.', recapEn: ['Eco-terrorists awaken King Ghidorah, who commands all Titans to destroy Earth.', 'Godzilla defeats Ghidorah and is crowned King of the Monsters.'], recapAr: ['يستيقظ كينج جيدورا ويأمر كل العمالقة بتدمير الأرض.', 'ينتصر جودزيلا على جيدورا ويُتوج ملكاً للوحوش.'], postCreditEn: 'A severed Ghidorah head is recovered — used to build Mechagodzilla.', postCreditAr: 'يتم العثور على رأس جيدورا المقطوع — ليُستخدم لاحقاً في بناء ميكا جودزيلا.' },
+      { id: 399566, mediaType: 'movie', title: 'Godzilla vs. Kong', year: 2021, rating: 7.6, posterPath: '/pgqgaUx1cJb5oZQQ5v0tNARCeBp.jpg', tier: 'essential', taglineEn: 'The two alphas clash before uniting against Mechagodzilla.', taglineAr: 'صدام العمالقة قبل اتحادهما ضد ميكا جودزيلا.', recapEn: ['Kong travels to the Hollow Earth to find his ancestral home.', 'Godzilla and Kong fight in Hong Kong, then team up to destroy Mechagodzilla.'], recapAr: ['ينتقل كونج إلى الأرض الجوفاء بحثاً عن موطنه الأصلي.', 'يتقاتل جودزيلا وكونج ثم يتحدان لتدمير ميكا جودزيلا.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' },
+      { id: 823464, mediaType: 'movie', title: 'Godzilla x Kong: The New Empire', year: 2024, rating: 7.1, posterPath: '/z1p34vh7dEOnLDmyCrlUVLuoDzd.jpg', tier: 'essential', taglineEn: 'Godzilla & Kong unite against the Skar King & Shimo.', taglineAr: 'تحالف جودزيلا وكونج ضد سكار كينج والعملاقة شيمو.', recapEn: ['Kong discovers a hidden tribe of Great Apes ruled by the tyrannical Skar King.', 'Evolved Godzilla and Kong free Shimo and defeat the Skar King together.'], recapAr: ['يكتشف كونج قبيلة مخفية من القردة العملاقة يحكمها سكار كينج.', 'يتطور جودزيلا ويتعاون مع كونج لهزيمة سكار كينج وتحرير شيمو.'], postCreditEn: 'No post-credit scene.', postCreditAr: 'لا يوجد مشهد بعد التتر.' }
     ]
   }
 ];
@@ -692,10 +347,7 @@ const WATCH_ROADMAPS = [
 function findRoadmapForItem(mediaType, id) {
   const numId = Number(id);
   for (const rm of WATCH_ROADMAPS) {
-    if (
-      (rm.targetTmdbIds && rm.targetTmdbIds.includes(numId)) ||
-      rm.items.some((it) => it.id === numId && it.mediaType === mediaType)
-    ) {
+    if ((rm.targetTmdbIds && rm.targetTmdbIds.includes(numId)) || rm.items.some((it) => it.id === numId && it.mediaType === mediaType)) {
       return rm;
     }
   }
@@ -770,32 +422,125 @@ function drawCanvasRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawCineluxBadgeOnCanvas(ctx, x, y, size) {
+function buildWatchPickLogoMarkup(uid = 'wp') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+    <defs>
+      <radialGradient id="wpBg_${uid}" cx="30%" cy="20%" r="85%">
+        <stop offset="0%" stop-color="#15284E"/>
+        <stop offset="52%" stop-color="#0A1224"/>
+        <stop offset="100%" stop-color="#050811"/>
+      </radialGradient>
+      <linearGradient id="wpSheen_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+        <stop offset="42%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+        <stop offset="43%" stop-color="#FFFFFF" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="wpVert_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#38BDF8"/>
+        <stop offset="45%" stop-color="#00D2FF"/>
+        <stop offset="100%" stop-color="#0369A1"/>
+      </linearGradient>
+      <linearGradient id="wpLoop_${uid}" x1="0%" y1="0%" x2="100%" y2="80%">
+        <stop offset="0%" stop-color="#7DD3FC"/>
+        <stop offset="38%" stop-color="#00D2FF"/>
+        <stop offset="85%" stop-color="#0284C7"/>
+        <stop offset="100%" stop-color="#075985"/>
+      </linearGradient>
+      <linearGradient id="wpBase_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0284C7"/>
+        <stop offset="50%" stop-color="#00D2FF"/>
+        <stop offset="100%" stop-color="#0369A1"/>
+      </linearGradient>
+      <linearGradient id="wpFold_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FEF08A"/>
+        <stop offset="35%" stop-color="#FBBF24"/>
+        <stop offset="78%" stop-color="#F59E0B"/>
+        <stop offset="100%" stop-color="#B45309"/>
+      </linearGradient>
+    </defs>
+    <rect width="512" height="512" fill="url(#wpBg_${uid})"/>
+    <polygon points="0,0 350,0 150,512 0,512" fill="url(#wpSheen_${uid})"/>
+    <path d="M186 106 L252 106 L252 162 L186 162 Z" fill="#082F49"/>
+    <path d="M134 412 L236 332 L338 412 L338 242 L286 258 L286 318 L236 278 L186 318 L186 412 Z" fill="url(#wpBase_${uid})"/>
+    <polygon points="286,248 338,242 338,282 286,292" fill="#041E36" opacity="0.55"/>
+    <path d="M212 146 L264 146 L264 256 L212 298 Z" fill="url(#wpFold_${uid})"/>
+    <rect x="212" y="146" width="52" height="18" fill="#78350F" opacity="0.45"/>
+    <path d="M134 148 L186 106 L186 372 L134 412 Z" fill="url(#wpVert_${uid})"/>
+    <path d="M186 106 L296 106 C356 106 396 144 396 196 C396 248 356 286 296 286 L286 286 L286 236 L296 236 C327 236 344 220 344 196 C344 172 327 156 296 156 L146 156 L186 106 Z" fill="url(#wpLoop_${uid})"/>
+    <path d="M186 107 L296 107 C355 107 395 145 395 196" fill="none" stroke="#BAE6FD" stroke-width="2" stroke-opacity="0.65"/>
+    <line x1="135" y1="149" x2="135" y2="410" stroke="#BAE6FD" stroke-width="2" stroke-opacity="0.55"/>
+    <line x1="213" y1="158" x2="213" y2="295" stroke="#FEF9C3" stroke-width="2" stroke-opacity="0.7"/>
+  </svg>`;
+}
+
+function drawWatchPickBadgeOnCanvas(ctx, x, y, size) {
   const s = size / 48;
   ctx.save();
   ctx.translate(x, y);
-  const bgGrad = ctx.createLinearGradient(0, 0, size, size);
-  bgGrad.addColorStop(0, '#0F1A38');
-  bgGrad.addColorStop(1, '#070B14');
+  const bgGrad = ctx.createRadialGradient(14 * s, 10 * s, 4 * s, 24 * s, 24 * s, 42 * s);
+  bgGrad.addColorStop(0, '#15284E');
+  bgGrad.addColorStop(0.55, '#0A1224');
+  bgGrad.addColorStop(1, '#050811');
   drawCanvasRoundedRect(ctx, 0, 0, size, size, 12 * s);
   ctx.fillStyle = bgGrad;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 210, 255, 0.55)';
-  ctx.lineWidth = 1.6 * s;
-  ctx.stroke();
+
+  const cGrad = ctx.createLinearGradient(12 * s, 10 * s, 36 * s, 38 * s);
+  cGrad.addColorStop(0, '#38BDF8');
+  cGrad.addColorStop(0.5, '#00D2FF');
+  cGrad.addColorStop(1, '#0369A1');
+
+  const gGrad = ctx.createLinearGradient(18 * s, 14 * s, 28 * s, 28 * s);
+  gGrad.addColorStop(0, '#FEF08A');
+  gGrad.addColorStop(0.45, '#FBBF24');
+  gGrad.addColorStop(1, '#B45309');
+
+  ctx.fillStyle = cGrad;
   ctx.beginPath();
-  ctx.arc(24.5 * s, 24 * s, 13.5 * s, 0.24 * Math.PI, 1.76 * Math.PI, false);
-  ctx.strokeStyle = '#00D2FF';
-  ctx.lineWidth = 3.2 * s;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(21.2 * s, 17.8 * s);
-  ctx.lineTo(31.8 * s, 24 * s);
-  ctx.lineTo(21.2 * s, 30.2 * s);
+  ctx.moveTo(12.5 * s, 13.8 * s);
+  ctx.lineTo(17.5 * s, 9.8 * s);
+  ctx.lineTo(17.5 * s, 35 * s);
+  ctx.lineTo(12.5 * s, 38.8 * s);
   ctx.closePath();
-  ctx.fillStyle = '#FFD700';
   ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(17.5 * s, 9.8 * s);
+  ctx.lineTo(28 * s, 9.8 * s);
+  ctx.bezierCurveTo(33.8 * s, 9.8 * s, 37.5 * s, 13.4 * s, 37.5 * s, 18.4 * s);
+  ctx.bezierCurveTo(37.5 * s, 23.4 * s, 33.8 * s, 27 * s, 28 * s, 27 * s);
+  ctx.lineTo(27 * s, 27 * s);
+  ctx.lineTo(27 * s, 22.2 * s);
+  ctx.lineTo(28 * s, 22.2 * s);
+  ctx.bezierCurveTo(30.9 * s, 22.2 * s, 32.5 * s, 20.6 * s, 32.5 * s, 18.4 * s);
+  ctx.bezierCurveTo(32.5 * s, 16.2 * s, 30.9 * s, 14.6 * s, 28 * s, 14.6 * s);
+  ctx.lineTo(13.8 * s, 14.6 * s);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = gGrad;
+  ctx.beginPath();
+  ctx.moveTo(20 * s, 13.6 * s);
+  ctx.lineTo(25 * s, 13.6 * s);
+  ctx.lineTo(25 * s, 24.2 * s);
+  ctx.lineTo(20 * s, 28.2 * s);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = cGrad;
+  ctx.beginPath();
+  ctx.moveTo(12.5 * s, 38.8 * s);
+  ctx.lineTo(22.2 * s, 31.2 * s);
+  ctx.lineTo(32 * s, 38.8 * s);
+  ctx.lineTo(32 * s, 22.8 * s);
+  ctx.lineTo(27 * s, 24.4 * s);
+  ctx.lineTo(27 * s, 30 * s);
+  ctx.lineTo(22.2 * s, 26.2 * s);
+  ctx.lineTo(17.5 * s, 30 * s);
+  ctx.lineTo(17.5 * s, 38.8 * s);
+  ctx.closePath();
+  ctx.fill();
+
   ctx.restore();
 }
 
@@ -815,11 +560,11 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, onToast) {
   try {
     const dataUrl = canvas.toDataURL('image/png');
     const blob = await new Promise((res) => canvas.toBlob(res, 'image/png', 0.95));
-    const old = document.getElementById('cinelux-story-preview');
+    const old = document.getElementById('watchpick-story-preview');
     if (old) old.remove();
 
     const overlay = document.createElement('div');
-    overlay.id = 'cinelux-story-preview';
+    overlay.id = 'watchpick-story-preview';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;';
 
     const notice = document.createElement('div');
@@ -834,7 +579,7 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, onToast) {
 
     const img = document.createElement('img');
     img.src = dataUrl;
-    img.alt = shareTitle || 'Cinelux Story Card';
+    img.alt = shareTitle || 'WatchPick Story Card';
     img.style.cssText = 'max-width:100%;max-height:82vh;border-radius:18px;object-fit:contain;box-shadow:0 20px 60px rgba(0,0,0,0.85);';
 
     const bar = document.createElement('div');
@@ -855,16 +600,16 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, onToast) {
         if (blob && navigator.share && navigator.canShare) {
           const file = new File([blob], filename, { type: 'image/png' });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: shareTitle, text: `${shareTitle} — Discover on Cinelux`, files: [file] });
+            await navigator.share({ title: shareTitle, text: `${shareTitle} — Discover on WatchPick`, files: [file] });
             return;
           }
         }
         if (navigator.share) {
-          await navigator.share({ title: shareTitle, text: `${shareTitle} — Discover on Cinelux` });
+          await navigator.share({ title: shareTitle, text: `${shareTitle} — Discover on WatchPick` });
           return;
         }
         showLocalNotice('Tap "Clean" & take a screenshot to share!');
-      } catch { showLocalNotice('Tap "Clean" & take a screenshot!'); }
+      } catch { showLocalNotice('Tap "Clean" & take a screenshot to share!'); }
     };
 
     const saveBtn = mkBtn('Save', 'rgba(255,255,255,0.14)');
@@ -927,8 +672,8 @@ async function generateMovieStoryCard({ item, platforms = [], personalRating = 0
       ctx.drawImage(posterImg, -80, -80, W + 160, H + 160); ctx.restore();
     }
 
-    drawCineluxBadgeOnCanvas(ctx, 84, 96, 72);
-    ctx.fillStyle = '#FFFFFF'; ctx.font = '800 42px Outfit, sans-serif'; ctx.fillText('CINELUX', 176, 134);
+    drawWatchPickBadgeOnCanvas(ctx, 84, 96, 72);
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '800 42px Outfit, sans-serif'; ctx.fillText('WATCHPICK', 176, 134);
     ctx.fillStyle = '#94A3B8'; ctx.font = '600 24px sans-serif';
     ctx.fillText(country === 'SA' ? 'SAUDI STREAMING & CINEMA GUIDE' : 'EGYPT STREAMING & CINEMA GUIDE', 176, 166);
 
@@ -945,7 +690,7 @@ async function generateMovieStoryCard({ item, platforms = [], personalRating = 0
     ctx.restore();
 
     ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '800 58px Outfit, sans-serif';
-    const words = String(item?.title || 'Cinelux Pick').split(' ');
+    const words = String(item?.title || 'WatchPick Pick').split(' ');
     const lines = []; let cur = '';
     words.forEach((w) => {
       const test = cur ? `${cur} ${w}` : w;
@@ -958,7 +703,7 @@ async function generateMovieStoryCard({ item, platforms = [], personalRating = 0
     ctx.fillStyle = '#FBBF24'; ctx.font = '800 38px sans-serif';
     ctx.fillText(personalRating ? `★ ${item?.rating || '—'} TMDB   •   MY RATING: ${personalRating}/10` : `★ ${item?.rating || '—'}/10   •   ${item?.year || 'NEW'}`, W / 2, metaY);
 
-    const pillText = platforms.length > 0 ? `STREAMING IN ${country === 'SA' ? 'SAUDI ARABIA' : 'EGYPT'}: ${platforms.slice(0, 2).join(' • ')}` : `DISCOVER TRAILERS & SHOWTIMES ON CINELUX`;
+    const pillText = platforms.length > 0 ? `STREAMING IN ${country === 'SA' ? 'SAUDI ARABIA' : 'EGYPT'}: ${platforms.slice(0, 2).join(' • ')}` : `DISCOVER TRAILERS & SHOWTIMES ON WATCHPICK`;
     const pillW = Math.min(920, ctx.measureText(pillText).width + 120);
     drawCanvasRoundedRect(ctx, (W - pillW) / 2, metaY + 110, pillW, 84, 42);
     ctx.fillStyle = `${borderColor}33`; ctx.fill();
@@ -966,11 +711,11 @@ async function generateMovieStoryCard({ item, platforms = [], personalRating = 0
     ctx.fillStyle = '#FFFFFF'; ctx.font = '800 28px sans-serif'; ctx.fillText(pillText, W / 2, metaY + 162);
 
     ctx.fillStyle = '#64748B'; ctx.font = '700 26px sans-serif';
-    ctx.fillText('TRACK • DISCOVER • WATCH SMARTER WITH CINELUX', W / 2, H - 96);
+    ctx.fillText('TRACK • DISCOVER • WATCH SMARTER WITH WATCHPICK', W / 2, H - 96);
     ctx.textAlign = 'left';
 
-    const safeName = String(item?.title || 'cinelux').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    await exportCanvasAsStory(canvas, `cinelux-story-${safeName}.png`, `${item?.title} — Cinelux`, onToast);
+    const safeName = String(item?.title || 'watchpick').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    await exportCanvasAsStory(canvas, `watchpick-story-${safeName}.png`, `${item?.title} — WatchPick`, onToast);
   } catch { if (onToast) onToast('Could not export Story Card'); }
 }
 
@@ -991,9 +736,9 @@ async function generateTasteDnaStoryCard({ tasteDna, country = 'EG', accentHex =
     aura.addColorStop(0, `${accentHex}55`); aura.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = aura; ctx.fillRect(0, 0, W, H);
 
-    drawCineluxBadgeOnCanvas(ctx, W / 2 - 52, 130, 104);
+    drawWatchPickBadgeOnCanvas(ctx, W / 2 - 52, 130, 104);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#38BDF8'; ctx.font = '800 30px sans-serif'; ctx.fillText('MY CINELUX TASTE DNA', W / 2, 295);
+    ctx.fillStyle = '#38BDF8'; ctx.font = '800 30px sans-serif'; ctx.fillText('MY WATCHPICK TASTE DNA', W / 2, 295);
     ctx.fillStyle = '#FFFFFF'; ctx.font = '900 72px Outfit, sans-serif'; ctx.fillText('Cinema Profile', W / 2, 385);
 
     const stats = [
@@ -1032,26 +777,25 @@ async function generateTasteDnaStoryCard({ tasteDna, country = 'EG', accentHex =
     ctx.fillStyle = '#FFFFFF'; ctx.font = '800 32px sans-serif';
     ctx.fillText(`TOP STREAMING APP (${country}): ${tasteDna.topApp || 'Netflix'}`, W / 2, 1652);
     ctx.fillStyle = '#64748B'; ctx.font = '700 26px sans-serif';
-    ctx.fillText('DISCOVER YOUR TASTE DNA ON CINELUX', W / 2, H - 95);
+    ctx.fillText('DISCOVER YOUR TASTE DNA ON WATCHPICK', W / 2, H - 95);
     ctx.textAlign = 'left';
 
-    await exportCanvasAsStory(canvas, 'cinelux-taste-dna-story.png', 'My Cinelux Taste DNA', onToast);
+    await exportCanvasAsStory(canvas, 'watchpick-taste-dna-story.png', 'My WatchPick Taste DNA', onToast);
   } catch { if (onToast) onToast('Could not export Taste DNA card'); }
 }
 
-function downloadAppIcon(onToast) {
+function downloadAppIcon(onToast, size = 512) {
   try {
-    const size = 512;
     const canvas = document.createElement('canvas');
     canvas.width = size; canvas.height = size;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    drawCineluxBadgeOnCanvas(ctx, 0, 0, size);
+    drawWatchPickBadgeOnCanvas(ctx, 0, 0, size);
     const a = document.createElement('a');
     a.href = canvas.toDataURL('image/png');
-    a.download = 'cinelux-icon-512x512.png';
+    a.download = size >= 2048 ? 'watchpick-icon-4k.png' : 'icon-512.png';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    if (onToast) onToast('Downloaded cinelux-icon-512x512.png');
+    if (onToast) onToast(`Downloaded ${a.download}`);
   } catch { if (onToast) onToast('Could not download PNG icon'); }
 }
 
@@ -1170,15 +914,15 @@ async function shareTextOrCopy(title, text, copyToast, onToast) {
 
 function cleanApkUrl(u) { const s = String(u || '').trim(); return s || DEFAULT_APK_DOWNLOAD_URL; }
 
-async function shareCineluxAppInvite(rawUrl, country = 'EG', onToast) {
+async function shareWatchPickAppInvite(rawUrl, country = 'EG', onToast) {
   const url = cleanApkUrl(rawUrl);
   const reg = REGIONS[country] || REGIONS.EG;
   const msg = [
-    `🎬 *Cinelux — Smart Movies & Series Guide (${reg.flag} EG & SA)*`,
+    `🎬 *WatchPick — Smart Movies & Series Guide (${reg.flag} EG & SA)*`,
     `✨ Streaming availability, Universes (Marvel, DC, Star Wars), Watch Roadmaps & AI Taste DNA.`,
-    `📲 *Download Cinelux App:*`, url
+    `📲 *Download WatchPick App:*`, url
   ].join('\n');
-  await shareTextOrCopy('Download Cinelux App', msg, 'App invite copied for WhatsApp!', onToast);
+  await shareTextOrCopy('Download WatchPick App', msg, 'App invite copied for WhatsApp!', onToast);
   return true;
 }
 
@@ -1313,7 +1057,7 @@ function parseWatchProviders(resultsObj, country = 'EG') {
 }
 
 /* ============================================================================
-   3. ERROR BOUNDARY, LOGO, SPLASH, POSTER & MULTI-TRAILER PLAYER
+   3. ERROR BOUNDARY, WATCHPICK LOGO #1, 60FPS SPLASH, POSTER & TRAILER PLAYER
    ============================================================================ */
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, errorMsg: '' }; }
@@ -1324,9 +1068,9 @@ class ErrorBoundary extends React.Component {
         <div className="min-h-screen bg-[#070B14] text-slate-100 flex items-center justify-center p-6 font-sans">
           <div className="max-w-sm w-full rounded-3xl bg-[#0F1626] border border-white/10 p-6 text-center shadow-2xl">
             <div className="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center mx-auto mb-3"><RefreshCw className="w-6 h-6" /></div>
-            <h2 className="text-lg font-bold mb-1">Cinelux Safe Recovery</h2>
+            <h2 className="text-lg font-bold mb-1">WatchPick Safe Recovery</h2>
             <p className="text-xs text-slate-400 mb-4">{this.state.errorMsg}</p>
-            <button type="button" onClick={() => this.setState({ hasError: false, errorMsg: '' })} className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-sm font-bold">Restore Cinelux</button>
+            <button type="button" onClick={() => this.setState({ hasError: false, errorMsg: '' })} className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-sm font-bold">Restore WatchPick</button>
           </div>
         </div>
       );
@@ -1335,37 +1079,55 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function CineluxLogo({ size = 34 }) {
+function WatchPickLogo({ size = 34, uid = 'hdr', showShimmer = false }) {
+  const markup = useMemo(() => buildWatchPickLogoMarkup(uid), [uid]);
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 drop-shadow-md" aria-label="Cinelux Logo">
-      <defs>
-        <linearGradient id="cineluxNavyBg" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#122146" /><stop offset="100%" stopColor="#070B14" /></linearGradient>
-        <linearGradient id="cineluxNeonC" x1="10" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#38BDF8" /><stop offset="50%" stopColor="#00D2FF" /><stop offset="100%" stopColor="#0077FF" /></linearGradient>
-        <linearGradient id="cineluxWarmGold" x1="20" y1="17" x2="33" y2="31" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="#FEF08A" /><stop offset="50%" stopColor="#FFD700" /><stop offset="100%" stopColor="#F59E0B" /></linearGradient>
-      </defs>
-      <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#cineluxNavyBg)" />
-      <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="12.25" stroke="#00D2FF" strokeOpacity="0.35" strokeWidth="1.2" />
-      <path d="M33.2 14.8C30.9 12.1 27.5 10.5 23.7 10.5C16.4 10.5 10.5 16.5 10.5 24C10.5 31.5 16.4 37.5 23.7 37.5C27.5 37.5 30.9 35.9 33.2 33.2" stroke="url(#cineluxNeonC)" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M30.6 17.3C28.8 15.3 26.3 14.1 23.6 14.1C18.3 14.1 14.1 18.5 14.1 24C14.1 29.5 18.3 33.9 23.6 33.9C26.3 33.9 28.8 32.7 30.6 30.7" stroke="#7DD3FC" strokeOpacity="0.72" strokeWidth="1.35" strokeLinecap="round" />
-      <path d="M21.2 18.0L31.6 24L21.2 30.0V18.0Z" fill="url(#cineluxWarmGold)" stroke="white" strokeOpacity="0.92" strokeWidth="1.1" strokeLinejoin="round" />
-    </svg>
+    <div
+      style={{ width: size, height: size, borderRadius: Math.max(8, Math.round(size * 0.28)) }}
+      className="relative shrink-0 overflow-hidden shadow-md ring-1 ring-white/15 select-none"
+      aria-label="WatchPick Logo"
+    >
+      <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: markup }} />
+      {showShimmer && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="wp-animate-shimmer w-1/2 h-full bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+        </div>
+      )}
+    </div>
   );
 }
 
-function CineluxIntroSplash({ visible, onFinish }) {
-  const [imgFailed, setImgFailed] = useState(false);
+function WatchPickIntroSplash({ visible, onFinish }) {
   useEffect(() => {
-    const t1 = setTimeout(() => { if (onFinish) onFinish(); }, 1150);
+    const t1 = setTimeout(() => { if (onFinish) onFinish(); }, 1350);
     const t2 = setTimeout(() => { if (onFinish) onFinish(); }, 2000);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [onFinish]);
+
   return (
-    <div className={`cinelux-splash-overlay ${!visible ? 'is-done' : ''}`} aria-hidden={!visible}>
-      <div className="cinelux-splash-aura" />
-      <div className="cinelux-splash-logo flex flex-col items-center">
-        {!imgFailed ? (
-          <img src="icon-512.png" alt="Cinelux" onError={() => setImgFailed(true)} className="w-28 h-28 rounded-[28px] object-cover shadow-xl border border-cyan-300/30" />
-        ) : <CineluxLogo size={112} />}
+    <div className={`wp-splash-overlay ${!visible ? 'is-done' : ''}`} aria-hidden={!visible}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center overflow-hidden h-full">
+        <div
+          className="wp-animate-beam w-[420px] h-[78%] origin-top"
+          style={{ background: 'radial-gradient(ellipse 55% 85% at 50% 0%, rgba(0,210,255,0.22) 0%, rgba(245,158,11,0.10) 40%, rgba(7,11,20,0) 76%)' }}
+        />
+      </div>
+
+      <div className="relative z-10 flex flex-col items-center px-6 text-center wp-animate-icon">
+        <div className="relative w-32 h-32 rounded-[30px] shadow-[0_22px_64px_rgba(0,210,255,0.24)] overflow-hidden ring-1 ring-white/15">
+          <WatchPickLogo size={128} uid="splash" showShimmer />
+        </div>
+
+        <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white font-outfit" dir="ltr">
+          Watch<span className="text-[#00D2FF]">Pick</span>
+        </h1>
+        <p className="mt-1 text-[11px] font-bold tracking-[0.28em] text-amber-400 uppercase" dir="ltr">
+          STREAMING GUIDE
+        </p>
+
+        <div className="mt-7 w-44 h-1 rounded-full bg-slate-800/90 overflow-hidden" dir="ltr">
+          <div className="h-full w-full rounded-full bg-gradient-to-r from-[#00D2FF] via-[#38BDF8] to-[#F59E0B] wp-animate-progress" />
+        </div>
       </div>
     </div>
   );
@@ -1391,7 +1153,7 @@ const FramedPoster = memo(function FramedPoster({ item, platforms = [], frameMod
   const badgeToneCls = statusBadge?.tone === 'theaters' ? 'bg-amber-500/95 text-slate-950' : statusBadge?.tone === 'streaming' ? 'bg-emerald-600/95 text-white' : statusBadge?.tone === 'awaiting' ? 'bg-slate-800/92 text-slate-200 border border-white/15' : 'bg-sky-600/95 text-white';
 
   return (
-    <div onClick={onClick} style={wrapperStyle} className="relative w-full aspect-[2/3] rounded-2xl transition-all duration-300 select-none">
+    <div onClick={onClick} style={wrapperStyle} className="relative w-full aspect-[2/3] rounded-2xl transition-transform duration-200 select-none">
       <div className="relative w-full h-full rounded-[13.5px] overflow-hidden bg-slate-900 flex items-center justify-center">
         {item?.posterPath ? (
           <img src={`${IMG_W500}${item.posterPath}`} alt={item.title} loading="lazy" decoding="async" className="w-full h-full object-cover transform-gpu" />
@@ -1399,12 +1161,12 @@ const FramedPoster = memo(function FramedPoster({ item, platforms = [], frameMod
           <div className="p-2 text-center text-xs font-bold text-slate-300 leading-snug">{item?.title}</div>
         )}
         {showTypeBadge && (
-          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/75 backdrop-blur-md text-[9px] font-extrabold uppercase tracking-wide text-sky-300 border border-white/10">
+          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/80 text-[9px] font-extrabold uppercase tracking-wide text-sky-300 border border-white/10">
             {item?.mediaType === 'tv' ? 'TV' : 'MOVIE'}
           </span>
         )}
         {showScore && item?.rating > 0 && (
-          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-md text-[10px] font-extrabold text-amber-300 flex items-center gap-0.5 border border-white/10">
+          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/85 text-[10px] font-extrabold text-amber-300 flex items-center gap-0.5 border border-white/10">
             <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
             {item.rating}
           </span>
@@ -1442,7 +1204,7 @@ function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent, 
           <>
             {backdropUrl && <img src={backdropUrl} alt={item?.title} className="w-full h-full object-cover opacity-85" />}
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/15 flex flex-col items-center justify-center p-4 text-center">
-              <button type="button" onClick={() => { if (directUrl) setMode('direct'); else if (activeKey) setMode('embed'); else window.open(ytWatchUrl, '_blank', 'noopener,noreferrer'); }} className="w-14 h-14 rounded-full bg-white/25 backdrop-blur-xl border border-white/60 text-white flex items-center justify-center shadow-2xl active:scale-95 transition-transform mb-2.5" aria-label="Play Trailer">
+              <button type="button" onClick={() => { if (directUrl) setMode('direct'); else if (activeKey) setMode('embed'); else window.open(ytWatchUrl, '_blank', 'noopener,noreferrer'); }} className="w-14 h-14 rounded-full bg-white/25 border border-white/60 text-white flex items-center justify-center shadow-2xl active:scale-95 transition-transform mb-2.5" aria-label="Play Trailer">
                 <Play className="w-6 h-6 fill-white ml-0.5" />
               </button>
               <div className="text-sm font-bold text-white font-outfit line-clamp-1">{item?.title} {item?.year ? `(${item.year})` : ''}</div>
@@ -1553,7 +1315,6 @@ function SmartCatchUpModal({
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-slate-950/80 to-black/95 pointer-events-none" />
 
-      {/* Top Story Progress Bars + Header */}
       <div className="relative z-10 px-4 pt-3 pb-2 space-y-2.5 max-w-lg w-full mx-auto">
         {!allCaughtUp && slides.length > 0 && (
           <div className="flex gap-1" dir="ltr">
@@ -1610,10 +1371,9 @@ function SmartCatchUpModal({
         </div>
       </div>
 
-      {/* Main Story Card Content */}
       <div className="relative z-10 flex-1 overflow-y-auto px-4 py-2 max-w-lg w-full mx-auto flex flex-col justify-center">
         {allCaughtUp ? (
-          <div className="rounded-3xl bg-white/[0.06] border border-white/15 backdrop-blur-xl p-6 text-center space-y-3 shadow-2xl">
+          <div className="rounded-3xl bg-white/[0.06] border border-white/15 p-6 text-center space-y-3 shadow-2xl">
             <div className="text-3xl">🎉</div>
             <h3 className="text-base font-black font-outfit">
               {isAr ? 'أنت جاهز 100% لهذه السلسلة!' : 'You are 100% Caught Up!'}
@@ -1646,7 +1406,7 @@ function SmartCatchUpModal({
                 : '⚡ RECOMMENDED';
 
             return (
-              <div className="rounded-3xl bg-white/[0.06] border border-white/15 backdrop-blur-xl p-4 space-y-3.5 shadow-2xl">
+              <div className="rounded-3xl bg-white/[0.06] border border-white/15 p-4 space-y-3.5 shadow-2xl">
                 <div className="flex items-center gap-3">
                   {cur.posterPath && (
                     <img
@@ -1748,7 +1508,6 @@ function SmartCatchUpModal({
         ) : null}
       </div>
 
-      {/* Bottom Navigation Controls */}
       <div className="relative z-10 px-4 pb-6 pt-2 max-w-lg w-full mx-auto space-y-2">
         {(allCaughtUp || idx === slides.length - 1) && (
           <a
@@ -2010,7 +1769,6 @@ function MovieDetailModal({
   );
   const canRemind = futureItem || effectivePlatforms.length === 0 || Boolean(merged.nextAirDate);
 
-  // Safe non-hook Roadmap progress calculation (fixes React Error #310)
   const matchedRoadmap = findRoadmapForItem(merged.mediaType, merged.id);
   let roadmapProgress = null;
   if (matchedRoadmap) {
@@ -2069,8 +1827,8 @@ function MovieDetailModal({
         ? `📺 Watch in ${regInfo.flag} ${regInfo.name}: *${effectivePlatforms.join(' • ')}*`
         : `🎟️ Status (${regInfo.flag} ${regInfo.short}): ${statusBadge?.label || 'In Theaters / TBA'}`,
       `▶️ Official Trailer: ${ytShareUrl}`,
-      code ? `🔗 Open in Cinelux: ${code}` : '✨ Shared via Cinelux',
-      cleanApkUrl(appDownloadUrl) ? `📲 Download Cinelux App: ${cleanApkUrl(appDownloadUrl)}` : ''
+      code ? `🔗 Open in WatchPick: ${code}` : '✨ Shared via WatchPick',
+      cleanApkUrl(appDownloadUrl) ? `📲 Download WatchPick App: ${cleanApkUrl(appDownloadUrl)}` : ''
     ]
       .filter(Boolean)
       .join('\n');
@@ -2095,9 +1853,9 @@ function MovieDetailModal({
 
   const sectionCardCls = isDark
     ? isAmoled
-      ? 'bg-[#07070A]/95 backdrop-blur-xl border border-white/[0.11] text-slate-100'
-      : 'bg-[#0F1626]/85 backdrop-blur-xl border border-white/[0.07] text-slate-100'
-    : 'bg-white/85 backdrop-blur-xl border border-white/90 text-slate-900 shadow-sm';
+      ? 'bg-[#07070A]/95 border border-white/[0.11] text-slate-100'
+      : 'bg-[#0F1626]/90 border border-white/[0.07] text-slate-100'
+    : 'bg-white/90 border border-white/90 text-slate-900 shadow-sm';
 
   return (
     <div
@@ -2105,16 +1863,16 @@ function MovieDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
       className={`fixed inset-0 z-[60] flex items-end sm:items-center justify-center animate-fadeIn ${
-        isDark ? 'bg-black/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
+        isDark ? 'bg-black/80' : 'bg-slate-900/40'
       }`}
     >
       <div
         ref={scrollContainerRef}
         dir={isAr ? 'rtl' : 'ltr'}
-        className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${modalShellCls}`}
+        className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border shadow-2xl animate-slideUp ${modalShellCls}`}
       >
         <div
-          className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between gap-2 backdrop-blur-2xl border-b ${
+          className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between gap-2 border-b ${
             isDark
               ? isAmoled
                 ? 'bg-black/95 border-white/[0.12]'
@@ -2128,7 +1886,7 @@ function MovieDetailModal({
                 isDark ? accent.textDark : accent.textLight
               }`}
             >
-              CINELUX 4K &bull; {isTv ? (isAr ? 'مسلسل' : 'TV SERIES') : isAr ? 'فيلم' : 'MOVIE'}
+              WATCHPICK 4K &bull; {isTv ? (isAr ? 'مسلسل' : 'TV SERIES') : isAr ? 'فيلم' : 'MOVIE'}
             </div>
             <div className="text-base font-bold truncate font-outfit">{merged.title}</div>
           </div>
@@ -2695,7 +2453,6 @@ function MovieDetailModal({
             </div>
           )}
 
-          {/* Franchise Collection + AUTO VIDEO RECAP for ANY Sequel/Series */}
           {collectionData && collectionData.parts?.length > 1 && (
             <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-2.5`}>
               <div className="flex items-center justify-between gap-2">
@@ -3244,19 +3001,19 @@ function AdvancedSearchModal({
         if (e.target === e.currentTarget) onClose();
       }}
       className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${
-        isDark ? 'bg-black/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
+        isDark ? 'bg-black/75' : 'bg-slate-900/35'
       }`}
     >
       <div
         dir={isAr ? 'rtl' : 'ltr'}
-        className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${
+        className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border shadow-2xl animate-slideUp ${
           isDark
             ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100'
             : 'bg-[#F4F9FF]/95 border-white text-slate-900'
         }`}
       >
         <div
-          className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b backdrop-blur-2xl ${
+          className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b ${
             isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'
           }`}
         >
@@ -3496,7 +3253,7 @@ function QuickOnboardingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md animate-fadeIn p-3">
+    <div className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-black/80 animate-fadeIn p-3">
       <div
         dir={isAr ? 'rtl' : 'ltr'}
         className={`w-full max-w-md rounded-[28px] border p-5 shadow-2xl animate-slideUp ${
@@ -3505,9 +3262,9 @@ function QuickOnboardingModal({
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <CineluxLogo size={32} />
+            <WatchPickLogo size={32} uid="onb" />
             <div>
-              <div className="text-sm font-black font-outfit">{isAr ? 'أهلاً بك في Cinelux' : 'Welcome to Cinelux'}</div>
+              <div className="text-sm font-black font-outfit">{isAr ? 'أهلاً بك في WatchPick' : 'Welcome to WatchPick'}</div>
               <div className="text-[10.5px] text-slate-400 font-semibold">{isAr ? `الخطوة ${step} من 3` : `Quick Setup • Step ${step} of 3`}</div>
             </div>
           </div>
@@ -3622,8 +3379,9 @@ function QuickOnboardingModal({
     </div>
   );
 }
+
 /* ============================================================================
-   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.0)
+   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.1)
    ============================================================================ */
 function QuickSpinModal({
   open,
@@ -3801,14 +3559,14 @@ function QuickSpinModal({
       `${winner.title} official trailer`
     )}`;
     const text = [
-      blindMode ? '🕵️ *Cinelux Blind Pick Reveal!*' : '⚡ *Cinelux Quick Spin Pick!*',
+      blindMode ? '🕵️ *WatchPick Blind Pick Reveal!*' : '⚡ *WatchPick Quick Spin Pick!*',
       `🎬 *${winner.title}*${winner.year ? ` (${winner.year})` : ''} — ★ ${winner.rating || '7.5'}/10`,
       winPlats.length
         ? `📺 ${regInfo.flag} ${regInfo.name}: *${winPlats.join(' • ')}*`
         : `🎟️ ${regInfo.flag} Check Theaters / Streaming`,
       `▶️ Trailer: ${ytSearch}`,
-      code ? `🔗 Open in Cinelux: ${code}` : '',
-      cleanApkUrl(appDownloadUrl) ? `📲 Download Cinelux App: ${cleanApkUrl(appDownloadUrl)}` : ''
+      code ? `🔗 Open in WatchPick: ${code}` : '',
+      cleanApkUrl(appDownloadUrl) ? `📲 Download WatchPick App: ${cleanApkUrl(appDownloadUrl)}` : ''
     ]
       .filter(Boolean)
       .join('\n');
@@ -3833,12 +3591,12 @@ function QuickSpinModal({
     <div
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${
-        isDark ? 'bg-black/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
+        isDark ? 'bg-black/75' : 'bg-slate-900/35'
       }`}
     >
       <div
         dir={isAr ? 'rtl' : 'ltr'}
-        className={`w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp overflow-hidden ${
+        className={`w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] border shadow-2xl animate-slideUp overflow-hidden ${
           isDark
             ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100'
             : 'bg-[#F4F9FF]/95 border-white text-slate-900'
@@ -3978,31 +3736,31 @@ function FriendPicksModal({
     const top5 = [...sourceItems].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5);
     const code = encodeFriendCode(sourceItems.slice(0, 12), regInfo.code, `My ${listLabel}`);
     const lines = [
-      `🎬 *My Top ${top5.length} Cinelux Picks (${regInfo.flag} ${regInfo.short})*`,
+      `🎬 *My Top ${top5.length} WatchPick Picks (${regInfo.flag} ${regInfo.short})*`,
       ...top5.map((it, idx) => {
         const prov = getProviderEntry(providersMap, country, it.mediaType, it.id, it);
         const pStr = prov?.platforms?.length ? ` • 📺 ${prov.platforms.slice(0, 2).join(', ')}` : '';
         return `${idx + 1}. *${it.title}*${it.year ? ` (${it.year})` : ''} — ★ ${it.rating || '—'}${pStr}`;
       }),
       '',
-      `📲 *Paste inside Cinelux (Friends Hub) to browse all ${Math.min(12, sourceItems.length)} picks:*`,
+      `📲 *Paste inside WatchPick (Friends Hub) to browse all ${Math.min(12, sourceItems.length)} picks:*`,
       code,
-      ...(cleanApkUrl(appDownloadUrl) ? ['', '⬇️ *Download Cinelux App:*', cleanApkUrl(appDownloadUrl)] : [])
+      ...(cleanApkUrl(appDownloadUrl) ? ['', '⬇️ *Download WatchPick App:*', cleanApkUrl(appDownloadUrl)] : [])
     ];
-    await shareTextOrCopy('My Cinelux Top Picks', lines.join('\n'), 'Top 5 + Friend Code copied for WhatsApp!', onToast);
+    await shareTextOrCopy('My WatchPick Top Picks', lines.join('\n'), 'Top 5 + Friend Code copied for WhatsApp!', onToast);
   };
 
   const handleDecodePaste = () => {
     const decoded = decodeFriendCode(pasteInput);
-    if (!decoded) { onToast('No valid Cinelux code (CLX1:...) found'); return; }
+    if (!decoded) { onToast('No valid WatchPick code (CLX1:...) found'); return; }
     setImportedBundle(decoded);
     onToast(`Loaded ${decoded.items.length} picks from friend!`);
   };
 
   return (
-    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${isDark ? 'bg-black/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'}`}>
-      <div dir={isAr ? 'rtl' : 'ltr'} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100' : 'bg-[#F4F9FF]/95 border-white text-slate-900'}`}>
-        <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b backdrop-blur-2xl ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'}`}>
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${isDark ? 'bg-black/75' : 'bg-slate-900/35'}`}>
+      <div dir={isAr ? 'rtl' : 'ltr'} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border shadow-2xl animate-slideUp ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100' : 'bg-[#F4F9FF]/95 border-white text-slate-900'}`}>
+        <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'}`}>
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Users className={`w-5 h-5 ${isDark ? accent.textDark : accent.textLight}`} />
             <span>{isAr ? 'الأصدقاء ومشاركة القوائم' : 'Friends & WhatsApp Picks'}</span>
@@ -4015,12 +3773,12 @@ function FriendPicksModal({
         <div className="p-4 pb-10 space-y-4">
           <div className={`p-3.5 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
             <div className="flex items-center justify-between">
-              <div className="text-xs font-extrabold uppercase tracking-wider font-outfit">{isAr ? '📲 أرسل التطبيق لصديق' : '📲 Send Cinelux App to a Friend'}</div>
-              <CineluxLogo size={24} />
+              <div className="text-xs font-extrabold uppercase tracking-wider font-outfit">{isAr ? '📲 أرسل التطبيق لصديق' : '📲 Send WatchPick to a Friend'}</div>
+              <WatchPickLogo size={24} uid="frnd" />
             </div>
-            <button type="button" onClick={() => shareCineluxAppInvite(appDownloadUrl, country, onToast)} className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-transform`}>
+            <button type="button" onClick={() => shareWatchPickAppInvite(appDownloadUrl, country, onToast)} className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-transform`}>
               <Share2 className="w-4 h-4" />
-              <span>{isAr ? 'مشاركة رابط تحميل Cinelux' : 'Share Cinelux App Download Link'}</span>
+              <span>{isAr ? 'مشاركة رابط تحميل WatchPick' : 'Share WatchPick App Download Link'}</span>
             </button>
           </div>
 
@@ -4160,9 +3918,9 @@ function SpinTonightModal({
   };
 
   return (
-    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${isDark ? 'bg-black/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'}`}>
-      <div dir={isAr ? 'rtl' : 'ltr'} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100' : 'bg-[#F4F9FF]/95 border-white text-slate-900'}`}>
-        <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b backdrop-blur-2xl ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'}`}>
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${isDark ? 'bg-black/75' : 'bg-slate-900/35'}`}>
+      <div dir={isAr ? 'rtl' : 'ltr'} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border shadow-2xl animate-slideUp ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100' : 'bg-[#F4F9FF]/95 border-white text-slate-900'}`}>
+        <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'}`}>
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Dice5 className={`w-5 h-5 ${isDark ? accent.textDark : accent.textLight}`} />
             <span>{isAr ? 'مخطط السهرة' : 'Tonight Planner'} ({(REGIONS[country] || REGIONS.EG).flag} {(REGIONS[country] || REGIONS.EG).short})</span>
@@ -4253,7 +4011,7 @@ function SpinTonightModal({
                     const reg = REGIONS[country] || REGIONS.EG;
                     const code = encodeFriendCode([winner], reg.code, 'Tonight Pick');
                     const dl = cleanApkUrl(appDownloadUrl);
-                    shareTextOrCopy(winner.title, `🎲 *Tonight's Cinelux Pick (${reg.flag} ${reg.short}):*\n🎬 *${winner.title}*${winner.year ? ` (${winner.year})` : ''} — ★ ${winner.rating || '—'}/10\n🔗 ${code}${dl ? `\n📲 Download Cinelux: ${dl}` : ''}`, 'Copied for WhatsApp!', onShareToast);
+                    shareTextOrCopy(winner.title, `🎲 *Tonight's WatchPick (${reg.flag} ${reg.short}):*\n🎬 *${winner.title}*${winner.year ? ` (${winner.year})` : ''} — ★ ${winner.rating || '—'}/10\n🔗 ${code}${dl ? `\n📲 Download WatchPick: ${dl}` : ''}`, 'Copied for WhatsApp!', onShareToast);
                   }} className={`px-3 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`}>
                     <Share2 className="w-4 h-4" />
                   </button>
@@ -4273,9 +4031,9 @@ function CompareModal({ items, country = 'EG', providersMap, ratingsMap, isDark,
   const winner = (a.rating || 0) >= (b.rating || 0) ? a : b;
 
   return (
-    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${isDark ? 'bg-black/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'}`}>
-      <div dir={isAr ? 'rtl' : 'ltr'} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100' : 'bg-[#F4F9FF]/95 border-white text-slate-900'}`}>
-        <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b backdrop-blur-2xl ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'}`}>
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${isDark ? 'bg-black/75' : 'bg-slate-900/35'}`}>
+      <div dir={isAr ? 'rtl' : 'ltr'} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border shadow-2xl animate-slideUp ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100' : 'bg-[#F4F9FF]/95 border-white text-slate-900'}`}>
+        <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b ${isDark ? 'bg-[#0B1220]/95 border-white/[0.07]' : 'bg-white/95 border-slate-200/70'}`}>
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit"><Scale className="w-5 h-5 text-amber-500" /><span>{isAr ? 'مقارنة وجهاً لوجه' : 'Head-to-Head Compare'}</span></div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
@@ -4317,13 +4075,13 @@ function SettingsModal({
   const isAr = uiLang === 'ar';
 
   return (
-    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${isDark ? 'bg-black/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'}`}>
-      <div dir={isAr ? 'rtl' : 'ltr'} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border backdrop-blur-2xl shadow-2xl animate-slideUp ${isDark ? (isAmoled ? 'bg-black/95 border-white/[0.12] text-slate-100' : 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100') : 'bg-[#F4F9FF]/95 border-white text-slate-900'}`}>
-        <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b backdrop-blur-2xl ${isDark ? (isAmoled ? 'bg-black/95 border-white/[0.12]' : 'bg-[#0B1220]/95 border-white/[0.07]') : 'bg-white/95 border-slate-200/70'}`}>
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-fadeIn ${isDark ? 'bg-black/75' : 'bg-slate-900/35'}`}>
+      <div dir={isAr ? 'rtl' : 'ltr'} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border shadow-2xl animate-slideUp ${isDark ? (isAmoled ? 'bg-black/95 border-white/[0.12] text-slate-100' : 'bg-[#0B1220]/95 border-white/[0.07] text-slate-100') : 'bg-[#F4F9FF]/95 border-white text-slate-900'}`}>
+        <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between border-b ${isDark ? (isAmoled ? 'bg-black/95 border-white/[0.12]' : 'bg-[#0B1220]/95 border-white/[0.07]') : 'bg-white/95 border-slate-200/70'}`}>
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
-            <span>{isAr ? 'إعدادات Cinelux' : 'Cinelux Settings'}</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.0</span>
+            <span>{isAr ? 'إعدادات WatchPick' : 'WatchPick Settings'}</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.1</span>
           </div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
@@ -4398,17 +4156,18 @@ function SettingsModal({
 
           <div className={`p-3.5 rounded-2xl border space-y-3 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2"><Share2 className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} /><span className="text-xs font-extrabold uppercase tracking-wider font-outfit">{isAr ? 'مشاركة التطبيق والأصدقاء' : 'Share Cinelux & Friends Hub'}</span></div>
-              <CineluxLogo size={26} />
+              <div className="flex items-center gap-2"><Share2 className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} /><span className="text-xs font-extrabold uppercase tracking-wider font-outfit">{isAr ? 'مشاركة التطبيق والأصدقاء' : 'Share WatchPick & Friends Hub'}</span></div>
+              <WatchPickLogo size={26} uid="set" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => shareCineluxAppInvite(appDownloadUrl, country, onToast)} className={`py-2.5 px-3 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-sm flex items-center justify-center gap-1.5 active:scale-95`}><Share2 className="w-3.5 h-3.5" /><span>{isAr ? 'رابط التطبيق' : 'Share App'}</span></button>
+              <button type="button" onClick={() => shareWatchPickAppInvite(appDownloadUrl, country, onToast)} className={`py-2.5 px-3 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-sm flex items-center justify-center gap-1.5 active:scale-95`}><Share2 className="w-3.5 h-3.5" /><span>{isAr ? 'رابط التطبيق' : 'Share App'}</span></button>
               <button type="button" onClick={() => { onClose(); if (onOpenFriends) onOpenFriends(); }} className={`py-2.5 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-95 ${isDark ? accent.softDark : accent.softLight}`}><Users className="w-3.5 h-3.5" /><span>Friends CLX1</span></button>
             </div>
             <input type="url" value={appDownloadUrl} onChange={(e) => setAppDownloadUrl && setAppDownloadUrl(e.target.value)} placeholder="https://play.google.com/store/apps/details?id=..." className={`w-full rounded-xl px-2.5 py-2 text-[11.5px] outline-none border ${isDark ? 'bg-black/35 border-white/10 text-slate-100 placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400'}`} dir="ltr" />
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => downloadAppIcon(onToast)} className={`py-2 px-2.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 active:scale-[0.98] ${isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}><Download className="w-3.5 h-3.5 shrink-0" /><span className="truncate">512px Icon</span></button>
-              {onReplayOnboarding && <button type="button" onClick={() => { onClose(); onReplayOnboarding(); }} className={`py-2 px-2.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 active:scale-[0.98] ${isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}><Sparkles className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{isAr ? 'إعادة الترحيب' : 'Quick Setup'}</span></button>}
+            <div className="grid grid-cols-3 gap-1.5">
+              <button type="button" onClick={() => downloadAppIcon(onToast, 512)} className={`py-2 px-2 rounded-xl text-[10.5px] font-bold border flex items-center justify-center gap-1 active:scale-[0.98] ${isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}><Download className="w-3.5 h-3.5 shrink-0" /><span className="truncate">512px PNG</span></button>
+              <button type="button" onClick={() => downloadAppIcon(onToast, 2048)} className={`py-2 px-2 rounded-xl text-[10.5px] font-bold border flex items-center justify-center gap-1 active:scale-[0.98] ${isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}><Download className="w-3.5 h-3.5 shrink-0" /><span className="truncate">4K PNG</span></button>
+              {onReplayOnboarding && <button type="button" onClick={() => { onClose(); onReplayOnboarding(); }} className={`py-2 px-2 rounded-xl text-[10.5px] font-bold border flex items-center justify-center gap-1 active:scale-[0.98] ${isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}><Sparkles className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{isAr ? 'الترحيب' : 'Setup'}</span></button>}
             </div>
           </div>
 
@@ -4420,7 +4179,7 @@ function SettingsModal({
             </div>
             {showBackupBox && (
               <div className="space-y-2 pt-1">
-                <textarea rows={4} value={backupJson} onChange={(e) => setBackupJson(e.target.value)} placeholder="Paste Cinelux JSON backup here..." className={`w-full rounded-xl p-2 text-[11px] font-mono outline-none border ${isDark ? 'bg-black/40 border-white/10 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} dir="ltr" />
+                <textarea rows={4} value={backupJson} onChange={(e) => setBackupJson(e.target.value)} placeholder="Paste WatchPick JSON backup here..." className={`w-full rounded-xl p-2 text-[11px] font-mono outline-none border ${isDark ? 'bg-black/40 border-white/10 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`} dir="ltr" />
                 <button type="button" onClick={() => { if (onImportBackup(backupJson)) setShowBackupBox(false); }} className="w-full py-2 rounded-xl text-xs font-bold bg-sky-600 text-white">Restore Backup</button>
               </div>
             )}
@@ -4435,19 +4194,19 @@ function SettingsModal({
     </div>
   );
 }
+
 /* ============================================================================
-   6. MAIN CINELUX APPLICATION (v6.0 — UNIVERSES PORTALS + 5 ROADMAPS + RECAPS)
+   6. MAIN WATCHPICK APPLICATION (v6.1 — UNIVERSES PORTALS + 5 ROADMAPS + RECAPS)
    ============================================================================ */
-function CineluxMain() {
+function WatchPickMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
   const [showIntro, setShowIntro] = useState(true);
   const [mountIntro, setMountIntro] = useState(true);
   const handleFinishIntro = useCallback(() => {
     setShowIntro(false);
-    setTimeout(() => setMountIntro(false), 350);
+    setTimeout(() => setMountIntro(false), 340);
   }, []);
 
-  // Preferences & Clean Unified Language ('en' default, optional full RTL 'ar')
   const [uiLang, setUiLang] = useState(savedUser.uiLang === 'ar' ? 'ar' : 'en');
   const isAr = uiLang === 'ar';
   const [country, setCountry] = useState(savedUser.country === 'SA' ? 'SA' : 'EG');
@@ -4477,7 +4236,6 @@ function CineluxMain() {
   const [onlyMyApps, setOnlyMyApps] = useState(false);
   const [originFilter, setOriginFilter] = useState('all');
 
-  // Library, Reminders & View Modes
   const [likesMap, setLikesMap] = useState(savedUser.likesMap || {});
   const [watchlistMap, setWatchlistMap] = useState(savedUser.watchlistMap || {});
   const [seenMap, setSeenMap] = useState(savedUser.seenMap || {});
@@ -4493,7 +4251,6 @@ function CineluxMain() {
   const [libraryFilter, setLibraryFilter] = useState('all');
   const [viewLayout, setViewLayout] = useState(savedUser.viewLayout === 'grid' ? 'grid' : 'cards');
 
-  // 5 Balanced Tabs: discover | cinema | spotlights | library | foryou
   const [activeTab, setActiveTab] = useState('discover');
   const [mediaType, setMediaType] = useState('movie');
   const [searchQuery, setSearchQuery] = useState('');
@@ -4501,10 +4258,9 @@ function CineluxMain() {
   const [searching, setSearching] = useState(false);
   const [pinnedFilterFeed, setPinnedFilterFeed] = useState(null);
 
-  // Feeds, Spotlights, Watch Roadmaps & Universes State
   const [trendingWin, setTrendingWin] = useState('day');
   const [trendingList, setTrendingList] = useState([]);
-  const [spotlightMode, setSpotlightMode] = useState('collections'); // 'collections' | 'roadmaps' | 'universes'
+  const [spotlightMode, setSpotlightMode] = useState('collections');
   const [spotlightId, setSpotlightId] = useState(SPOTLIGHT_COLLECTIONS[0].id);
   const [spotlightList, setSpotlightList] = useState([]);
   const [spotlightLoading, setSpotlightLoading] = useState(false);
@@ -4516,7 +4272,7 @@ function CineluxMain() {
 
   const [activeUniverseId, setActiveUniverseId] = useState(UNIVERSES_LIST[0].id);
   const [universeMediaType, setUniverseMediaType] = useState('movie');
-  const [universeSort, setUniverseSort] = useState('popularity.desc'); // 'popularity.desc' | 'primary_release_date.desc' | 'vote_average.desc'
+  const [universeSort, setUniverseSort] = useState('popularity.desc');
   const [universeList, setUniverseList] = useState([]);
   const [universeLoading, setUniverseLoading] = useState(false);
 
@@ -4533,7 +4289,6 @@ function CineluxMain() {
   const [cinemaIdsSet, setCinemaIdsSet] = useState(() => new Set());
   const [aiRecs, setAiRecs] = useState([]);
 
-  // Modals
   const [selectedItem, setSelectedItem] = useState(null);
   const [trailerMode, setTrailerMode] = useState('card');
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -4574,8 +4329,8 @@ function CineluxMain() {
 
   const showToast = useCallback((msg) => {
     setToastMsg(msg);
-    clearTimeout(window.__cineluxToast);
-    window.__cineluxToast = setTimeout(() => setToastMsg(''), 2400);
+    clearTimeout(window.__watchpickToast);
+    window.__watchpickToast = setTimeout(() => setToastMsg(''), 2400);
   }, []);
 
   useEffect(() => {
@@ -4613,7 +4368,6 @@ function CineluxMain() {
     );
   }, []);
 
-  // Layered Android Hardware Back Router
   const lastExitAttemptRef = useRef(0);
   const suppressHashChangeRef = useRef(false);
   const backStateRef = useRef({});
@@ -4647,7 +4401,7 @@ function CineluxMain() {
   ]);
 
   const handleStepBack = useCallback(() => {
-    const storyOverlay = document.getElementById('cinelux-story-preview');
+    const storyOverlay = document.getElementById('watchpick-story-preview');
     if (storyOverlay) { storyOverlay.remove(); return true; }
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl) {
@@ -4689,7 +4443,7 @@ function CineluxMain() {
     if (!window.location.hash || window.location.hash === '#') {
       try { window.history.replaceState(null, '', '#root'); window.location.hash = '#home'; } catch { /* ignore */ }
     }
-    const exitPromptMsg = isAr ? 'اضغط رجوع مرة أخرى للخروج من Cinelux' : 'Press Back again to exit Cinelux';
+    const exitPromptMsg = isAr ? 'اضغط رجوع مرة أخرى للخروج من WatchPick' : 'Press Back again to exit WatchPick';
     const onHashOrPop = () => {
       if (suppressHashChangeRef.current || window.location.hash === routeHash) return;
       if (!handleStepBack()) {
@@ -4788,7 +4542,6 @@ function CineluxMain() {
     });
   }, []);
 
-  // Hydrate Roadmap items
   useEffect(() => {
     if (activeTab === 'spotlights' && spotlightMode === 'roadmaps') {
       const rm = WATCH_ROADMAPS.find((r) => r.id === activeRoadmapId) || WATCH_ROADMAPS[0];
@@ -4796,7 +4549,6 @@ function CineluxMain() {
     }
   }, [activeTab, spotlightMode, activeRoadmapId, hydrateProviders]);
 
-  // Universes / Studios Auto-Fetch from TMDB
   useEffect(() => {
     if (activeTab !== 'spotlights' || spotlightMode !== 'universes') return undefined;
     const uni = UNIVERSES_LIST.find((u) => u.id === activeUniverseId) || UNIVERSES_LIST[0];
@@ -4849,7 +4601,6 @@ function CineluxMain() {
     return () => { active = false; };
   }, [activeTab, spotlightMode, activeUniverseId, universeMediaType, universeSort, country, hydrateProviders]);
 
-  // Streaming Radar for "Remind Me" Alerts
   const reminderItems = useMemo(() => Object.values(remindersMap || {}), [remindersMap]);
   useEffect(() => {
     if (reminderItems.length === 0) { setDroppedAlerts([]); return undefined; }
@@ -4881,7 +4632,6 @@ function CineluxMain() {
 
   useEffect(() => { setSelectedGenre(0); }, [mediaType]);
 
-  // Cinema Feed
   useEffect(() => {
     let active = true;
     (async () => {
@@ -4922,7 +4672,6 @@ function CineluxMain() {
     return () => { active = false; };
   }, [country, hydrateProviders]);
 
-  // Spotlights Collections Feed
   useEffect(() => {
     const col = SPOTLIGHT_COLLECTIONS.find((c) => c.id === spotlightId) || SPOTLIGHT_COLLECTIONS[0];
     const cKey = `spotlight_v60_${country}_${col.id}`;
@@ -4965,7 +4714,6 @@ function CineluxMain() {
     [originFilter, country]
   );
 
-  // Discover Feeds
   useEffect(() => {
     const cKey = `trending_${country}_${mediaType}_${trendingWin}_${originFilter}`;
     if (feedCacheRef.current[cKey]) { setTrendingList(feedCacheRef.current[cKey]); return undefined; }
@@ -5074,7 +4822,6 @@ function CineluxMain() {
     return () => { active = false; };
   }, [country, mediaType, selectedGenre, originFilter, applyOriginParams, hydrateProviders]);
 
-  // Multi Search
   const executeSearch = useCallback(
     async (overrideQ) => {
       const q = String(overrideQ !== undefined ? overrideQ : searchQuery).trim();
@@ -5114,7 +4861,6 @@ function CineluxMain() {
     return () => clearTimeout(timer);
   }, [searchQuery, executeSearch]);
 
-  // Smart For You AI
   const likedList = useMemo(() => Object.values(likesMap), [likesMap]);
   const watchlistList = useMemo(() => Object.values(watchlistMap), [watchlistMap]);
 
@@ -5200,7 +4946,6 @@ function CineluxMain() {
     });
   }, [activeLibraryBase, libraryFilter, providersMap, country, mySubs, seenMap]);
 
-  // Library Toggles
   const toggleLike = (item, e) => {
     if (e) e.stopPropagation();
     const k = itemKey(item.mediaType, item.id);
@@ -5254,7 +4999,7 @@ function CineluxMain() {
 
   const toggleSub = (sub) => { setMySubs((prev) => (prev.includes(sub) ? prev.filter((s) => s !== sub) : [...prev, sub])); };
 
-  const handleExportBackup = () => JSON.stringify({ app: 'Cinelux', version: 20, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
+  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 21, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
 
   const handleImportBackup = (rawJson) => {
     try {
@@ -5280,9 +5025,9 @@ function CineluxMain() {
 
   const glassCard = isDark
     ? isAmoled
-      ? 'bg-[#060608]/95 backdrop-blur-xl border border-white/[0.11] shadow-[0_8px_30px_rgba(0,0,0,0.85)]'
-      : 'bg-[#0F1626]/80 backdrop-blur-xl border border-white/[0.07] shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
-    : 'bg-white/75 backdrop-blur-xl border border-white/80 shadow-sm';
+      ? 'bg-[#060608]/95 border border-white/[0.11] shadow-[0_8px_24px_rgba(0,0,0,0.85)]'
+      : 'bg-[#0F1626]/90 border border-white/[0.07] shadow-[0_8px_24px_rgba(0,0,0,0.45)]'
+    : 'bg-white/90 border border-white/80 shadow-sm';
 
   const renderCarouselCard = (item) => {
     const k = itemKey(item.mediaType, item.id);
@@ -5476,7 +5221,7 @@ function CineluxMain() {
         .animate-slideUp { animation: slideUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
       `}</style>
 
-      {mountIntro && <CineluxIntroSplash visible={showIntro} onFinish={handleFinishIntro} />}
+      {mountIntro && <WatchPickIntroSplash visible={showIntro} onFinish={handleFinishIntro} />}
 
       {!isAmoled && (
         <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0">
@@ -5497,7 +5242,7 @@ function CineluxMain() {
       )}
 
       {toastMsg && (
-        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none px-4 py-2 rounded-full text-xs font-bold shadow-xl backdrop-blur-md whitespace-nowrap animate-fadeIn ${isDark ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}`}>
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none px-4 py-2 rounded-full text-xs font-bold shadow-xl whitespace-nowrap animate-fadeIn ${isDark ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}`}>
           {toastMsg}
         </div>
       )}
@@ -5505,8 +5250,8 @@ function CineluxMain() {
       <div className="relative z-10 max-w-lg mx-auto px-3.5 pt-2">
         <header className="px-1 py-1.5 mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 shrink-0">
-            <CineluxLogo size={34} />
-            <span className="whitespace-nowrap shrink-0 text-[19px] font-extrabold tracking-tight font-outfit">Cinelux</span>
+            <WatchPickLogo size={34} uid="mainhdr" />
+            <span className="whitespace-nowrap shrink-0 text-[19px] font-extrabold tracking-tight font-outfit">WatchPick</span>
             {isAmoled && isDark && <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/30">VIP</span>}
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -5535,29 +5280,29 @@ function CineluxMain() {
 
         {activeTab === 'discover' && (
           <div className="flex items-center overflow-x-auto gap-1.5 pb-2.5 no-scrollbar">
-            <div className={`inline-flex items-center p-0.5 rounded-full border shrink-0 backdrop-blur-xl ${isDark ? 'bg-[#0F1626]/90 border-white/[0.08]' : 'bg-white/90 border-slate-200/80 shadow-sm'}`}>
+            <div className={`inline-flex items-center p-0.5 rounded-full border shrink-0 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.08]' : 'bg-white/90 border-slate-200/80 shadow-sm'}`}>
               <button type="button" onClick={() => setMediaType('movie')} className={`px-2.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1 transition-all ${mediaType === 'movie' ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-300' : 'text-slate-600'}`}><Film className="w-3 h-3" /><span>{isAr ? 'أفلام' : 'Movies'}</span></button>
               <button type="button" onClick={() => setMediaType('tv')} className={`px-2.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1 transition-all ${mediaType === 'tv' ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-300' : 'text-slate-600'}`}><Tv className="w-3 h-3" /><span>{isAr ? 'مسلسلات' : 'TV Series'}</span></button>
             </div>
-            <button type="button" onClick={() => setSpinOpen(true)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 backdrop-blur-xl flex items-center gap-1 ${isDark ? 'bg-[#0F1626]/85 border-white/[0.08] text-slate-200' : 'bg-white/85 border-slate-200/80 text-slate-800 shadow-sm'}`}><Dice5 className={`w-3.5 h-3.5 ${isDark ? accent.textDark : accent.textLight}`} /><span>{isAr ? 'سهرتي' : 'Tonight'}</span></button>
-            <button type="button" onClick={() => setOriginFilter((prev) => (prev === 'arabic' ? 'all' : 'arabic'))} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 backdrop-blur-xl flex items-center gap-1 ${originFilter === 'arabic' ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-200' : 'bg-white/75 border-white/80 text-slate-700 shadow-sm'}`}>
+            <button type="button" onClick={() => setSpinOpen(true)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 flex items-center gap-1 ${isDark ? 'bg-[#0F1626]/85 border-white/[0.08] text-slate-200' : 'bg-white/85 border-slate-200/80 text-slate-800 shadow-sm'}`}><Dice5 className={`w-3.5 h-3.5 ${isDark ? accent.textDark : accent.textLight}`} /><span>{isAr ? 'سهرتي' : 'Tonight'}</span></button>
+            <button type="button" onClick={() => setOriginFilter((prev) => (prev === 'arabic' ? 'all' : 'arabic'))} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 flex items-center gap-1 ${originFilter === 'arabic' ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-200' : 'bg-white/75 border-white/80 text-slate-700 shadow-sm'}`}>
               <span>{country === 'SA' ? (isAr ? '🇸🇦 عربي' : '🇸🇦 Arabic') : isAr ? '🇪🇬 مصري' : '🇪🇬 Egyptian'}</span>
             </button>
-            <button type="button" onClick={() => setOriginFilter((prev) => (prev === 'global' ? 'all' : 'global'))} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 backdrop-blur-xl flex items-center gap-1 ${originFilter === 'global' ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-200' : 'bg-white/75 border-white/80 text-slate-700 shadow-sm'}`}>
+            <button type="button" onClick={() => setOriginFilter((prev) => (prev === 'global' ? 'all' : 'global'))} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 flex items-center gap-1 ${originFilter === 'global' ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-200' : 'bg-white/75 border-white/80 text-slate-700 shadow-sm'}`}>
               <Globe className="w-3 h-3" /><span>{isAr ? 'أجنبي' : 'Global'}</span>
             </button>
-            <button type="button" onClick={() => setOnlyMyApps((v) => !v)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 backdrop-blur-xl ${onlyMyApps ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-200' : 'bg-white/75 border-white/80 text-slate-700 shadow-sm'}`}>
+            <button type="button" onClick={() => setOnlyMyApps((v) => !v)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 ${onlyMyApps ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-200' : 'bg-white/75 border-white/80 text-slate-700 shadow-sm'}`}>
               {isAr ? 'منصاتي فقط' : 'My Apps Only'}
             </button>
             {['OSN+', 'Shahid', 'Watch It', 'Netflix'].concat(SUB_LIST.filter((s) => !['OSN+', 'Shahid', 'Watch It', 'Netflix'].includes(s))).map((sub) => {
               const on = mySubs.includes(sub);
               return (
-                <button key={sub} type="button" onClick={() => toggleSub(sub)} className={`px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 transition-all active:scale-95 backdrop-blur-xl flex items-center gap-1 ${on ? (isDark ? accent.softDark : accent.softLight) : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-300' : 'bg-white/75 border-white/80 text-slate-600 shadow-sm'}`}>
+                <button key={sub} type="button" onClick={() => toggleSub(sub)} className={`px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 transition-all active:scale-95 flex items-center gap-1 ${on ? (isDark ? accent.softDark : accent.softLight) : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-300' : 'bg-white/75 border-white/80 text-slate-600 shadow-sm'}`}>
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: PLATFORMS[sub]?.color || '#0284C7' }} /><span>{sub}</span>{on && <Check className="w-3 h-3" />}
                 </button>
               );
             })}
-            <button type="button" onClick={() => setFriendModalOpen(true)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 backdrop-blur-xl flex items-center gap-1 ${isDark ? accent.softDark : 'bg-white/90 border-sky-200 text-sky-800 shadow-sm'}`}><Users className="w-3 h-3" /><span>{isAr ? 'الأصدقاء' : 'Friends'}</span></button>
+            <button type="button" onClick={() => setFriendModalOpen(true)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 flex items-center gap-1 ${isDark ? accent.softDark : 'bg-white/90 border-sky-200 text-sky-800 shadow-sm'}`}><Users className="w-3 h-3" /><span>{isAr ? 'الأصدقاء' : 'Friends'}</span></button>
           </div>
         )}
 
@@ -5617,7 +5362,7 @@ function CineluxMain() {
                   <div className="relative z-10">
                     <div className="flex items-center justify-between mb-3">
                       <h2 className="text-base font-extrabold text-white font-outfit flex items-center gap-1.5"><Play className="w-4 h-4 fill-amber-400 text-amber-400" /><span>{isAr ? 'أحدث الإعلانات' : 'Latest Trailers'}</span></h2>
-                      <div className="bg-white/10 backdrop-blur-md rounded-full p-0.5 flex gap-0.5 border border-white/10">
+                      <div className="bg-white/10 rounded-full p-0.5 flex gap-0.5 border border-white/10">
                         {[['popular', isAr ? 'الأشهر' : 'Popular'], ['theaters', mediaType === 'tv' ? (isAr ? 'يُعرض حالياً' : 'On TV') : isAr ? 'بالسينما' : 'In Theaters']].map(([val, lbl]) => (
                           <button key={val} type="button" onClick={() => setTrailerTab(val)} className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${trailerTab === val ? `bg-gradient-to-r ${accent.grad} text-white` : 'text-slate-300'}`}>{lbl}</button>
                         ))}
@@ -5628,7 +5373,7 @@ function CineluxMain() {
                         <div key={itemKey(it.mediaType, it.id)} onMouseEnter={() => it.backdropPath && setShowcaseBackdrop(it.backdropPath)} onClick={() => { if (it.backdropPath) setShowcaseBackdrop(it.backdropPath); openItemDetail(it); }} className="w-[236px] shrink-0 snap-start cursor-pointer group">
                           <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-white/10">
                             {it.backdropPath && <img src={`${IMG_W780}${it.backdropPath}`} alt={it.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}
-                            <div className="absolute inset-0 bg-slate-950/30 flex items-center justify-center"><div className="w-11 h-11 rounded-full bg-white/20 backdrop-blur-md border border-white/50 text-white flex items-center justify-center shadow-xl"><Play className="w-5 h-5 fill-white ml-0.5" /></div></div>
+                            <div className="absolute inset-0 bg-slate-950/30 flex items-center justify-center"><div className="w-11 h-11 rounded-full bg-white/20 border border-white/50 text-white flex items-center justify-center shadow-xl"><Play className="w-5 h-5 fill-white ml-0.5" /></div></div>
                           </div>
                           <div className="text-xs font-bold text-white mt-2 truncate font-outfit">{it.title}</div>
                           <div className="text-[10.5px] text-slate-400">Official Trailer &bull; ★ {it.rating || 'New'}</div>
@@ -5697,7 +5442,7 @@ function CineluxMain() {
           </div>
         )}
 
-        {/* ==================== TAB 3: SPOTLIGHTS (COLLECTIONS | ROADMAPS | UNIVERSES) ==================== */}
+        {/* ==================== TAB 3: SPOTLIGHTS ==================== */}
         {activeTab === 'spotlights' && (
           <div key="spotlights" className="space-y-4 animate-fadeIn">
             <div className={`${glassCard} rounded-2xl p-1 grid grid-cols-3 gap-1`}>
@@ -5809,7 +5554,6 @@ function CineluxMain() {
               </div>
             ) : spotlightMode === 'roadmaps' ? (
               <div className="space-y-3.5 animate-fadeIn">
-                {/* 5 Chronological Roadmaps Switcher */}
                 <div className="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar">
                   {WATCH_ROADMAPS.map((rm) => (
                     <button
@@ -6048,9 +5792,9 @@ function CineluxMain() {
         )}
       </div>
 
-      {/* 5-Tab Floating Glass Bottom Navigation */}
+      {/* 5-Tab Floating Bottom Navigation */}
       <div className="fixed bottom-0 inset-x-0 z-40 pointer-events-none pb-3 px-3" dir="ltr">
-        <nav className={`relative pointer-events-auto max-w-[490px] mx-auto rounded-2xl p-1.5 grid grid-cols-5 backdrop-blur-2xl border transform-gpu ${isDark ? (isAmoled ? 'bg-black/95 border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.9)]' : 'bg-[#0B1220]/90 border-white/[0.07] shadow-[0_12px_36px_rgba(0,0,0,0.65)]') : 'bg-white/85 border-white/90 shadow-[0_10px_30px_rgba(14,116,144,0.16)]'}`}>
+        <nav className={`relative pointer-events-auto max-w-[490px] mx-auto rounded-2xl p-1.5 grid grid-cols-5 border transform-gpu ${isDark ? (isAmoled ? 'bg-black/95 border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.9)]' : 'bg-[#0B1220]/95 border-white/[0.07] shadow-[0_12px_36px_rgba(0,0,0,0.65)]') : 'bg-white/95 border-white/90 shadow-[0_10px_30px_rgba(14,116,144,0.16)]'}`}>
           <div style={{ transform: `translate3d(${Math.max(0, tabOrder.indexOf(activeTab)) * 100}%, 0, 0)` }} className={`pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/5)] rounded-xl bg-gradient-to-r ${accent.grad} shadow-md transition-transform duration-300 ease-out transform-gpu`} />
           {[
             { id: 'discover', label: isAr ? 'الرئيسية' : 'Discover', Icon: Compass },
@@ -6154,7 +5898,7 @@ function CineluxMain() {
         setFavoriteGenres={setFavoriteGenres}
         isDark={isDark}
         accent={accent}
-        onFinish={() => { setOnboarded(true); setOnboardingOpen(false); showToast(isAr ? '✨ تم تجهيز Cinelux حسب ذوقك!' : '✨ Cinelux is tailored to your taste!'); }}
+        onFinish={() => { setOnboarded(true); setOnboardingOpen(false); showToast(isAr ? '✨ تم تجهيز WatchPick حسب ذوقك!' : '✨ WatchPick is tailored to your taste!'); }}
       />
 
       <QuickSpinModal
@@ -6251,7 +5995,7 @@ function CineluxMain() {
       />
 
       {lightbox.open && (
-        <div onClick={() => setLightbox({ open: false, url: '', caption: '' })} className="fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-5 animate-fadeIn">
+        <div onClick={() => setLightbox({ open: false, url: '', caption: '' })} className="fixed inset-0 z-[70] bg-slate-950/95 flex flex-col items-center justify-center p-5 animate-fadeIn">
           <img src={lightbox.url} alt={lightbox.caption} className="max-w-[92vw] max-h-[78vh] rounded-2xl shadow-2xl object-contain" />
           <div className="text-sm font-bold text-white mt-4 text-center font-outfit">{lightbox.caption}</div>
           <div className="text-xs text-slate-400 mt-1">Tap anywhere to close</div>
@@ -6264,7 +6008,7 @@ function CineluxMain() {
 function App() {
   return (
     <ErrorBoundary>
-      <CineluxMain />
+      <WatchPickMain />
     </ErrorBoundary>
   );
 }
@@ -6294,7 +6038,7 @@ if (ReactDOM.createRoot) {
           });
 
           PushNotifications.addListener('pushNotificationReceived', (notification) => {
-            const title = notification.title || 'Cinelux';
+            const title = notification.title || 'WatchPick';
             const body = notification.body || '';
             window.dispatchEvent(
               new CustomEvent('cinelux-push-toast', {
@@ -6311,4 +6055,4 @@ if (ReactDOM.createRoot) {
     });
   </script>
 </body>
-  </html>
+</html>
