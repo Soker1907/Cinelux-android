@@ -5057,14 +5057,14 @@ function WatchPickMain() {
     }
   }, [activeTab, spotlightMode, activeRoadmapId, hydrateProviders]);
 
-  useEffect(() => {
+    useEffect(() => {
     if (activeTab !== 'spotlights' || spotlightMode !== 'universes') return undefined;
     const uni = UNIVERSES_LIST.find((u) => u.id === activeUniverseId) || UNIVERSES_LIST[0];
     const sortParam =
       universeSort === 'primary_release_date.desc' && universeMediaType === 'tv'
         ? 'first_air_date.desc'
         : universeSort;
-    const cKey = `uni_v60_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
+    const cKey = `uni_v64_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
     if (feedCacheRef.current[cKey]) {
       setUniverseList(feedCacheRef.current[cKey]);
       return undefined;
@@ -5079,21 +5079,22 @@ function WatchPickMain() {
           watch_region: country,
           with_companies: uni.companyIds,
           sort_by: sortParam,
-          'vote_count.gte': sortParam === 'vote_average.desc' ? 120 : 15,
+          'vote_count.gte': sortParam === 'vote_average.desc' ? 80 : 5,
           language: 'en-US'
         };
-        const [r1, r2] = await Promise.all([
+        const [r1, r2, r3] = await Promise.all([
           tmdbFetch(ep, { ...params, page: 1 }),
-          tmdbFetch(ep, { ...params, page: 2 }).catch(() => ({ results: [] }))
+          tmdbFetch(ep, { ...params, page: 2 }).catch(() => ({ results: [] })),
+          tmdbFetch(ep, { ...params, page: 3 }).catch(() => ({ results: [] }))
         ]);
         const seen = new Set();
-        const list = [...(r1?.results || []), ...(r2?.results || [])]
+        const list = [...(r1?.results || []), ...(r2?.results || []), ...(r3?.results || [])]
           .filter((r) => {
             if (!r?.poster_path || !r?.id || seen.has(r.id)) return false;
             seen.add(r.id);
             return true;
           })
-          .slice(0, 24)
+          .slice(0, 45)
           .map((r) => normalizeMedia(r, universeMediaType));
         if (active) {
           feedCacheRef.current[cKey] = list;
@@ -5108,6 +5109,7 @@ function WatchPickMain() {
     })();
     return () => { active = false; };
   }, [activeTab, spotlightMode, activeUniverseId, universeMediaType, universeSort, country, hydrateProviders]);
+
 
   const reminderItems = useMemo(() => Object.values(remindersMap || {}), [remindersMap]);
   useEffect(() => {
