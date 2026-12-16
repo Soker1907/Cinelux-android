@@ -1,4 +1,4 @@
-name: Build Cinelux Android APK
+name: Build WatchPick Android APK
 ​on:
 push:
 branches: [ "main" ]
@@ -12,13 +12,13 @@ uses: actions/checkout@v4
 ​- name: Setup Node.js
 uses: actions/setup-node@v4
 with:
-node-version: '20'
+node-version: "20"
 ​- name: Setup Java
 uses: actions/setup-java@v4
 with:
-distribution: 'temurin'
-java-version: '17'
-​- name: Install dependencies and Capacitor Push Notifications
+distribution: "temurin"
+java-version: "17"
+​- name: Install dependencies and Capacitor plugins
 run: |
 npm install --legacy-peer-deps
 npm install @capacitor/push-notifications@6 @capacitor/local-notifications@6 @capacitor/assets --legacy-peer-deps
@@ -43,15 +43,13 @@ run: |
 if [ -f "google-services.json" ] && grep -q '"com.soker.cinelux"' google-services.json; then
 mkdir -p android/app
 cp google-services.json android/app/google-services.json
-echo "Valid google-services.json copied for com.soker.cinelux"
 else
-echo "No valid google-services.json for com.soker.cinelux; disabling google-services gradle plugin for build"
 rm -f android/app/google-services.json
 if [ -f "android/app/build.gradle" ]; then
-sed -i "/com.google.gms.google-services/d" android/app/build.gradle || true
+sed -i '/com.google.gms.google-services/d' android/app/build.gradle || true
 fi
 if [ -f "android/build.gradle" ]; then
-sed -i "/com.google.gms:google-services/d" android/build.gradle || true
+sed -i '/com.google.gms:google-services/d' android/build.gradle || true
 fi
 fi
 ​- name: Sync Capacitor Android
