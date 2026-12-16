@@ -50,7 +50,7 @@
       align-items: center;
       justify-content: center;
       background: #070B14;
-      transition: opacity 260ms ease-out, visibility 260ms ease-out;
+      transition: opacity 240ms ease-out, visibility 240ms ease-out;
       will-change: opacity;
     }
     .wp-instant-splash.is-hidden {
@@ -59,12 +59,12 @@
       pointer-events: none;
     }
     .wp-instant-card {
-      animation: wpInstantIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: wpInstantIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform, opacity;
     }
     .wp-instant-bar {
       transform-origin: left center;
-      animation: wpProgressSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: wpProgressSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform;
     }
   </style>
@@ -118,10 +118,10 @@
           el.classList.add('is-hidden');
           setTimeout(function () {
             if (el && el.parentNode) el.parentNode.removeChild(el);
-          }, 320);
+          }, 280);
         }
       };
-      setTimeout(window.__hideWpInstantSplash, 1750);
+      setTimeout(window.__hideWpInstantSplash, 1450);
     })();
   </script>
 
@@ -1154,7 +1154,7 @@ function parseWatchProviders(resultsObj, country = 'EG') {
 }
 
 /* ============================================================================
-   3. ERROR BOUNDARY, WATCHPICK LOGO #1, POSTER & TRAILER PLAYER
+   3. ERROR BOUNDARY, WATCHPICK LOGO #1, AUTH GATE, POSTER & TRAILER PLAYER
    ============================================================================ */
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, errorMsg: '' }; }
@@ -1190,6 +1190,194 @@ function WatchPickLogo({ size = 34, uid = 'hdr' }) {
       aria-label="WatchPick Logo"
     >
       <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: markup }} />
+    </div>
+  );
+}
+
+function AuthEntryModal({
+  open,
+  isDark,
+  isAr = false,
+  accent,
+  cloudAccount,
+  onAuthSubmit,
+  onContinueGuest,
+  onClose
+}) {
+  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errMsg, setErrMsg] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setErrMsg('');
+      if (cloudAccount?.email && !email) setEmail(cloudAccount.email);
+      if (cloudAccount?.name && !name) setName(cloudAccount.name);
+    }
+  }, [open, cloudAccount]);
+
+  if (!open) return null;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const cleanEmail = normalizeCloudEmail(email);
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setErrMsg(isAr ? 'أدخل بريداً إلكترونياً صحيحاً' : 'Please enter a valid email address');
+      return;
+    }
+    if (String(password || '').trim().length < 4) {
+      setErrMsg(isAr ? 'كلمة المرور يجب ألا تقل عن 4 أحرف' : 'Password must be at least 4 characters');
+      return;
+    }
+    setErrMsg('');
+    onAuthSubmit({
+      mode,
+      name: String(name || '').trim() || cleanEmail.split('@')[0],
+      email: cleanEmail
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[85] flex items-center justify-center bg-[#070B14]/95 p-4 animate-fadeIn">
+      <div
+        dir={isAr ? 'rtl' : 'ltr'}
+        className={`w-full max-w-md rounded-[28px] border p-5 shadow-2xl animate-slideUp space-y-4 ${
+          isDark ? 'bg-[#0B1220] border-white/[0.12] text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <WatchPickLogo size={40} uid="authgate" />
+            <div>
+              <div className="text-base font-black font-outfit">WatchPick</div>
+              <div className="text-[11px] text-slate-400 font-semibold">
+                {mode === 'signup'
+                  ? isAr
+                    ? 'إنشاء حساب ومزامنة مكتبتك'
+                    : 'Create account & sync your library'
+                  : isAr
+                  ? 'تسجيل الدخول لحفظ بياناتك'
+                  : 'Sign in to sync your watchlist & likes'}
+              </div>
+            </div>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className={`w-8 h-8 rounded-full flex items-center justify-center border ${
+                isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-slate-100 border-slate-200 text-slate-700'
+              }`}
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className={`grid grid-cols-2 gap-1 p-1 rounded-2xl border ${isDark ? 'bg-black/35 border-white/[0.08]' : 'bg-slate-100 border-slate-200'}`}>
+          <button
+            type="button"
+            onClick={() => { setMode('signin'); setErrMsg(''); }}
+            className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
+              mode === 'signin' ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-300' : 'text-slate-700'
+            }`}
+          >
+            {isAr ? 'تسجيل دخول (Sign In)' : 'Sign In'}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setMode('signup'); setErrMsg(''); }}
+            className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
+              mode === 'signup' ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-300' : 'text-slate-700'
+            }`}
+          >
+            {isAr ? 'حساب جديد (Sign Up)' : 'Sign Up'}
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          {mode === 'signup' && (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                {isAr ? 'الاسم' : 'Display Name'}
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={isAr ? 'اكتب اسمك' : 'Your name'}
+                className={`w-full rounded-xl px-3 py-2.5 text-xs outline-none border ${
+                  isDark ? 'bg-black/35 border-white/10 text-slate-100 placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900'
+                }`}
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+              {isAr ? 'البريد الإلكتروني (جوجل)' : 'Google / Email Address'}
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@gmail.com"
+              dir="ltr"
+              className={`w-full rounded-xl px-3 py-2.5 text-xs outline-none border ${
+                isDark ? 'bg-black/35 border-white/10 text-slate-100 placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900'
+              }`}
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+              {isAr ? 'كلمة المرور' : 'Password'}
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              dir="ltr"
+              className={`w-full rounded-xl px-3 py-2.5 text-xs outline-none border ${
+                isDark ? 'bg-black/35 border-white/10 text-slate-100 placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900'
+              }`}
+            />
+          </div>
+
+          {errMsg && (
+            <div className="text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3 py-2">
+              {errMsg}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className={`w-full py-3 rounded-2xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-lg active:scale-[0.98] transition-transform`}
+          >
+            {mode === 'signup'
+              ? isAr
+                ? 'إنشاء الحساب والبدء 🚀'
+                : 'Create Account & Continue 🚀'
+              : isAr
+              ? 'تسجيل الدخول والبدء 🚀'
+              : 'Sign In & Continue 🚀'}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          onClick={onContinueGuest}
+          className={`w-full py-2.5 rounded-2xl text-xs font-bold border active:scale-[0.98] transition-transform ${
+            isDark ? 'bg-white/[0.04] border-white/[0.08] text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
+          }`}
+        >
+          {isAr ? 'متابعة كضيف بدون حساب' : 'Continue as Guest'}
+        </button>
+      </div>
     </div>
   );
 }
@@ -3442,7 +3630,7 @@ function QuickOnboardingModal({
 }
 
 /* ============================================================================
-   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.2)
+   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.3)
    ============================================================================ */
 function QuickSpinModal({
   open,
@@ -4136,6 +4324,7 @@ function SettingsModal({
   setAppDownloadUrl,
   onOpenFriends,
   onReplayOnboarding,
+  onOpenAuthGate,
   isDark,
   setIsDark,
   isAmoled = false,
@@ -4178,13 +4367,12 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>{isAr ? 'إعدادات WatchPick' : 'WatchPick Settings'}</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.2</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.3</span>
           </div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
 
         <div className="p-4 pb-10 space-y-4">
-          {/* Google Sign-In & Cloud Sync */}
           <div className={`p-3.5 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-sky-400/25' : 'bg-white border-sky-200 shadow-sm'}`}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -4216,6 +4404,16 @@ function SettingsModal({
               </div>
             ) : (
               <div className="space-y-2">
+                {onOpenAuthGate && (
+                  <button
+                    type="button"
+                    onClick={() => { onClose(); onOpenAuthGate(); }}
+                    className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-95 ${isDark ? accent.softDark : accent.softLight}`}
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'فتح شاشة Sign In / Sign Up' : 'Open Sign In / Sign Up Screen'}</span>
+                  </button>
+                )}
                 <input
                   type="email"
                   value={emailInput}
@@ -4359,7 +4557,7 @@ function SettingsModal({
 }
 
 /* ============================================================================
-   6. MAIN WATCHPICK APPLICATION (v6.2 — INSTANT SPLASH + CLOUD SYNC + 5 TABS)
+   6. MAIN WATCHPICK APPLICATION (v6.3 — STARTUP SIGN UP/IN + CLOUD SYNC + 5 TABS)
    ============================================================================ */
 function WatchPickMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
@@ -4395,18 +4593,24 @@ function WatchPickMain() {
   const [favoriteGenres, setFavoriteGenres] = useState(
     Array.isArray(savedUser.favoriteGenres) ? savedUser.favoriteGenres : [878, 53, 28]
   );
-  const [onboarded, setOnboarded] = useState(Boolean(savedUser.onboarded));
-  const [onboardingOpen, setOnboardingOpen] = useState(!savedUser.onboarded);
-  const [onlyMyApps, setOnlyMyApps] = useState(false);
-  const [originFilter, setOriginFilter] = useState('all');
 
-  // Google Account & Cloud Sync state
+  // Google Account & Cloud Sync state + Startup Sign Up/In Gate
   const [googleClientId, setGoogleClientId] = useState(savedUser.googleClientId || '');
   const [cloudAccount, setCloudAccount] = useState(() => {
     if (!savedVault.activeEmail) return null;
     return savedVault.accounts?.[savedVault.activeEmail] || null;
   });
   const [cloudStatusMsg, setCloudStatusMsg] = useState('');
+  const [guestSkippedAuth, setGuestSkippedAuth] = useState(Boolean(savedUser.guestSkippedAuth));
+  const [authGateOpen, setAuthGateOpen] = useState(() => {
+    const hasActiveAcc = Boolean(savedVault.activeEmail && savedVault.accounts?.[savedVault.activeEmail]);
+    return !hasActiveAcc && !savedUser.guestSkippedAuth;
+  });
+
+  const [onboarded, setOnboarded] = useState(Boolean(savedUser.onboarded));
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onlyMyApps, setOnlyMyApps] = useState(false);
+  const [originFilter, setOriginFilter] = useState('all');
 
   const [likesMap, setLikesMap] = useState(savedUser.likesMap || {});
   const [watchlistMap, setWatchlistMap] = useState(savedUser.watchlistMap || {});
@@ -4513,16 +4717,15 @@ function WatchPickMain() {
     document.documentElement.lang = isAr ? 'ar' : 'en';
     safeWriteStorage(STORAGE_KEYS.USER, {
       uiLang, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout,
-      mySubs, favoriteGenres, onboarded, googleClientId, likesMap, watchlistMap, seenMap,
-      ratingsMap, notesMap, episodesMap, remindersMap, recentViewed
+      mySubs, favoriteGenres, onboarded, guestSkippedAuth, googleClientId, likesMap,
+      watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap, recentViewed
     });
   }, [
     uiLang, isAr, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout,
-    mySubs, favoriteGenres, onboarded, googleClientId, likesMap, watchlistMap, seenMap,
-    ratingsMap, notesMap, episodesMap, remindersMap, recentViewed
+    mySubs, favoriteGenres, onboarded, guestSkippedAuth, googleClientId, likesMap,
+    watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap, recentViewed
   ]);
 
-  // Auto-save snapshot to linked Google/Cloud vault whenever library changes
   useEffect(() => {
     if (!cloudAccount?.email) return;
     const updated = saveCloudSnapshot(cloudAccount.email, {
@@ -4555,7 +4758,7 @@ function WatchPickMain() {
     if (Array.isArray(d.favoriteGenres) && d.favoriteGenres.length > 0) setFavoriteGenres(d.favoriteGenres);
   }, []);
 
-  const handleSignInGoogle = useCallback((rawEmail) => {
+  const handleSignInGoogle = useCallback((rawEmail, customName = '', authMode = 'signin') => {
     const cleanEmail = normalizeCloudEmail(rawEmail);
     if (!cleanEmail || !cleanEmail.includes('@')) {
       showToast(isAr ? 'من فضلك أدخل بريداً إلكترونياً صحيحاً' : 'Please enter a valid Google email');
@@ -4564,7 +4767,7 @@ function WatchPickMain() {
 
     const existing = loadCloudSnapshot(cleanEmail);
     const mergedAcc = saveCloudSnapshot(cleanEmail, {
-      name: existing?.name || cleanEmail.split('@')[0],
+      name: String(customName || '').trim() || existing?.name || cleanEmail.split('@')[0],
       data: {
         likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap,
         mySubs, favoriteGenres, country, uiLang
@@ -4577,15 +4780,20 @@ function WatchPickMain() {
 
     if (mergedAcc) {
       setCloudAccount(mergedAcc);
+      setGuestSkippedAuth(false);
+      setAuthGateOpen(false);
       setCloudStatusMsg(
         isAr
           ? `تم الربط والمزامنة مع ${cleanEmail}`
           : `Connected & synced with ${cleanEmail}`
       );
-      showToast(isAr ? '✓ تم ربط حساب جوجل ومزامنة مكتبتك' : '✓ Google account connected & synced');
+      showToast(
+        authMode === 'signup'
+          ? (isAr ? '✓ تم إنشاء الحساب ومزامنة مكتبتك' : '✓ Account created & synced')
+          : (isAr ? '✓ تم تسجيل الدخول ومزامنة مكتبتك' : '✓ Signed in & synced')
+      );
     }
 
-    // Optional Google Identity Services if user configured a Web Client ID
     const cid = String(googleClientId || '').trim();
     if (cid && typeof window !== 'undefined' && window.google?.accounts?.id) {
       try {
@@ -4670,7 +4878,7 @@ function WatchPickMain() {
   const suppressHashChangeRef = useRef(false);
   const backStateRef = useRef({});
   backStateRef.current = {
-    lightbox, catchUpRoadmap, trailerMode, selectedItem, onboardingOpen,
+    authGateOpen, lightbox, catchUpRoadmap, trailerMode, selectedItem, onboardingOpen,
     quickSpinOpen, spinOpen, advancedOpen, compareOpen, friendModalOpen,
     settingsOpen, searchQuery, pinnedFilterFeed, activeTab
   };
@@ -4687,6 +4895,7 @@ function WatchPickMain() {
     if (spinOpen) parts.push('tonight');
     if (quickSpinOpen) parts.push('spin');
     if (onboardingOpen) parts.push('setup');
+    if (authGateOpen) parts.push('auth');
     if (selectedItem) parts.push(`item-${selectedItem.id}`);
     if (selectedItem && trailerMode !== 'card') parts.push('player');
     if (catchUpRoadmap) parts.push('recap');
@@ -4695,7 +4904,7 @@ function WatchPickMain() {
   }, [
     activeTab, pinnedFilterFeed, searchQuery, settingsOpen, friendModalOpen,
     compareOpen, advancedOpen, spinOpen, quickSpinOpen, onboardingOpen,
-    selectedItem, trailerMode, catchUpRoadmap, lightbox.open
+    authGateOpen, selectedItem, trailerMode, catchUpRoadmap, lightbox.open
   ]);
 
   const handleStepBack = useCallback(() => {
@@ -4714,6 +4923,7 @@ function WatchPickMain() {
     if (s.catchUpRoadmap) { setCatchUpRoadmap(null); return true; }
     if (s.selectedItem && s.trailerMode && s.trailerMode !== 'card') { setTrailerMode('card'); return true; }
     if (s.selectedItem) { setSelectedItem(null); setTrailerMode('card'); return true; }
+    if (s.authGateOpen) { setAuthGateOpen(false); setGuestSkippedAuth(true); return true; }
     if (s.onboardingOpen) { setOnboardingOpen(false); setOnboarded(true); return true; }
     if (s.quickSpinOpen) { setQuickSpinOpen(false); return true; }
     if (s.spinOpen) { setSpinOpen(false); return true; }
@@ -5297,7 +5507,7 @@ function WatchPickMain() {
 
   const toggleSub = (sub) => { setMySubs((prev) => (prev.includes(sub) ? prev.filter((s) => s !== sub) : [...prev, sub])); };
 
-  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 22, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
+  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 23, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
 
   const handleImportBackup = (rawJson) => {
     try {
@@ -5538,7 +5748,7 @@ function WatchPickMain() {
       )}
 
       {toastMsg && (
-        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none px-4 py-2 rounded-full text-xs font-bold shadow-xl whitespace-nowrap animate-fadeIn ${isDark ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}`}>
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[90] pointer-events-none px-4 py-2 rounded-full text-xs font-bold shadow-xl whitespace-nowrap animate-fadeIn ${isDark ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}`}>
           {toastMsg}
         </div>
       )}
@@ -6110,6 +6320,25 @@ function WatchPickMain() {
         </nav>
       </div>
 
+      {/* Startup Sign Up / Sign In Gate */}
+      <AuthEntryModal
+        open={authGateOpen}
+        isDark={isDark}
+        isAr={isAr}
+        accent={accent}
+        cloudAccount={cloudAccount}
+        onAuthSubmit={({ mode, name, email }) => handleSignInGoogle(email, name, mode)}
+        onContinueGuest={() => {
+          setGuestSkippedAuth(true);
+          setAuthGateOpen(false);
+          if (!onboarded) setOnboardingOpen(true);
+        }}
+        onClose={() => {
+          setGuestSkippedAuth(true);
+          setAuthGateOpen(false);
+        }}
+      />
+
       {/* Modals */}
       <MovieDetailModal
         item={selectedItem}
@@ -6272,6 +6501,7 @@ function WatchPickMain() {
         setAppDownloadUrl={setAppDownloadUrl}
         onOpenFriends={() => setFriendModalOpen(true)}
         onReplayOnboarding={() => setOnboardingOpen(true)}
+        onOpenAuthGate={() => setAuthGateOpen(true)}
         isDark={isDark}
         setIsDark={setIsDark}
         isAmoled={isAmoled}
