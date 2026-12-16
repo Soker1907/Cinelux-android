@@ -50,7 +50,7 @@
       align-items: center;
       justify-content: center;
       background: #070B14;
-      transition: opacity 240ms ease-out, visibility 240ms ease-out;
+      transition: opacity 260ms ease-out, visibility 260ms ease-out;
       will-change: opacity;
     }
     .wp-instant-splash.is-hidden {
@@ -59,12 +59,12 @@
       pointer-events: none;
     }
     .wp-instant-card {
-      animation: wpInstantIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: wpInstantIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform, opacity;
     }
     .wp-instant-bar {
       transform-origin: left center;
-      animation: wpProgressSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: wpProgressSweep 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform;
     }
   </style>
@@ -115,13 +115,24 @@
       window.__hideWpInstantSplash = function () {
         var el = document.getElementById('wpInstantSplash');
         if (el && !el.classList.contains('is-hidden')) {
+          setTimeout(function () {
+            if (!el || el.classList.contains('is-hidden')) return;
+            el.classList.add('is-hidden');
+            setTimeout(function () {
+              if (el && el.parentNode) el.parentNode.removeChild(el);
+            }, 300);
+          }, 850);
+        }
+      };
+      setTimeout(function () {
+        var el = document.getElementById('wpInstantSplash');
+        if (el && !el.classList.contains('is-hidden')) {
           el.classList.add('is-hidden');
           setTimeout(function () {
             if (el && el.parentNode) el.parentNode.removeChild(el);
-          }, 280);
+          }, 300);
         }
-      };
-      setTimeout(window.__hideWpInstantSplash, 1450);
+      }, 2400);
     })();
   </script>
 
@@ -287,8 +298,8 @@ const SPOTLIGHT_COLLECTIONS = [
 ];
 
 const UNIVERSES_LIST = [
-  { id: 'marvel', name: 'MARVEL', subEn: 'Marvel Studios (MCU)', subAr: 'عالم مارفل السينمائي', companyIds: '420', grad: 'from-red-600 via-rose-700 to-red-950', border: 'border-red-500/40', roadmapId: 'mcu_doomsday' },
-  { id: 'dc', name: 'DC', subEn: 'DC Studios & Elseworlds', subAr: 'عالم DC السينمائي', companyIds: '9993|128064', grad: 'from-blue-600 via-indigo-700 to-slate-950', border: 'border-blue-500/40', roadmapId: null },
+  { id: 'marvel', name: 'MARVEL', subEn: 'Marvel Studios (MCU)', subAr: 'عالم مارفل السينمائي', companyIds: '420|19551|38679', grad: 'from-red-600 via-rose-700 to-red-950', border: 'border-red-500/40', roadmapId: 'mcu_doomsday' },
+  { id: 'dc', name: 'DC', subEn: 'DC Studios & Elseworlds', subAr: 'عالم DC السينمائي', companyIds: '9993|128064|429|2740', grad: 'from-blue-600 via-indigo-700 to-slate-950', border: 'border-blue-500/40', roadmapId: null },
   { id: 'starwars', name: 'STAR WARS', subEn: 'Lucasfilm Galaxy', subAr: 'مجرة ستار وورز', companyIds: '1', grad: 'from-amber-500 via-yellow-700 to-zinc-950', border: 'border-amber-400/40', roadmapId: 'star_wars' },
   { id: 'pixar', name: 'PIXAR', subEn: 'Pixar Animation Studios', subAr: 'استوديوهات بيكسار', companyIds: '3', grad: 'from-sky-500 via-cyan-700 to-slate-950', border: 'border-sky-400/40', roadmapId: null },
   { id: 'a24', name: 'A24', subEn: 'Elevated Prestige Cinema', subAr: 'سينما A24 المستقلة', companyIds: '41077', grad: 'from-zinc-700 via-neutral-800 to-black', border: 'border-white/25', roadmapId: null },
@@ -1204,7 +1215,7 @@ function AuthEntryModal({
   onContinueGuest,
   onClose
 }) {
-  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
+  const [mode, setMode] = useState('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -3630,7 +3641,7 @@ function QuickOnboardingModal({
 }
 
 /* ============================================================================
-   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.3)
+   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.5)
    ============================================================================ */
 function QuickSpinModal({
   open,
@@ -4367,7 +4378,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>{isAr ? 'إعدادات WatchPick' : 'WatchPick Settings'}</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.3</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.5</span>
           </div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
@@ -4557,7 +4568,7 @@ function SettingsModal({
 }
 
 /* ============================================================================
-   6. MAIN WATCHPICK APPLICATION (v6.3 — STARTUP SIGN UP/IN + CLOUD SYNC + 5 TABS)
+   6. MAIN WATCHPICK APPLICATION (v6.5 — STARTUP SIGN UP/IN + CLOUD SYNC + 5 TABS)
    ============================================================================ */
 function WatchPickMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
@@ -4594,7 +4605,6 @@ function WatchPickMain() {
     Array.isArray(savedUser.favoriteGenres) ? savedUser.favoriteGenres : [878, 53, 28]
   );
 
-  // Google Account & Cloud Sync state + Startup Sign Up/In Gate
   const [googleClientId, setGoogleClientId] = useState(savedUser.googleClientId || '');
   const [cloudAccount, setCloudAccount] = useState(() => {
     if (!savedVault.activeEmail) return null;
@@ -5057,14 +5067,14 @@ function WatchPickMain() {
     }
   }, [activeTab, spotlightMode, activeRoadmapId, hydrateProviders]);
 
-    useEffect(() => {
+  useEffect(() => {
     if (activeTab !== 'spotlights' || spotlightMode !== 'universes') return undefined;
     const uni = UNIVERSES_LIST.find((u) => u.id === activeUniverseId) || UNIVERSES_LIST[0];
     const sortParam =
       universeSort === 'primary_release_date.desc' && universeMediaType === 'tv'
         ? 'first_air_date.desc'
         : universeSort;
-    const cKey = `uni_v64_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
+    const cKey = `uni_v65_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
     if (feedCacheRef.current[cKey]) {
       setUniverseList(feedCacheRef.current[cKey]);
       return undefined;
@@ -5079,7 +5089,7 @@ function WatchPickMain() {
           watch_region: country,
           with_companies: uni.companyIds,
           sort_by: sortParam,
-          'vote_count.gte': sortParam === 'vote_average.desc' ? 80 : 5,
+          'vote_count.gte': sortParam === 'vote_average.desc' ? 60 : 1,
           language: 'en-US'
         };
         const [r1, r2, r3] = await Promise.all([
@@ -5094,12 +5104,12 @@ function WatchPickMain() {
             seen.add(r.id);
             return true;
           })
-          .slice(0, 45)
+          .slice(0, 48)
           .map((r) => normalizeMedia(r, universeMediaType));
         if (active) {
           feedCacheRef.current[cKey] = list;
           setUniverseList(list);
-          hydrateProviders(list);
+          hydrateProviders(list.slice(0, 24));
         }
       } catch {
         if (active) setUniverseList([]);
@@ -5109,7 +5119,6 @@ function WatchPickMain() {
     })();
     return () => { active = false; };
   }, [activeTab, spotlightMode, activeUniverseId, universeMediaType, universeSort, country, hydrateProviders]);
-
 
   const reminderItems = useMemo(() => Object.values(remindersMap || {}), [remindersMap]);
   useEffect(() => {
@@ -5142,17 +5151,17 @@ function WatchPickMain() {
 
   useEffect(() => { setSelectedGenre(0); }, [mediaType]);
 
-    useEffect(() => {
+  useEffect(() => {
     let active = true;
     (async () => {
       try {
         const now = new Date();
         const past60 = new Date(now.getTime() - 60 * 86400000).toISOString().slice(0, 10);
-        const nearEndStr = new Date(now.getTime() + 3 * 86400000).toISOString().slice(0, 10);
-        const upcomingStartStr = new Date(now.getTime() + 4 * 86400000).toISOString().slice(0, 10);
+        const nearEndStr = new Date(now.getTime() + 14 * 86400000).toISOString().slice(0, 10);
+        const upcomingStartStr = new Date(now.getTime() + 15 * 86400000).toISOString().slice(0, 10);
         const next180 = new Date(now.getTime() + 180 * 86400000).toISOString().slice(0, 10);
 
-        const [regionalRes, arRes, nowPlayingRes, upcomingRegRes, upcomingArRes] = await Promise.all([
+        const [regionalRes, arRes, nowPlayingRes, upcomingRegRes, upcomingArRes, duneSearchRes] = await Promise.all([
           tmdbFetch('/discover/movie', {
             region: country,
             with_release_type: '2|3',
@@ -5185,12 +5194,16 @@ function WatchPickMain() {
             'primary_release_date.lte': next180,
             sort_by: 'popularity.desc',
             language: 'en-US'
-          }).catch(() => ({ results: [] }))
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/search/movie', { query: 'Dune: Part Three', language: 'en-US' }).catch(() => ({ results: [] }))
         ]);
+
+        const duneMatch = (duneSearchRes?.results || []).find((m) => m?.poster_path);
 
         const seen = new Set();
         const list = [
           ...(arRes?.results || []).slice(0, 6),
+          ...(duneMatch ? [duneMatch] : []),
           ...(regionalRes?.results || []),
           ...(nowPlayingRes?.results || [])
         ]
@@ -5202,9 +5215,9 @@ function WatchPickMain() {
           .map((r) => normalizeMedia(r, 'movie'))
           .filter((m) => {
             const diff = getReleaseDiffDays(m.releaseDate);
-            return diff === null || diff <= 3;
+            return diff === null || diff <= 14;
           })
-          .slice(0, 26);
+          .slice(0, 28);
 
         const seenUp = new Set();
         const upcomingList = [...(upcomingArRes?.results || []).slice(0, 6), ...(upcomingRegRes?.results || [])]
@@ -5216,7 +5229,7 @@ function WatchPickMain() {
           .map((r) => normalizeMedia(r, 'movie'))
           .filter((m) => {
             const diff = getReleaseDiffDays(m.releaseDate);
-            return diff !== null && diff > 3;
+            return diff === null || diff > 14;
           })
           .slice(0, 24);
 
@@ -5561,7 +5574,7 @@ function WatchPickMain() {
 
   const toggleSub = (sub) => { setMySubs((prev) => (prev.includes(sub) ? prev.filter((s) => s !== sub) : [...prev, sub])); };
 
-  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 23, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
+  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 25, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
 
   const handleImportBackup = (rawJson) => {
     try {
