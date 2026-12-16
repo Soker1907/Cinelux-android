@@ -5,10 +5,6 @@ const config: CapacitorConfig = {
   appName: 'WatchPick',
   webDir: 'www',
   backgroundColor: '#070B14',
-  server: {
-    url: 'https://soker1907.github.io/Cinelux-android/www/',
-    cleartext: false
-  },
   android: {
     backgroundColor: '#070B14'
   }
