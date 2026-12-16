@@ -166,10 +166,10 @@ const { useState, useEffect, useMemo, useCallback, useRef, memo, startTransition
 
 const GA_MEASUREMENT_ID = '';
 
-(function initCineluxAnalytics() {
+(function initWatchPickAnalytics() {
   try {
-    if (!GA_MEASUREMENT_ID || typeof window === 'undefined' || window.__cineluxGaInit) return;
-    window.__cineluxGaInit = true;
+    if (!GA_MEASUREMENT_ID || typeof window === 'undefined' || window.__watchpickGaInit) return;
+    window.__watchpickGaInit = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function gtag() { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
@@ -240,9 +240,6 @@ const Rows3 = createLucideIcon(<><rect width="18" height="18" x="3" y="3" rx="2"
 const Award = createLucideIcon(<><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" /></>);
 const Camera = createLucideIcon(<><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></>);
 
-/* ============================================================================
-   1. CONSTANTS, TMDB KEYS, PLATFORMS, REGIONS, UNIVERSES & 5 WATCH ROADMAPS
-   ============================================================================ */
 const PRIMARY_TMDB_KEY = '15d2ea6d0dc1d476efbca3eba2b9bbfb';
 const BACKUP_TMDB_KEY = '4ef0d7355d9ffb5151e987764708ce96';
 const TMDB_BASE = 'https://api.themoviedb.org/3';
@@ -252,9 +249,10 @@ const IMG_ORIG = 'https://image.tmdb.org/t/p/original';
 const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
 
 const STORAGE_KEYS = {
-  USER: 'cinelux_eg_user_v3',
-  PROVIDERS: 'cinelux_mena_providers_v13_verified',
-  LEGACY_PROVIDERS: 'cinelux_mena_providers_v12_clean'
+  USER: 'watchpick_user_v61',
+  LEGACY_USER: 'cinelux_eg_user_v3',
+  PROVIDERS: 'watchpick_providers_v61',
+  LEGACY_PROVIDERS: 'cinelux_mena_providers_v13_verified'
 };
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APK_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1jrjXYj3jymCJKBA1W1I6B8jvtw9TLciS';
@@ -271,8 +269,8 @@ const ACCENTS = {
   gold: { id: 'gold', name: 'Cinema Gold', hex: '#D97706', grad: 'from-amber-500 to-amber-700', solid: 'bg-amber-600', textLight: 'text-amber-700', textDark: 'text-amber-400', softLight: 'bg-amber-50 text-amber-900 border-amber-200', softDark: 'bg-amber-500/15 text-amber-300 border-amber-400/25', bar: 'from-amber-400 to-orange-500' },
   crimson: { id: 'crimson', name: 'Crimson Red', hex: '#E11D48', grad: 'from-rose-500 to-red-700', solid: 'bg-rose-600', textLight: 'text-rose-700', textDark: 'text-rose-400', softLight: 'bg-rose-50 text-rose-900 border-rose-200', softDark: 'bg-rose-500/15 text-rose-300 border-rose-400/25', bar: 'from-rose-400 to-red-600' },
   emerald: { id: 'emerald', name: 'Emerald Teal', hex: '#059669', grad: 'from-emerald-500 to-teal-700', solid: 'bg-emerald-600', textLight: 'text-emerald-700', textDark: 'text-emerald-400', softLight: 'bg-emerald-50 text-emerald-900 border-emerald-200', softDark: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25', bar: 'from-emerald-400 to-teal-500' },
-  royal: { id: 'royal', name: 'Royal Amethyst ✨', hex: '#7C3AED', grad: 'from-violet-500 to-purple-700', solid: 'bg-violet-600', textLight: 'text-violet-700', textDark: 'text-violet-400', softLight: 'bg-violet-50 text-violet-900 border-violet-200', softDark: 'bg-violet-500/15 text-violet-300 border-violet-400/25', bar: 'from-violet-400 to-fuchsia-500' },
-  cyber: { id: 'cyber', name: 'Cyber Neon ✨', hex: '#06B6D4', grad: 'from-cyan-400 to-blue-600', solid: 'bg-cyan-600', textLight: 'text-cyan-700', textDark: 'text-cyan-300', softLight: 'bg-cyan-50 text-cyan-900 border-cyan-200', softDark: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25', bar: 'from-cyan-300 to-sky-500' }
+  royal: { id: 'royal', name: 'Royal Amethyst', hex: '#7C3AED', grad: 'from-violet-500 to-purple-700', solid: 'bg-violet-600', textLight: 'text-violet-700', textDark: 'text-violet-400', softLight: 'bg-violet-50 text-violet-900 border-violet-200', softDark: 'bg-violet-500/15 text-violet-300 border-violet-400/25', bar: 'from-violet-400 to-fuchsia-500' },
+  cyber: { id: 'cyber', name: 'Cyber Neon', hex: '#06B6D4', grad: 'from-cyan-400 to-blue-600', solid: 'bg-cyan-600', textLight: 'text-cyan-700', textDark: 'text-cyan-300', softLight: 'bg-cyan-50 text-cyan-900 border-cyan-200', softDark: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25', bar: 'from-cyan-300 to-sky-500' }
 };
 
 const PLATFORMS = {
@@ -311,12 +309,12 @@ const REGIONS = {
 };
 
 const SPOTLIGHT_COLLECTIONS = [
-  { id: 'ramadan', labelEn: '🌙 Ramadan & Arabic Drama', labelAr: '🌙 دراما رمضان وعربي', subEn: 'Top-trending Egyptian & Arabic series on Shahid, Watch It & streaming apps', subAr: 'أقوى المسلسلات المصرية والعربية على شاهد و Watch It والمنصات', mediaType: 'tv', buildParams: (c) => ({ region: c, watch_region: c, with_original_language: 'ar', 'first_air_date.gte': '2023-01-01', sort_by: 'popularity.desc', language: 'en-US' }) },
-  { id: 'eid_arabic', labelEn: '🎉 Eid & Arabic Cinema', labelAr: '🎉 أفلام العيد والسينما العربية', subEn: 'Blockbuster Egyptian & Arabic movies from theaters and top platforms', subAr: 'أحدث الأفلام المصرية والعربية الضاربة في السينما والمنصات', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, with_original_language: 'ar', ...(c === 'EG' ? { with_origin_country: 'EG' } : {}), 'primary_release_date.gte': '2022-01-01', sort_by: 'popularity.desc', language: 'en-US' }) },
-  { id: 'awards', labelEn: '🏆 Award Masterpieces 8+', labelAr: '🏆 روائع الجوائز والأوسكار +8', subEn: 'Critically acclaimed global live-action cinema with 5,500+ verified ratings', subAr: 'روائع السينما العالمية الحاصلة على أعلى التقييمات والترشيحات', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, without_genres: '16,99,10402', sort_by: 'vote_average.desc', 'vote_count.gte': 5500, 'vote_average.gte': 8.0, language: 'en-US' }) },
-  { id: 'mindbending', labelEn: '🧠 Mind-Bending Twists', labelAr: '🧠 غموض ونهايات صادمة', subEn: 'Smart psychological thrillers, sci-fi mysteries & unforgettable plot twists', subAr: 'أعمال الإثارة النفسية والغموض والخيال العلمي ذو النهايات غير المتوقعة', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, with_genres: '53,9648', without_genres: '27,16', sort_by: 'popularity.desc', 'vote_count.gte': 1200, 'vote_average.gte': 7.3, language: 'en-US' }) },
-  { id: 'weekend_tv', labelEn: '⚡ Binge-Worthy Prestige TV', labelAr: '⚡ مسلسلات قصيرة للويك إند', subEn: 'Elite high-rated crime, mystery & drama series you cannot stop watching', subAr: 'مسلسلات عالمية مكثفة وعالية التقييم تخلصها في ويك إند', mediaType: 'tv', buildParams: (c) => ({ region: c, watch_region: c, with_genres: '18,80,9648', without_genres: '16', 'first_air_date.gte': '2019-01-01', sort_by: 'vote_average.desc', 'vote_count.gte': 1400, 'vote_average.gte': 8.0, language: 'en-US' }) },
-  { id: 'family', labelEn: '🍿 Family Movie Night', labelAr: '🍿 سهرة عائلية آمنة', subEn: 'Feel-good adventures & family hits safe and fun for everyone', subAr: 'مغامرات وأفلام ممتعة وآمنة للمشاهدة مع العائلة', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, with_genres: '10751,12', without_genres: '27,53', sort_by: 'popularity.desc', 'vote_count.gte': 600, 'vote_average.gte': 7.2, language: 'en-US' }) }
+  { id: 'ramadan', labelEn: 'Ramadan & Arabic Drama', labelAr: 'دراما رمضان وعربي', subEn: 'Top-trending Egyptian & Arabic series on Shahid, Watch It & streaming apps', subAr: 'أقوى المسلسلات المصرية والعربية على شاهد و Watch It والمنصات', mediaType: 'tv', buildParams: (c) => ({ region: c, watch_region: c, with_original_language: 'ar', 'first_air_date.gte': '2023-01-01', sort_by: 'popularity.desc', language: 'en-US' }) },
+  { id: 'eid_arabic', labelEn: 'Eid & Arabic Cinema', labelAr: 'أفلام العيد والسينما العربية', subEn: 'Blockbuster Egyptian & Arabic movies from theaters and top platforms', subAr: 'أحدث الأفلام المصرية والعربية الضاربة في السينما والمنصات', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, with_original_language: 'ar', ...(c === 'EG' ? { with_origin_country: 'EG' } : {}), 'primary_release_date.gte': '2022-01-01', sort_by: 'popularity.desc', language: 'en-US' }) },
+  { id: 'awards', labelEn: 'Award Masterpieces 8+', labelAr: 'روائع الجوائز والأوسكار +8', subEn: 'Critically acclaimed global live-action cinema with 5,500+ verified ratings', subAr: 'روائع السينما العالمية الحاصلة على أعلى التقييمات والترشيحات', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, without_genres: '16,99,10402', sort_by: 'vote_average.desc', 'vote_count.gte': 5500, 'vote_average.gte': 8.0, language: 'en-US' }) },
+  { id: 'mindbending', labelEn: 'Mind-Bending Twists', labelAr: 'غموض ونهايات صادمة', subEn: 'Smart psychological thrillers, sci-fi mysteries & unforgettable plot twists', subAr: 'أعمال الإثارة النفسية والغموض والخيال العلمي ذو النهايات غير المتوقعة', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, with_genres: '53,9648', without_genres: '27,16', sort_by: 'popularity.desc', 'vote_count.gte': 1200, 'vote_average.gte': 7.3, language: 'en-US' }) },
+  { id: 'weekend_tv', labelEn: 'Binge-Worthy Prestige TV', labelAr: 'مسلسلات قصيرة للويك إند', subEn: 'Elite high-rated crime, mystery & drama series you cannot stop watching', subAr: 'مسلسلات عالمية مكثفة وعالية التقييم تخلصها في ويك إند', mediaType: 'tv', buildParams: (c) => ({ region: c, watch_region: c, with_genres: '18,80,9648', without_genres: '16', 'first_air_date.gte': '2019-01-01', sort_by: 'vote_average.desc', 'vote_count.gte': 1400, 'vote_average.gte': 8.0, language: 'en-US' }) },
+  { id: 'family', labelEn: 'Family Movie Night', labelAr: 'سهرة عائلية آمنة', subEn: 'Feel-good adventures & family hits safe and fun for everyone', subAr: 'مغامرات وأفلام ممتعة وآمنة للمشاهدة مع العائلة', mediaType: 'movie', buildParams: (c) => ({ region: c, watch_region: c, with_genres: '10751,12', without_genres: '27,53', sort_by: 'popularity.desc', 'vote_count.gte': 600, 'vote_average.gte': 7.2, language: 'en-US' }) }
 ];
 
 const UNIVERSES_LIST = [
@@ -465,9 +463,6 @@ const LANGUAGES_LIST = [
   { code: 'ja', label: 'Japanese' }, { code: 'fr', label: 'French' }, { code: 'tr', label: 'Turkish' }
 ];
 
-/* ============================================================================
-   2. SAFE STORAGE, DATE ENGINE, STORY CARD 9:16 & NETWORK HELPERS
-   ============================================================================ */
 function safeReadStorage(key, fallback) {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return fallback;
@@ -858,8 +853,8 @@ function isFutureRelease(item) {
 function getCountdownInfo(dateStr, isAr = false) {
   const diff = getReleaseDiffDays(dateStr);
   if (diff === null || diff < 0) return null;
-  if (diff === 0) return { days: 0, label: isAr ? 'اليوم 🎉' : 'Out Today 🎉' };
-  if (diff === 1) return { days: 1, label: isAr ? 'غداً 🔥' : 'Tomorrow 🔥' };
+  if (diff === 0) return { days: 0, label: isAr ? 'اليوم' : 'Out Today' };
+  if (diff === 1) return { days: 1, label: isAr ? 'غداً' : 'Tomorrow' };
   return { days: diff, label: isAr ? `بعد ${diff} يوم` : `In ${diff}d` };
 }
 
@@ -955,9 +950,9 @@ async function shareWatchPickAppInvite(rawUrl, country = 'EG', onToast) {
   const url = cleanApkUrl(rawUrl);
   const reg = REGIONS[country] || REGIONS.EG;
   const msg = [
-    `🎬 *WatchPick — Streaming Guide (${reg.flag} EG & SA)*`,
-    `✨ Streaming availability, Universes (Marvel, DC, Star Wars), Watch Roadmaps & AI Taste DNA.`,
-    `📲 *Download WatchPick App:*`, url
+    `WatchPick — Streaming Guide (${reg.flag} EG & SA)`,
+    `Streaming availability, Universes (Marvel, DC, Star Wars), Watch Roadmaps & AI Taste DNA.`,
+    `Download WatchPick App:`, url
   ].join('\n');
   await shareTextOrCopy('Download WatchPick App', msg, 'App invite copied for WhatsApp!', onToast);
   return true;
@@ -972,15 +967,15 @@ function formatVotes(n) {
 
 function getCriticVerdict(score, isAr = false) {
   if (!score) return isAr ? 'اختر تقييمك من 1 إلى 10' : 'Tap a star or slide to rate';
-  if (score >= 10) return isAr ? 'تحفة فنية 🏆' : 'Masterpiece 🏆';
-  if (score >= 8) return isAr ? 'لا يُفوّت 🔥' : 'Must-Watch 🔥';
-  if (score >= 7) return isAr ? 'اختيار ممتاز ✨' : 'Great Pick ✨';
-  if (score >= 5) return isAr ? 'جيد 👍' : 'Decent 👍';
-  return isAr ? 'تخطَّ 💤' : 'Skip 💤';
+  if (score >= 10) return isAr ? 'تحفة فنية' : 'Masterpiece';
+  if (score >= 8) return isAr ? 'لا يُفوّت' : 'Must-Watch';
+  if (score >= 7) return isAr ? 'اختيار ممتاز' : 'Great Pick';
+  if (score >= 5) return isAr ? 'جيد' : 'Decent';
+  return isAr ? 'تخطَّ' : 'Skip';
 }
 
 function getActiveApiKey() {
-  const saved = safeReadStorage(STORAGE_KEYS.USER, {});
+  const saved = safeReadStorage(STORAGE_KEYS.USER, null) || safeReadStorage(STORAGE_KEYS.LEGACY_USER, {});
   const custom = String(saved?.customApiKey || '').trim();
   return custom.length >= 20 ? custom : PRIMARY_TMDB_KEY;
 }
@@ -1093,9 +1088,6 @@ function parseWatchProviders(resultsObj, country = 'EG') {
   return { platforms: [], items: [], regionLabel: `Awaiting Stream (${reg.code})`, ts: Date.now() };
 }
 
-/* ============================================================================
-   3. ERROR BOUNDARY, WATCHPICK LOGO #1, 60FPS SPLASH, POSTER & PLAYER
-   ============================================================================ */
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, errorMsg: '' }; }
   static getDerivedStateFromError(error) { return { hasError: true, errorMsg: error?.message || 'Unexpected runtime error' }; }
@@ -1180,8 +1172,8 @@ function WatchPickIntroSplash({ visible, onFinish }) {
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    const t1 = setTimeout(() => { if (onFinish) onFinish(); }, 1350);
-    const t2 = setTimeout(() => { if (onFinish) onFinish(); }, 2000);
+    const t1 = setTimeout(() => { if (onFinish) onFinish(); }, 1250);
+    const t2 = setTimeout(() => { if (onFinish) onFinish(); }, 1850);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [onFinish]);
 
@@ -1337,12 +1329,8 @@ function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent, 
     </div>
   );
 }
-/* ============================================================================
-   4. SMART CATCH-UP STORIES, DETAIL, SEARCH & SETUP
-   ============================================================================ */
-function SmartCatchUpModal({
-  roadmap, seenMap = {}, isAr = false, accent, onClose, onOpenItem, onToggleSeen
-}) {
+
+function SmartCatchUpModal({ roadmap, seenMap = {}, isAr = false, accent, onClose, onOpenItem, onToggleSeen }) {
   const [hideWatched, setHideWatched] = useState(false);
   const [idx, setIdx] = useState(0);
 
@@ -1379,7 +1367,7 @@ function SmartCatchUpModal({
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">
-              ⚡ {isAr ? 'ملخص سريع تفاعلي' : 'SMART CATCH-UP'}
+              {isAr ? 'ملخص سريع تفاعلي' : 'SMART CATCH-UP'}
               {!allCaughtUp && slides.length > 0 ? ` • ${idx + 1}/${slides.length}` : ''}
             </div>
             <div className="text-xs font-extrabold truncate font-outfit">{isAr ? roadmap.titleAr : roadmap.titleEn}</div>
@@ -1396,7 +1384,6 @@ function SmartCatchUpModal({
       <div className="relative z-10 flex-1 overflow-y-auto px-4 py-2 max-w-lg w-full mx-auto flex flex-col justify-center">
         {allCaughtUp ? (
           <div className="rounded-3xl bg-white/[0.06] border border-white/15 backdrop-blur-xl p-6 text-center space-y-3 shadow-2xl">
-            <div className="text-3xl">🎉</div>
             <h3 className="text-base font-black font-outfit">{isAr ? 'أنت جاهز 100% لهذه السلسلة!' : 'You are 100% Caught Up!'}</h3>
             <p className="text-xs text-slate-300">{isAr ? 'شاهدت كل الأعمال الأساسية في هذه الخريطة. يمكنك إظهار الكل لتنشيط ذاكرتك أو مشاهدة ملخص فيديو كامل.' : 'You have watched every core title in this roadmap. Toggle "Show All" to refresh your memory or watch a full video recap.'}</p>
             <button type="button" onClick={() => setHideWatched(false)} className={`w-full py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad}`}>{isAr ? 'إظهار كل الأعمال للتذكير' : 'Show All Titles to Refresh'}</button>
@@ -1406,7 +1393,7 @@ function SmartCatchUpModal({
             const isWatched = Boolean(seenMap[itemKey(cur.mediaType, cur.id)]);
             const recapPoints = isAr ? cur.recapAr || cur.recapEn : cur.recapEn;
             const postCredit = isAr ? cur.postCreditAr || cur.postCreditEn : cur.postCreditEn;
-            const tierLabel = cur.tier === 'essential' ? (isAr ? '🔥 أساسي' : '🔥 ESSENTIAL') : (isAr ? '⚡ مُفضّل' : '⚡ RECOMMENDED');
+            const tierLabel = cur.tier === 'essential' ? (isAr ? 'أساسي' : 'ESSENTIAL') : (isAr ? 'مُفضّل' : 'RECOMMENDED');
 
             return (
               <div className="rounded-3xl bg-white/[0.06] border border-white/15 backdrop-blur-xl p-4 space-y-3.5 shadow-2xl">
@@ -1435,21 +1422,21 @@ function SmartCatchUpModal({
 
                 {postCredit && (
                   <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200 leading-relaxed">
-                    <span className="font-black text-amber-300">{isAr ? '🎬 مشهد ما بعد التتر: ' : '🎬 Post-Credit Scene: '}</span>
+                    <span className="font-black text-amber-300">{isAr ? 'مشهد ما بعد التتر: ' : 'Post-Credit Scene: '}</span>
                     <span>{postCredit}</span>
                   </div>
                 )}
 
                 <a href={getVideoRecapUrl(cur.title, isAr)} target="_blank" rel="noopener noreferrer" className="w-full py-2.5 rounded-xl text-xs font-extrabold bg-rose-500/25 border border-rose-400/40 text-rose-100 flex items-center justify-center gap-1.5 active:scale-95">
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>{isAr ? `▶ شاهد فيديو ملخص: ${cur.title}` : `▶ Watch Video Recap: ${cur.title}`}</span>
+                  <span>{isAr ? `شاهد فيديو ملخص: ${cur.title}` : `Watch Video Recap: ${cur.title}`}</span>
                   <ExternalLink className="w-3 h-3 shrink-0" />
                 </a>
 
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => onToggleSeen(cur)} className={`py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-95 ${isWatched ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-white/10 border-white/15 text-white'}`}>
                     <Eye className="w-3.5 h-3.5" />
-                    <span>{isWatched ? (isAr ? 'تمت المشاهدة' : 'Watched ✓') : isAr ? 'علّم كمشاهد' : 'Mark Watched'}</span>
+                    <span>{isWatched ? (isAr ? 'تمت المشاهدة' : 'Watched ✓') : (isAr ? 'علّم كمشاهد' : 'Mark Watched')}</span>
                   </button>
                   <button type="button" onClick={() => { onClose(); onOpenItem(cur); }} className="py-2 rounded-xl text-xs font-extrabold bg-white/10 border border-white/15 text-white flex items-center justify-center gap-1.5 active:scale-95">
                     <Film className="w-3.5 h-3.5" />
@@ -1626,12 +1613,12 @@ function MovieDetailModal({
   const handleQuickShare = async () => {
     const code = encodeFriendCode([merged], regInfo.code, `Recommended: ${merged.title}`);
     const text = [
-      `🎬 *${merged.title}*${merged.year ? ` (${merged.year})` : ''} — ★ ${merged.rating || 'N/A'}/10`,
-      merged.genres?.length ? `🎭 ${merged.genres.slice(0, 3).join(' • ')}` : '',
-      effectivePlatforms.length ? `📺 Watch in ${regInfo.flag} ${regInfo.name}: *${effectivePlatforms.join(' • ')}*` : `🎟️ Status (${regInfo.flag} ${regInfo.short}): ${statusBadge?.label || 'In Theaters / TBA'}`,
-      `▶️ Official Trailer: ${ytShareUrl}`,
-      code ? `🔗 Open in WatchPick: ${code}` : '✨ Shared via WatchPick',
-      cleanApkUrl(appDownloadUrl) ? `📲 Download WatchPick App: ${cleanApkUrl(appDownloadUrl)}` : ''
+      `${merged.title}${merged.year ? ` (${merged.year})` : ''} — ★ ${merged.rating || 'N/A'}/10`,
+      merged.genres?.length ? `${merged.genres.slice(0, 3).join(' • ')}` : '',
+      effectivePlatforms.length ? `Watch in ${regInfo.flag} ${regInfo.name}: ${effectivePlatforms.join(' • ')}` : `Status (${regInfo.flag} ${regInfo.short}): ${statusBadge?.label || 'In Theaters / TBA'}`,
+      `Trailer: ${ytShareUrl}`,
+      code ? `Open in WatchPick: ${code}` : 'Shared via WatchPick',
+      cleanApkUrl(appDownloadUrl) ? `Download WatchPick App: ${cleanApkUrl(appDownloadUrl)}` : ''
     ].filter(Boolean).join('\n');
 
     await shareTextOrCopy(merged.title, text, isAr ? 'تم النسخ للمشاركة!' : 'WhatsApp pick copied!', onShareToast);
@@ -1650,7 +1637,7 @@ function MovieDetailModal({
         <div className={`sticky top-0 z-20 px-4 py-3.5 flex items-center justify-between gap-2 backdrop-blur-2xl border-b ${isDark ? (isAmoled ? 'bg-black/95 border-white/[0.12]' : 'bg-[#0B1220]/95 border-white/[0.07]') : 'bg-white/95 border-slate-200/70'}`}>
           <div className="min-w-0">
             <div className={`text-[10px] font-extrabold tracking-widest uppercase ${isDark ? accent.textDark : accent.textLight}`}>
-              WATCHPICK 4K &bull; {isTv ? (isAr ? 'مسلسل' : 'TV SERIES') : isAr ? 'فيلم' : 'MOVIE'}
+              WATCHPICK 4K &bull; {isTv ? (isAr ? 'مسلسل' : 'TV SERIES') : (isAr ? 'فيلم' : 'MOVIE')}
             </div>
             <div className="text-base font-bold truncate font-outfit">{merged.title}</div>
           </div>
@@ -1658,7 +1645,7 @@ function MovieDetailModal({
             {(canRemind || isReminded) && onToggleRemind && (
               <button type="button" onClick={onToggleRemind} className={`px-2.5 h-9 rounded-full flex items-center gap-1 text-[11px] font-extrabold border active:scale-95 transition-all ${isReminded ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm' : isDark ? 'bg-white/[0.06] border-white/[0.1] text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-800 shadow-sm'}`}>
                 <Bell className={`w-3.5 h-3.5 ${isReminded ? 'fill-current' : ''}`} />
-                <span>{isReminded ? (isAr ? 'مُفعّل' : 'Alert On') : isAr ? 'فكرني' : 'Remind Me'}</span>
+                <span>{isReminded ? (isAr ? 'مُفعّل' : 'Alert On') : (isAr ? 'فكرني' : 'Remind Me')}</span>
               </button>
             )}
             <button type="button" onClick={handleQuickShare} className={`w-9 h-9 rounded-full flex items-center justify-center border active:scale-95 transition-transform ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700 shadow-sm'}`} aria-label="Quick Share"><Share2 className="w-4 h-4" /></button>
@@ -1671,14 +1658,14 @@ function MovieDetailModal({
             <div className={`rounded-2xl p-3.5 border space-y-2.5 ${isDark ? 'bg-gradient-to-r from-sky-500/15 via-violet-500/10 to-transparent border-sky-400/30' : 'bg-gradient-to-r from-sky-50 to-violet-50 border-sky-200 shadow-sm'}`}>
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">🗺️ {isAr ? 'جزء من خريطة مشاهدة' : 'PART OF WATCH ROADMAP'}</div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">{isAr ? 'جزء من خريطة مشاهدة' : 'PART OF WATCH ROADMAP'}</div>
                   <div className="text-xs font-extrabold truncate font-outfit mt-0.5">{isAr ? matchedRoadmap.titleAr : matchedRoadmap.titleEn}</div>
                 </div>
                 <span className="px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 text-[10.5px] font-black shrink-0">{roadmapProgress.pct}% {isAr ? 'جاهز' : 'Ready'}</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => onOpenRoadmap && onOpenRoadmap(matchedRoadmap)} className={`py-2 px-2.5 rounded-xl text-[11px] font-extrabold border active:scale-95 ${isDark ? 'bg-white/[0.07] border-white/15 text-white' : 'bg-white border-slate-200 text-slate-800'}`}>🗺️ {isAr ? 'افتح الخريطة' : 'Open Roadmap'}</button>
-                <button type="button" onClick={() => onOpenCatchUp && onOpenCatchUp(matchedRoadmap)} className={`py-2 px-2.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-sm active:scale-95`}>⚡ {isAr ? 'لخّصلي السلسلة' : 'Catch-Up Recap'}</button>
+                <button type="button" onClick={() => onOpenRoadmap && onOpenRoadmap(matchedRoadmap)} className={`py-2 px-2.5 rounded-xl text-[11px] font-extrabold border active:scale-95 ${isDark ? 'bg-white/[0.07] border-white/15 text-white' : 'bg-white border-slate-200 text-slate-800'}`}>{isAr ? 'افتح الخريطة' : 'Open Roadmap'}</button>
+                <button type="button" onClick={() => onOpenCatchUp && onOpenCatchUp(matchedRoadmap)} className={`py-2 px-2.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-sm active:scale-95`}>{isAr ? 'لخّصلي السلسلة' : 'Catch-Up Recap'}</button>
               </div>
             </div>
           )}
@@ -1694,7 +1681,7 @@ function MovieDetailModal({
               </div>
               {onToggleRemind && (
                 <button type="button" onClick={onToggleRemind} className={`px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold shrink-0 ${isReminded ? 'bg-amber-500 text-slate-950' : isDark ? 'bg-white/10 text-white' : 'bg-slate-900 text-white'}`}>
-                  {isReminded ? (isAr ? '🔔 مُفعّل' : '🔔 Alert On') : isAr ? '+ فكرني' : '+ Set Alert'}
+                  {isReminded ? (isAr ? 'مُفعّل' : 'Alert On') : (isAr ? '+ فكرني' : '+ Set Alert')}
                 </button>
               )}
             </div>
@@ -1707,7 +1694,7 @@ function MovieDetailModal({
               <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" /><span>IMDb</span><ExternalLink className="w-3 h-3 shrink-0" />
             </a>
             <button type="button" disabled={exportingStory} onClick={handleExportStoryCard} className={`py-2.5 px-2 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-sm flex items-center justify-center gap-1 active:scale-95 transition-transform disabled:opacity-60`}>
-              <Camera className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{exportingStory ? '...' : isAr ? 'ستوري 9:16' : 'Story 9:16'}</span>
+              <Camera className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{exportingStory ? '...' : (isAr ? 'ستوري 9:16' : 'Story 9:16')}</span>
             </button>
             <button type="button" disabled={!merged.posterPath} onClick={() => onOpenLightbox(`${IMG_ORIG}${merged.posterPath}`, `${merged.title} — 4K Poster`)} className={`py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 border active:scale-95 transition-transform disabled:opacity-40 ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-800 shadow-sm'}`}>
               <Sparkles className="w-3.5 h-3.5 shrink-0" /><span>4K Poster</span>
@@ -1740,13 +1727,13 @@ function MovieDetailModal({
 
           <div className="grid grid-cols-4 gap-2">
             <button type="button" onClick={onToggleLike} className={`py-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 active:scale-95 transition-all ${isLiked ? (isDark ? 'bg-rose-500/20 border-rose-500/35 text-rose-300' : 'bg-rose-50 border-rose-200 text-rose-700 shadow-sm') : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-300' : 'bg-white border-slate-200/80 text-slate-800 shadow-sm'}`}>
-              <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} /><span>{isLiked ? (isAr ? 'مُعجب' : 'Liked') : isAr ? 'إعجاب' : 'Like'}</span>
+              <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} /><span>{isLiked ? (isAr ? 'مُعجب' : 'Liked') : (isAr ? 'إعجاب' : 'Like')}</span>
             </button>
             <button type="button" onClick={onToggleSave} className={`py-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 active:scale-95 transition-all ${isSaved ? (isDark ? accent.softDark : accent.softLight) : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-300' : 'bg-white border-slate-200/80 text-slate-800 shadow-sm'}`}>
-              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} /><span>{isSaved ? (isAr ? 'محفوظ' : 'Saved') : isAr ? 'حفظ' : 'Save'}</span>
+              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} /><span>{isSaved ? (isAr ? 'محفوظ' : 'Saved') : (isAr ? 'حفظ' : 'Save')}</span>
             </button>
             <button type="button" onClick={onToggleSeen} className={`py-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 active:scale-95 transition-all ${isSeen ? (isDark ? 'bg-emerald-500/20 border-emerald-500/35 text-emerald-300' : 'bg-emerald-50 border-emerald-200 text-emerald-700 shadow-sm') : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-300' : 'bg-white border-slate-200/80 text-slate-800 shadow-sm'}`}>
-              <Eye className="w-4 h-4" /><span>{isSeen ? (isAr ? 'شاهدته' : 'Watched') : isAr ? 'مشاهدة' : 'Watch'}</span>
+              <Eye className="w-4 h-4" /><span>{isSeen ? (isAr ? 'شاهدته' : 'Watched') : (isAr ? 'مشاهدة' : 'Watch')}</span>
             </button>
             <button type="button" onClick={onToggleCompare} className={`py-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 active:scale-95 transition-all ${isCompared ? (isDark ? 'bg-amber-500/20 border-amber-500/35 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-800 shadow-sm') : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-300' : 'bg-white border-slate-200/80 text-slate-800 shadow-sm'}`}>
               <Scale className="w-4 h-4" /><span>{isAr ? 'مقارنة' : 'Compare'}</span>
@@ -1812,7 +1799,7 @@ function MovieDetailModal({
                 return (
                   <a href={recapUrl} target="_blank" rel="noopener noreferrer" className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform ${isDark ? accent.softDark : accent.softLight}`}>
                     <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isAr ? `▶ فيديو ملخص الموسم ${recapSeason} على يوتيوب` : `▶ Video Recap: Season ${recapSeason} Summary`}</span>
+                    <span>{isAr ? `فيديو ملخص الموسم ${recapSeason} على يوتيوب` : `Video Recap: Season ${recapSeason} Summary`}</span>
                     <ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
                   </a>
                 );
@@ -1839,7 +1826,7 @@ function MovieDetailModal({
                 })}
               </div>
               <a href={getVideoRecapUrl(collectionData.name, isAr)} target="_blank" rel="noopener noreferrer" className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform ${isDark ? 'bg-rose-500/15 border-rose-500/30 text-rose-200' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>
-                <Play className="w-3.5 h-3.5 fill-current shrink-0" /><span className="truncate">{isAr ? `▶ فيديو ملخص أجزاء ${collectionData.name}` : `▶ Video Recap: ${collectionData.name} Story So Far`}</span><ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
+                <Play className="w-3.5 h-3.5 fill-current shrink-0" /><span className="truncate">{isAr ? `فيديو ملخص أجزاء ${collectionData.name}` : `Video Recap: ${collectionData.name} Story So Far`}</span><ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
               </a>
             </div>
           )}
@@ -1884,7 +1871,7 @@ function MovieDetailModal({
                 {!loading && onToggleRemind && (
                   <button type="button" onClick={onToggleRemind} className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all ${isReminded ? 'bg-amber-500 text-slate-950 border-amber-400' : isDark ? 'bg-amber-500/15 border-amber-500/30 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
                     <Bell className={`w-3.5 h-3.5 ${isReminded ? 'fill-current' : ''}`} />
-                    <span>{isReminded ? (isAr ? `🔔 سننبهك فور نزوله في ${regInfo.nameAr}` : `🔔 Alert Active — We'll notify you when streaming in ${regInfo.name}`) : (isAr ? `🔔 فكرني فور نزوله على المنصات في ${regInfo.nameAr}` : `🔔 Notify Me When Streaming in ${regInfo.name}`)}</span>
+                    <span>{isReminded ? (isAr ? `سننبهك فور نزوله في ${regInfo.nameAr}` : `Alert Active — We'll notify you when streaming in ${regInfo.name}`) : (isAr ? `فكرني فور نزوله على المنصات في ${regInfo.nameAr}` : `Notify Me When Streaming in ${regInfo.name}`)}</span>
                   </button>
                 )}
               </div>
@@ -1967,9 +1954,7 @@ function MovieDetailModal({
   );
 }
 
-function AdvancedSearchModal({
-  open, onClose, country = 'EG', defaultMediaType, isDark, isAr = false, accent, frameMode, providersMap, onOpenItem, onApplyToDiscover, onHydrateList
-}) {
+function AdvancedSearchModal({ open, onClose, country = 'EG', defaultMediaType, isDark, isAr = false, accent, frameMode, providersMap, onOpenItem, onApplyToDiscover, onHydrateList }) {
   const [type, setType] = useState(defaultMediaType || 'movie');
   const [selectedGenres, setSelectedGenres] = useState([]);
   const [yearFilter, setYearFilter] = useState('any');
@@ -2174,9 +2159,7 @@ function AdvancedSearchModal({
   );
 }
 
-function QuickOnboardingModal({
-  open, country, setCountry, uiLang, setUiLang, mySubs, onToggleSub, favoriteGenres, setFavoriteGenres, isDark, accent, onFinish
-}) {
+function QuickOnboardingModal({ open, country, setCountry, uiLang, setUiLang, mySubs, onToggleSub, favoriteGenres, setFavoriteGenres, isDark, accent, onFinish }) {
   const [step, setStep] = useState(1);
   useEffect(() => { if (open) setStep(1); }, [open]);
   if (!open) return null;
@@ -2253,21 +2236,15 @@ function QuickOnboardingModal({
         <div className="flex items-center gap-2 mt-6">
           {step > 1 && (<button type="button" onClick={() => setStep((s) => s - 1)} className={`px-4 py-3 rounded-2xl text-xs font-extrabold border ${isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-200' : 'bg-slate-100 border-slate-200 text-slate-700'}`}>{isAr ? 'رجوع' : 'Back'}</button>)}
           <button type="button" onClick={() => (step < 3 ? setStep((s) => s + 1) : onFinish())} className={`flex-1 py-3 rounded-2xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-lg active:scale-[0.98] transition-transform`}>
-            {step < 3 ? (isAr ? 'التالي' : 'Continue') : (isAr ? 'ابدأ الاستكشاف 🚀' : 'Start Exploring 🚀')}
+            {step < 3 ? (isAr ? 'التالي' : 'Continue') : (isAr ? 'ابدأ الاستكشاف' : 'Start Exploring')}
           </button>
         </div>
       </div>
     </div>
   );
 }
-/* ============================================================================
-   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.1)
-   ============================================================================ */
-function QuickSpinModal({
-  open, onClose, country = 'EG', appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, defaultMediaType, mySubs,
-  onlyMyAppsDefault = false, originDefault = 'all', providersMap, isDark, isAr = false, accent, frameMode,
-  onPickWinner, onHydrateList, onShareToast
-}) {
+
+function QuickSpinModal({ open, onClose, country = 'EG', appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, defaultMediaType, mySubs, onlyMyAppsDefault = false, originDefault = 'all', providersMap, isDark, isAr = false, accent, frameMode, onPickWinner, onHydrateList, onShareToast }) {
   const [pickType, setPickType] = useState(defaultMediaType || 'movie');
   const [myAppsFilter, setMyAppsFilter] = useState(Boolean(onlyMyAppsDefault));
   const [spinOrigin, setSpinOrigin] = useState(originDefault || 'all');
@@ -2366,12 +2343,12 @@ function QuickSpinModal({
     const code = encodeFriendCode([winner], regInfo.code, blindMode ? 'Blind Pick Mystery' : 'Quick Spin Winner');
     const ytSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${winner.title} official trailer`)}`;
     const text = [
-      blindMode ? '🕵️ *WatchPick Blind Pick Reveal!*' : '⚡ *WatchPick Quick Spin Pick!*',
-      `🎬 *${winner.title}*${winner.year ? ` (${winner.year})` : ''} — ★ ${winner.rating || '7.5'}/10`,
-      winPlats.length ? `📺 ${regInfo.flag} ${regInfo.name}: *${winPlats.join(' • ')}*` : `🎟️ ${regInfo.flag} Check Theaters / Streaming`,
-      `▶️ Trailer: ${ytSearch}`,
-      code ? `🔗 Open in WatchPick: ${code}` : '',
-      cleanApkUrl(appDownloadUrl) ? `📲 Download WatchPick App: ${cleanApkUrl(appDownloadUrl)}` : ''
+      blindMode ? 'WatchPick Blind Pick Reveal!' : 'WatchPick Quick Spin Pick!',
+      `${winner.title}${winner.year ? ` (${winner.year})` : ''} — ★ ${winner.rating || '7.5'}/10`,
+      winPlats.length ? `${regInfo.flag} ${regInfo.name}: ${winPlats.join(' • ')}` : `${regInfo.flag} Check Theaters / Streaming`,
+      `Trailer: ${ytSearch}`,
+      code ? `Open in WatchPick: ${code}` : '',
+      cleanApkUrl(appDownloadUrl) ? `Download WatchPick App: ${cleanApkUrl(appDownloadUrl)}` : ''
     ].filter(Boolean).join('\n');
     await shareTextOrCopy(winner.title, text, isAr ? 'تم نسخ الاختيار للمشاركة!' : 'Spin winner copied for WhatsApp!', onShareToast);
   };
@@ -2385,7 +2362,7 @@ function QuickSpinModal({
         <div className={`px-4 py-3 flex items-center justify-between border-b ${isDark ? 'border-white/[0.07]' : 'border-slate-200/70 bg-white/80'}`}>
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             {blindMode ? <EyeOff className="w-4 h-4 text-amber-400" /> : <Zap className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} />}
-            <span>{blindMode ? (isAr ? 'التحدي الغامض' : 'Blind Pick Mystery') : isAr ? 'اختيار عشوائي' : 'Quick Spin'} ({regInfo.flag} {isAr ? regInfo.nameAr : regInfo.name})</span>
+            <span>{blindMode ? (isAr ? 'التحدي الغامض' : 'Blind Pick Mystery') : (isAr ? 'اختيار عشوائي' : 'Quick Spin')} ({regInfo.flag} {isAr ? regInfo.nameAr : regInfo.name})</span>
           </div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
@@ -2393,13 +2370,13 @@ function QuickSpinModal({
         <div className="p-4 pb-8 space-y-3.5">
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <button type="button" onClick={() => { setBlindMode((b) => !b); setBlindRevealed(false); }} className={`px-3 py-1 rounded-full text-[11px] font-extrabold border flex items-center gap-1 transition-all active:scale-95 ${blindMode ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md' : isDark ? 'bg-amber-500/15 border-amber-400/30 text-amber-300' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
-              <EyeOff className="w-3 h-3" /><span>{isAr ? '🕵️ وضع الغموض' : '🕵️ Blind Pick'}</span>
+              <EyeOff className="w-3 h-3" /><span>{isAr ? 'وضع الغموض' : 'Blind Pick'}</span>
             </button>
             <button type="button" onClick={() => { const next = pickType === 'movie' ? 'tv' : 'movie'; setPickType(next); triggerInstantSpin(next, myAppsFilter, spinOrigin); }} className={pillCls(true)}>
-              {pickType === 'tv' ? (isAr ? '📺 مسلسلات' : '📺 TV Series') : (isAr ? '🎬 أفلام' : '🎬 Movies')}
+              {pickType === 'tv' ? (isAr ? 'مسلسلات' : 'TV Series') : (isAr ? 'أفلام' : 'Movies')}
             </button>
             <button type="button" onClick={() => { const next = spinOrigin === 'arabic' ? 'all' : 'arabic'; setSpinOrigin(next); triggerInstantSpin(pickType, myAppsFilter, next); }} className={pillCls(spinOrigin === 'arabic')}>
-              {regInfo.code === 'SA' ? (isAr ? '🇸🇦 عربي' : '🇸🇦 Arabic') : (isAr ? '🇪🇬 مصري/عربي' : '🇪🇬 Egyptian / Arabic')}
+              {regInfo.code === 'SA' ? (isAr ? 'عربي' : 'Arabic') : (isAr ? 'مصري/عربي' : 'Egyptian / Arabic')}
             </button>
             <button type="button" onClick={() => { const next = !myAppsFilter; setMyAppsFilter(next); triggerInstantSpin(pickType, next, spinOrigin); }} className={pillCls(myAppsFilter)}>
               ✓ {isAr ? 'منصاتي' : 'My Apps'}
@@ -2408,7 +2385,7 @@ function QuickSpinModal({
 
           <div className={`p-4 rounded-2xl border text-center space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
             <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-500">
-              {spinning ? (isAr ? '⚡ جاري خلط الاختيارات...' : `⚡ Shuffling ★ 7.0+ ${regInfo.name} Picks...`) : isHiddenMystery ? (isAr ? '🕵️ اقرأ التلميحات الثلاثة واكشف العمل' : '🕵️ Read 3 Clues & Reveal Your Mystery Pick') : (isAr ? '🎯 اختيار السهرة' : '🎯 Instant Spin Winner')}
+              {spinning ? (isAr ? 'جاري خلط الاختيارات...' : `Shuffling ★ 7.0+ ${regInfo.name} Picks...`) : isHiddenMystery ? (isAr ? 'اقرأ التلميحات الثلاثة واكشف العمل' : 'Read 3 Clues & Reveal Your Mystery Pick') : (isAr ? 'اختيار السهرة' : 'Instant Spin Winner')}
             </div>
 
             {currentCard ? (
@@ -2453,7 +2430,7 @@ function QuickSpinModal({
             <div className="grid grid-cols-12 gap-2 pt-2">
               {isHiddenMystery ? (
                 <button type="button" disabled={!winner || spinning} onClick={() => setBlindRevealed(true)} className="col-span-6 py-2.5 rounded-xl text-xs font-extrabold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 shadow-md active:scale-95 transition-transform disabled:opacity-50">
-                  {isAr ? '✨ اكشف الاختيار' : '✨ Reveal Title'}
+                  {isAr ? 'اكشف الاختيار' : 'Reveal Title'}
                 </button>
               ) : (
                 <button type="button" disabled={!winner || spinning} onClick={() => winner && onPickWinner(winner)} className={`col-span-6 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md active:scale-95 transition-transform disabled:opacity-50`}>
@@ -2475,9 +2452,7 @@ function QuickSpinModal({
   );
 }
 
-function FriendPicksModal({
-  open, onClose, country = 'EG', appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, likedList, watchlistList, watchlistMap, providersMap, isDark, isAr = false, accent, frameMode, onOpenItem, onToggleSave, onToast
-}) {
+function FriendPicksModal({ open, onClose, country = 'EG', appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, likedList, watchlistList, watchlistMap, providersMap, isDark, isAr = false, accent, frameMode, onOpenItem, onToggleSave, onToast }) {
   const [pasteInput, setPasteInput] = useState('');
   const [importedBundle, setImportedBundle] = useState(null);
 
@@ -2489,16 +2464,16 @@ function FriendPicksModal({
     const top5 = [...sourceItems].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5);
     const code = encodeFriendCode(sourceItems.slice(0, 12), regInfo.code, `My ${listLabel}`);
     const lines = [
-      `🎬 *My Top ${top5.length} WatchPick Picks (${regInfo.flag} ${regInfo.short})*`,
+      `My Top ${top5.length} WatchPick Picks (${regInfo.flag} ${regInfo.short})`,
       ...top5.map((it, idx) => {
         const prov = getProviderEntry(providersMap, country, it.mediaType, it.id, it);
-        const pStr = prov?.platforms?.length ? ` • 📺 ${prov.platforms.slice(0, 2).join(', ')}` : '';
-        return `${idx + 1}. *${it.title}*${it.year ? ` (${it.year})` : ''} — ★ ${it.rating || '—'}${pStr}`;
+        const pStr = prov?.platforms?.length ? ` • ${prov.platforms.slice(0, 2).join(', ')}` : '';
+        return `${idx + 1}. ${it.title}${it.year ? ` (${it.year})` : ''} — ★ ${it.rating || '—'}${pStr}`;
       }),
       '',
-      `📲 *Paste inside WatchPick (Friends Hub) to browse all ${Math.min(12, sourceItems.length)} picks:*`,
+      `Paste inside WatchPick (Friends Hub) to browse all ${Math.min(12, sourceItems.length)} picks:`,
       code,
-      ...(cleanApkUrl(appDownloadUrl) ? ['', '⬇️ *Download WatchPick App:*', cleanApkUrl(appDownloadUrl)] : [])
+      ...(cleanApkUrl(appDownloadUrl) ? ['', 'Download WatchPick App:', cleanApkUrl(appDownloadUrl)] : [])
     ];
     await shareTextOrCopy('My WatchPick Top Picks', lines.join('\n'), 'Top 5 + Friend Code copied for WhatsApp!', onToast);
   };
@@ -2520,7 +2495,7 @@ function FriendPicksModal({
 
         <div className="p-4 pb-10 space-y-4">
           <div className={`p-3.5 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
-            <div className="flex items-center justify-between"><div className="text-xs font-extrabold uppercase tracking-wider font-outfit">{isAr ? '📲 أرسل التطبيق لصديق' : '📲 Send WatchPick App to a Friend'}</div><WatchPickLogo size={24} uid="fr_hdr" /></div>
+            <div className="flex items-center justify-between"><div className="text-xs font-extrabold uppercase tracking-wider font-outfit">{isAr ? 'أرسل التطبيق لصديق' : 'Send WatchPick App to a Friend'}</div><WatchPickLogo size={24} uid="fr_hdr" /></div>
             <button type="button" onClick={() => shareWatchPickAppInvite(appDownloadUrl, country, onToast)} className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition-transform`}>
               <Share2 className="w-4 h-4" /><span>{isAr ? 'مشاركة رابط تحميل WatchPick' : 'Share WatchPick App Download Link'}</span>
             </button>
@@ -2547,7 +2522,7 @@ function FriendPicksModal({
           {importedBundle && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold font-outfit">{REGIONS[importedBundle.region]?.flag || '🎬'} {importedBundle.label} ({importedBundle.items.length})</span>
+                <span className="text-xs font-extrabold font-outfit">{REGIONS[importedBundle.region]?.flag || ''} {importedBundle.label} ({importedBundle.items.length})</span>
                 <button type="button" onClick={() => { importedBundle.items.forEach((it) => { if (!watchlistMap[itemKey(it.mediaType, it.id)]) onToggleSave(it); }); onToast('Saved all friend picks!'); }} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${isDark ? accent.softDark : accent.softLight}`}>+ Save All</button>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
@@ -2571,9 +2546,7 @@ function FriendPicksModal({
   );
 }
 
-function SpinTonightModal({
-  open, onClose, country = 'EG', appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, defaultMediaType, watchlistItems, mySubs, isDark, isAr = false, accent, onPickWinner, onShareToast
-}) {
+function SpinTonightModal({ open, onClose, country = 'EG', appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, defaultMediaType, watchlistItems, mySubs, isDark, isAr = false, accent, onPickWinner, onShareToast }) {
   const [contentType, setContentType] = useState(defaultMediaType || 'movie');
   const [tonightOrigin, setTonightOrigin] = useState('all');
   const [mood, setMood] = useState('any');
@@ -2663,7 +2636,7 @@ function SpinTonightModal({
               <button type="button" onClick={() => setContentType('tv')} className={chipCls(contentType === 'tv')}>{isAr ? 'مسلسلات' : 'TV Series'}</button>
             </div>
             <div className="flex gap-1">
-              {[['all', 'All'], ['arabic', country === 'SA' ? '🇸🇦 Arabic' : '🇪🇬 Egyptian'], ['global', '🌍 Global']].map(([val, lbl]) => (<button key={val} type="button" onClick={() => setTonightOrigin(val)} className={chipCls(tonightOrigin === val)}>{lbl}</button>))}
+              {[['all', 'All'], ['arabic', country === 'SA' ? 'Arabic' : 'Egyptian'], ['global', 'Global']].map(([val, lbl]) => (<button key={val} type="button" onClick={() => setTonightOrigin(val)} className={chipCls(tonightOrigin === val)}>{lbl}</button>))}
             </div>
           </div>
 
@@ -2711,7 +2684,7 @@ function SpinTonightModal({
 
           {currentCard && (
             <div className={`p-4 rounded-2xl border text-center space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
-              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-500">{winner ? '🏆 Tonight’s Tailored Pick' : 'Matching Picks...'}</div>
+              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-500">{winner ? 'Tonight’s Tailored Pick' : 'Matching Picks...'}</div>
               <div className="w-28 mx-auto"><FramedPoster item={currentCard} frameMode="glow" isDark={isDark} showScore /></div>
               <div className="font-extrabold text-base font-outfit">{currentCard.title} {currentCard.year ? `(${currentCard.year})` : ''}</div>
               {winner && (
@@ -2722,7 +2695,7 @@ function SpinTonightModal({
                     const reg = REGIONS[country] || REGIONS.EG;
                     const code = encodeFriendCode([winner], reg.code, 'Tonight Pick');
                     const dl = cleanApkUrl(appDownloadUrl);
-                    shareTextOrCopy(winner.title, `🎲 *Tonight's WatchPick (${reg.flag} ${reg.short}):*\n🎬 *${winner.title}*${winner.year ? ` (${winner.year})` : ''} — ★ ${winner.rating || '—'}/10\n🔗 ${code}${dl ? `\n📲 Download WatchPick: ${dl}` : ''}`, 'Copied for WhatsApp!', onShareToast);
+                    shareTextOrCopy(winner.title, `Tonight's WatchPick (${reg.flag} ${reg.short}):\n${winner.title}${winner.year ? ` (${winner.year})` : ''} — ★ ${winner.rating || '—'}/10\n${code}${dl ? `\nDownload WatchPick: ${dl}` : ''}`, 'Copied for WhatsApp!', onShareToast);
                   }} className={`px-3 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-center ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'}`}><Share2 className="w-4 h-4" /></button>
                 </div>
               )}
@@ -2766,7 +2739,7 @@ function CompareModal({ items, country = 'EG', providersMap, ratingsMap, isDark,
             })}
           </div>
           <div className={`p-3 rounded-2xl border text-xs font-extrabold text-center ${isDark ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-300' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`}>
-            🏆 Higher Rated: {winner.title} (★ {winner.rating})
+            Higher Rated: {winner.title} (★ {winner.rating})
           </div>
         </div>
       </div>
@@ -2774,11 +2747,7 @@ function CompareModal({ items, country = 'EG', providersMap, ratingsMap, isDark,
   );
 }
 
-function SettingsModal({
-  open, onClose, country = 'EG', setCountry, uiLang = 'en', setUiLang, appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, setAppDownloadUrl,
-  onOpenFriends, onReplayOnboarding, isDark, setIsDark, isAmoled = false, setIsAmoled, accent, accentId, setAccentId, frameMode, setFrameMode,
-  mySubs, onToggleSub, onExportBackup, onImportBackup, onClearCache, onResetAll, onToast
-}) {
+function SettingsModal({ open, onClose, country = 'EG', setCountry, uiLang = 'en', setUiLang, appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, setAppDownloadUrl, onOpenFriends, onReplayOnboarding, isDark, setIsDark, isAmoled = false, setIsAmoled, accent, accentId, setAccentId, frameMode, setFrameMode, mySubs, onToggleSub, onExportBackup, onImportBackup, onClearCache, onResetAll, onToast }) {
   const [backupJson, setBackupJson] = useState('');
   const [showBackupBox, setShowBackupBox] = useState(false);
 
@@ -2826,7 +2795,7 @@ function SettingsModal({
             <div className="grid grid-cols-3 gap-2">
               <button type="button" onClick={() => { setIsDark(false); if (setIsAmoled) setIsAmoled(false); }} className={`py-2.5 px-2 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 ${!isDark ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm` : 'bg-white/[0.05] border-white/[0.08] text-slate-300'}`}><Sun className="w-3.5 h-3.5 shrink-0" /><span>Daylight</span></button>
               <button type="button" onClick={() => { setIsDark(true); if (setIsAmoled) setIsAmoled(false); }} className={`py-2.5 px-2 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 ${isDark && !isAmoled ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm` : isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-300' : 'bg-white border-slate-200 text-slate-700'}`}><Moon className="w-3.5 h-3.5 shrink-0" /><span>Obsidian</span></button>
-              <button type="button" onClick={() => { setIsDark(true); if (setIsAmoled) setIsAmoled(true); if (onToast) onToast('✨ VIP AMOLED Pure Black Activated'); }} className={`py-2.5 px-2 rounded-xl text-[11px] font-extrabold border flex items-center justify-center gap-1 ${isDark && isAmoled ? 'bg-black text-amber-300 border-amber-400/60 shadow-[0_0_16px_rgba(251,191,36,0.25)]' : isDark ? 'bg-black/60 border-white/[0.1] text-amber-300/90' : 'bg-slate-900 border-slate-800 text-amber-300'}`}><Crown className="w-3.5 h-3.5 shrink-0" /><span>AMOLED</span></button>
+              <button type="button" onClick={() => { setIsDark(true); if (setIsAmoled) setIsAmoled(true); if (onToast) onToast('VIP AMOLED Pure Black Activated'); }} className={`py-2.5 px-2 rounded-xl text-[11px] font-extrabold border flex items-center justify-center gap-1 ${isDark && isAmoled ? 'bg-black text-amber-300 border-amber-400/60 shadow-[0_0_16px_rgba(251,191,36,0.25)]' : isDark ? 'bg-black/60 border-white/[0.1] text-amber-300/90' : 'bg-slate-900 border-slate-800 text-amber-300'}`}><Crown className="w-3.5 h-3.5 shrink-0" /><span>AMOLED</span></button>
             </div>
           </div>
 
@@ -2895,6 +2864,11 @@ function SettingsModal({
             )}
           </div>
 
+          <div className={`p-3 rounded-2xl border text-[11px] leading-relaxed ${isDark ? 'bg-white/[0.03] border-white/[0.07] text-slate-400' : 'bg-slate-50 border-slate-200/80 text-slate-600'}`}>
+            <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{isAr ? 'تنويه البيانات: ' : 'Data Notice: '}</strong>
+            <span>{isAr ? 'تعرض WatchPick بيانات الأفلام والمسلسلات وتوافر البث عبر TMDB، وتفتح روابط المنصات والسينمات الرسمية مباشرة.' : 'WatchPick provides movie/TV metadata and streaming availability via TMDB and links directly to official streaming and cinema platforms.'}</span>
+          </div>
+
           <div className={`pt-2 border-t grid grid-cols-2 gap-2 ${isDark ? 'border-white/[0.07]' : 'border-slate-200/80'}`}>
             <button type="button" onClick={onClearCache} className={`py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 ${isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-200' : 'bg-white border-slate-200 text-slate-800 shadow-sm'}`}><RefreshCw className="w-3.5 h-3.5" /><span>Refresh Cache</span></button>
             <button type="button" onClick={onResetAll} className={`py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 ${isDark ? 'bg-rose-500/15 border-rose-500/25 text-rose-300' : 'bg-rose-50 border-rose-200 text-rose-700'}`}><RotateCcw className="w-3.5 h-3.5" /><span>Reset Data</span></button>
@@ -2904,11 +2878,9 @@ function SettingsModal({
     </div>
   );
 }
-/* ============================================================================
-   6. MAIN WATCHPICK APPLICATION (v6.1 — FULL FEATURES + BRANDING & 60FPS INTRO)
-   ============================================================================ */
+
 function WatchPickMain() {
-  const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
+  const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, null) || safeReadStorage(STORAGE_KEYS.LEGACY_USER, {}), []);
   const [showIntro, setShowIntro] = useState(true);
   const [mountIntro, setMountIntro] = useState(true);
   const handleFinishIntro = useCallback(() => {
@@ -3006,12 +2978,7 @@ function WatchPickMain() {
   const radarNotifiedRef = useRef(false);
 
   const [providersMap, setProvidersMap] = useState(() => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage && STORAGE_KEYS.LEGACY_PROVIDERS) {
-        window.localStorage.removeItem(STORAGE_KEYS.LEGACY_PROVIDERS);
-      }
-    } catch { /* ignore */ }
-    const raw = safeReadStorage(STORAGE_KEYS.PROVIDERS, {});
+    const raw = safeReadStorage(STORAGE_KEYS.PROVIDERS, null) || safeReadStorage(STORAGE_KEYS.LEGACY_PROVIDERS, {});
     const now = Date.now();
     const valid = {};
     Object.entries(raw || {}).forEach(([k, v]) => { if (v?.ts && now - v.ts < PROVIDER_TTL_MS) valid[k] = v; });
@@ -3028,27 +2995,40 @@ function WatchPickMain() {
 
   const showToast = useCallback((msg) => {
     setToastMsg(msg);
-    clearTimeout(window.__cineluxToast);
-    window.__cineluxToast = setTimeout(() => setToastMsg(''), 2400);
+    clearTimeout(window.__watchpickToast);
+    window.__watchpickToast = setTimeout(() => setToastMsg(''), 2400);
   }, []);
 
   useEffect(() => {
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', isDark ? (isAmoled ? '#000000' : '#070B14') : '#E6F2FE');
     document.documentElement.lang = isAr ? 'ar' : 'en';
-    safeWriteStorage(STORAGE_KEYS.USER, {
-      uiLang, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout,
-      mySubs, favoriteGenres, onboarded, likesMap, watchlistMap, seenMap, ratingsMap,
-      notesMap, episodesMap, remindersMap, recentViewed
-    });
+    const payload = { uiLang, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout, mySubs, favoriteGenres, onboarded, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap, recentViewed };
+    safeWriteStorage(STORAGE_KEYS.USER, payload);
+    safeWriteStorage(STORAGE_KEYS.LEGACY_USER, payload);
   }, [uiLang, isAr, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout, mySubs, favoriteGenres, onboarded, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap, recentViewed]);
+
+  useEffect(() => {
+    const onOffline = () => showToast(isAr ? 'لا يوجد اتصال بالإنترنت — نعرض البيانات المحفوظة' : 'Offline — showing cached data');
+    const onOnline = () => showToast(isAr ? 'عاد الاتصال بالإنترنت' : 'Back online');
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [showToast, isAr]);
 
   useEffect(() => { trackEvent('tab_view', { tab: activeTab, country, uiLang }); }, [activeTab, country, uiLang]);
 
   useEffect(() => {
     const onPushToast = (e) => { if (e?.detail?.message) showToast(e.detail.message); };
+    window.addEventListener('watchpick-push-toast', onPushToast);
     window.addEventListener('cinelux-push-toast', onPushToast);
-    return () => window.removeEventListener('cinelux-push-toast', onPushToast);
+    return () => {
+      window.removeEventListener('watchpick-push-toast', onPushToast);
+      window.removeEventListener('cinelux-push-toast', onPushToast);
+    };
   }, [showToast]);
 
   const openItemDetail = useCallback((it) => {
@@ -3274,7 +3254,7 @@ function WatchPickMain() {
       setDroppedAlerts(found);
       if (found.length > 0 && !radarNotifiedRef.current) {
         radarNotifiedRef.current = true;
-        showToast(isAr ? `🔔 متاح الآن: "${found[0].item.title}" على ${found[0].platforms[0]}!` : `🔔 Now Streaming: "${found[0].item.title}" on ${found[0].platforms[0]}!`);
+        showToast(isAr ? `متاح الآن: "${found[0].item.title}" على ${found[0].platforms[0]}!` : `Now Streaming: "${found[0].item.title}" on ${found[0].platforms[0]}!`);
       }
     })();
     return () => { active = false; };
@@ -3590,7 +3570,7 @@ function WatchPickMain() {
     setRemindersMap((prev) => {
       const next = { ...prev };
       if (next[k]) { delete next[k]; showToast(isAr ? 'تم إلغاء التنبيه' : 'Streaming alert removed'); }
-      else { next[k] = { ...item, addedAt: Date.now() }; showToast(isAr ? '🔔 سننبهك فور نزوله على المنصات' : '🔔 Alert set! We will notify you when streaming'); }
+      else { next[k] = { ...item, addedAt: Date.now() }; showToast(isAr ? 'سننبهك فور نزوله على المنصات' : 'Alert set! We will notify you when streaming'); }
       return next;
     });
     if (!watchlistMap[k]) setWatchlistMap((prev) => ({ ...prev, [k]: item }));
@@ -3708,7 +3688,7 @@ function WatchPickMain() {
         </div>
         <div className="flex-1 min-w-0 flex flex-col justify-between">
           <div>
-            {reason && <div className={`text-[10.5px] font-bold px-2.5 py-1 rounded-lg border mb-1.5 line-clamp-1 ${isDark ? accent.softDark : accent.softLight}`}>✨ {reason}</div>}
+            {reason && <div className={`text-[10.5px] font-bold px-2.5 py-1 rounded-lg border mb-1.5 line-clamp-1 ${isDark ? accent.softDark : accent.softLight}`}>{reason}</div>}
             <div className="flex items-center justify-between gap-1.5 mb-1">
               <div className="flex items-center gap-1.5 flex-wrap">
                 {onMyApps && <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-extrabold tracking-wide ${isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>{isAr ? 'على منصاتك' : 'ON YOUR APPS'}</span>}
@@ -3740,8 +3720,8 @@ function WatchPickMain() {
             </div>
             {forceCinema && (
               <div className={`mt-1.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                {cinemaStartStr && <span className={`px-2 py-0.5 rounded-md border ${isDark ? 'bg-white/[0.04] border-white/[0.08]' : 'bg-slate-50 border-slate-200/80'}`}>📅 {futureItem ? `${isAr ? 'العرض:' : 'Releases'} ${cinemaStartStr}` : `${isAr ? 'منذ' : 'Since'} ${cinemaStartStr}`}</span>}
-                <span className={`px-2 py-0.5 rounded-md border ${isDark ? 'bg-amber-500/10 border-amber-500/20 text-amber-300' : 'bg-amber-50/80 border-amber-200/80 text-amber-900'}`}>🎟️ {isAr ? regInfo.ticketEstimateAr : regInfo.ticketEstimateEn}</span>
+                {cinemaStartStr && <span className={`px-2 py-0.5 rounded-md border ${isDark ? 'bg-white/[0.04] border-white/[0.08]' : 'bg-slate-50 border-slate-200/80'}`}>{futureItem ? `${isAr ? 'العرض:' : 'Releases'} ${cinemaStartStr}` : `${isAr ? 'منذ' : 'Since'} ${cinemaStartStr}`}</span>}
+                <span className={`px-2 py-0.5 rounded-md border ${isDark ? 'bg-amber-500/10 border-amber-500/20 text-amber-300' : 'bg-amber-50/80 border-amber-200/80 text-amber-900'}`}>{isAr ? regInfo.ticketEstimateAr : regInfo.ticketEstimateEn}</span>
               </div>
             )}
             <div className="flex flex-wrap gap-1 mt-1.5">
@@ -3779,7 +3759,7 @@ function WatchPickMain() {
     return (
       <div className={`rounded-2xl p-3 border space-y-2 animate-fadeIn ${isDark ? 'bg-gradient-to-r from-emerald-500/15 via-amber-500/10 to-transparent border-emerald-400/35' : 'bg-gradient-to-r from-emerald-50 to-amber-50 border-emerald-300 shadow-sm'}`}>
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-extrabold"><Bell className="w-4 h-4 text-emerald-400 fill-emerald-400" /><span>{isAr ? `🎉 نزل الآن على المنصات (${regInfo.flag} ${regInfo.nameAr})` : `🎉 Your Alerted Titles Are Now Streaming (${regInfo.flag} ${regInfo.short})!`}</span></div>
+          <div className="flex items-center gap-1.5 text-xs font-extrabold"><Bell className="w-4 h-4 text-emerald-400 fill-emerald-400" /><span>{isAr ? `نزل الآن على المنصات (${regInfo.flag} ${regInfo.nameAr})` : `Your Alerted Titles Are Now Streaming (${regInfo.flag} ${regInfo.short})!`}</span></div>
           <span className="text-[10px] font-bold text-emerald-500">{droppedAlerts.length} Live</span>
         </div>
         <div className="space-y-1.5">
@@ -3909,7 +3889,7 @@ function WatchPickMain() {
             </div>
             <button type="button" onClick={() => setSpinOpen(true)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 backdrop-blur-xl flex items-center gap-1 ${isDark ? 'bg-[#0F1626]/85 border-white/[0.08] text-slate-200' : 'bg-white/85 border-slate-200/80 text-slate-800 shadow-sm'}`}><Dice5 className={`w-3.5 h-3.5 ${isDark ? accent.textDark : accent.textLight}`} /><span>{isAr ? 'سهرتي' : 'Tonight'}</span></button>
             <button type="button" onClick={() => setOriginFilter((prev) => (prev === 'arabic' ? 'all' : 'arabic'))} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 backdrop-blur-xl flex items-center gap-1 ${originFilter === 'arabic' ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-200' : 'bg-white/75 border-white/80 text-slate-700 shadow-sm'}`}>
-              <span>{country === 'SA' ? (isAr ? '🇸🇦 عربي' : '🇸🇦 Arabic') : (isAr ? '🇪🇬 مصري' : '🇪🇬 Egyptian')}</span>
+              <span>{country === 'SA' ? (isAr ? 'عربي' : 'Arabic') : (isAr ? 'مصري' : 'Egyptian')}</span>
             </button>
             <button type="button" onClick={() => setOriginFilter((prev) => (prev === 'global' ? 'all' : 'global'))} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 backdrop-blur-xl flex items-center gap-1 ${originFilter === 'global' ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-md` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-200' : 'bg-white/75 border-white/80 text-slate-700 shadow-sm'}`}>
               <Globe className="w-3 h-3" /><span>{isAr ? 'أجنبي' : 'Global'}</span>
@@ -4047,13 +4027,13 @@ function WatchPickMain() {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-extrabold text-sm font-outfit"><Ticket className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} /><span>{regInfo.flag} {isAr ? regInfo.cinemaTitleAr : regInfo.cinemaTitle}</span></div>
                 <div className="flex items-center gap-1 bg-black/15 p-0.5 rounded-full">
-                  {[['now', isAr ? 'يُعرض الآن' : 'Now Playing'], ['upcoming', isAr ? 'قريباً ⏳' : 'Coming Soon ⏳']].map(([val, lbl]) => (
+                  {[['now', isAr ? 'يُعرض الآن' : 'Now Playing'], ['upcoming', isAr ? 'قريباً' : 'Coming Soon']].map(([val, lbl]) => (
                     <button key={val} type="button" onClick={() => setCinemaMode(val)} className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition-all ${cinemaMode === val ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-300' : 'text-slate-700'}`}>{lbl}</button>
                   ))}
                 </div>
               </div>
               <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                {cinemaMode === 'upcoming' ? (isAr ? `عدّاد تنازلي للأفلام القادمة في ${regInfo.nameAr} — اضغط 🔔 للتنبيه فور نزولها.` : `Live theatrical countdowns for upcoming releases in ${regInfo.name} — tap 🔔 to get alerted when streaming.`) : (isAr ? `أفلام السينما الحالية في ${regInfo.nameAr} مع روابط الحجز.` : `Verified theatrical releases currently playing in ${regInfo.name}.`)}{' '}
+                {cinemaMode === 'upcoming' ? (isAr ? `عدّاد تنازلي للأفلام القادمة في ${regInfo.nameAr} — اضغط للتنبيه فور نزولها.` : `Live theatrical countdowns for upcoming releases in ${regInfo.name} — tap the bell to get alerted when streaming.`) : (isAr ? `أفلام السينما الحالية في ${regInfo.nameAr} مع روابط الحجز.` : `Verified theatrical releases currently playing in ${regInfo.name}.`)}{' '}
                 <b className="text-amber-500">{isAr ? regInfo.ticketEstimateAr : regInfo.ticketEstimateEn}</b>
               </p>
             </div>
@@ -4067,9 +4047,9 @@ function WatchPickMain() {
           <div key="spotlights" className="space-y-4 animate-fadeIn">
             <div className={`${glassCard} rounded-2xl p-1 grid grid-cols-3 gap-1`}>
               {[
-                ['collections', isAr ? '✨ باقات' : '✨ Collections'],
-                ['roadmaps', isAr ? '🗺️ خرائط' : '🗺️ Roadmaps'],
-                ['universes', isAr ? '🌌 العوالم' : '🌌 Universes']
+                ['collections', isAr ? 'باقات' : 'Collections'],
+                ['roadmaps', isAr ? 'خرائط' : 'Roadmaps'],
+                ['universes', isAr ? 'العوالم' : 'Universes']
               ].map(([m, lbl]) => (
                 <button key={m} type="button" onClick={() => setSpotlightMode(m)} className={`py-2 rounded-xl text-[11px] font-extrabold transition-all active:scale-95 ${spotlightMode === m ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-400' : 'text-slate-600'}`}>{lbl}</button>
               ))}
@@ -4107,7 +4087,7 @@ function WatchPickMain() {
                     </div>
                     {activeUniverse.roadmapId && (
                       <button type="button" onClick={() => { setActiveRoadmapId(activeUniverse.roadmapId); setSpotlightMode('roadmaps'); }} className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-amber-500/20 border border-amber-400/35 text-amber-300 shrink-0 active:scale-95">
-                        🗺️ {isAr ? 'الترتيب الزمني' : 'Roadmap'}
+                        {isAr ? 'الترتيب الزمني' : 'Roadmap'}
                       </button>
                     )}
                   </div>
@@ -4127,7 +4107,7 @@ function WatchPickMain() {
 
                 <div className={`${glassCard} rounded-2xl p-4 space-y-3`}>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">🗺️ {isAr ? 'الترتيب القصصي الصحيح' : 'CHRONOLOGICAL STORY ORDER'}</div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">{isAr ? 'الترتيب القصصي الصحيح' : 'CHRONOLOGICAL STORY ORDER'}</div>
                     <h2 className="text-base font-black font-outfit mt-0.5">{isAr ? activeRoadmap.titleAr : activeRoadmap.titleEn}</h2>
                     <p className={`text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{isAr ? activeRoadmap.subAr : activeRoadmap.subEn}</p>
                   </div>
@@ -4139,12 +4119,12 @@ function WatchPickMain() {
                     <div className="w-full h-2.5 rounded-full bg-slate-500/20 overflow-hidden"><div className={`h-full rounded-full bg-gradient-to-r ${accent.bar} transition-all duration-500`} style={{ width: `${activeRoadmapPct}%` }} /></div>
                   </div>
                   <button type="button" onClick={() => setCatchUpRoadmap(activeRoadmap)} className={`w-full py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform`}>
-                    <Zap className="w-4 h-4" /><span>{isAr ? '⚡ ملخص سريع + فيديوهات Recap' : '⚡ Smart Catch-Up + Video Recaps'}</span>
+                    <Zap className="w-4 h-4" /><span>{isAr ? 'ملخص سريع + فيديوهات Recap' : 'Smart Catch-Up + Video Recaps'}</span>
                   </button>
                 </div>
 
                 <div className="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar">
-                  {[['all', isAr ? 'الكل' : 'All'], ['essential', isAr ? '🔥 أساسي' : '🔥 Essential'], ['recommended', isAr ? '⚡ مُفضّل' : '⚡ Recommended'], ['skippable', isAr ? '⏭️ اختياري' : '⏭️ Skippable']].map(([val, lbl]) => (
+                  {[['all', isAr ? 'الكل' : 'All'], ['essential', isAr ? 'أساسي' : 'Essential'], ['recommended', isAr ? 'مُفضّل' : 'Recommended'], ['skippable', isAr ? 'اختياري' : 'Skippable']].map(([val, lbl]) => (
                     <button key={val} type="button" onClick={() => setRoadmapTierFilter(val)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 ${roadmapTierFilter === val ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm` : isDark ? 'bg-[#0F1626]/80 border-white/[0.08] text-slate-300' : 'bg-white border-slate-200 text-slate-700'}`}>{lbl}</button>
                   ))}
                 </div>
@@ -4156,10 +4136,10 @@ function WatchPickMain() {
                     const prov = getProviderEntry(providersMap, country, rmItem.mediaType, rmItem.id, rmItem);
                     const plats = prov?.platforms || [];
                     const tierBadge = rmItem.tier === 'essential'
-                      ? { lbl: isAr ? '🔥 أساسي' : '🔥 Essential', cls: isDark ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' : 'bg-rose-50 text-rose-700 border-rose-200' }
+                      ? { lbl: isAr ? 'أساسي' : 'Essential', cls: isDark ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' : 'bg-rose-50 text-rose-700 border-rose-200' }
                       : rmItem.tier === 'recommended'
-                      ? { lbl: isAr ? '⚡ مُفضّل' : '⚡ Recommended', cls: isDark ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : 'bg-amber-50 text-amber-800 border-amber-200' }
-                      : { lbl: isAr ? '⏭️ اختياري' : '⏭️ Skippable', cls: isDark ? 'bg-white/[0.07] text-slate-400 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200' };
+                      ? { lbl: isAr ? 'مُفضّل' : 'Recommended', cls: isDark ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : 'bg-amber-50 text-amber-800 border-amber-200' }
+                      : { lbl: isAr ? 'اختياري' : 'Skippable', cls: isDark ? 'bg-white/[0.07] text-slate-400 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200' };
 
                     return (
                       <article key={k} onClick={() => openItemDetail(rmItem)} className={`${glassCard} rounded-2xl p-3 flex gap-3 cursor-pointer active:scale-[0.988] transition-transform ${watched ? 'opacity-80' : ''}`}>
@@ -4236,7 +4216,7 @@ function WatchPickMain() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-extrabold font-outfit">{isAr ? 'مكتبتي والتنبيهات' : 'My Library & Alerts'}</h2>
-                <span className={`text-[11px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{watchlistList.length} Saved &bull; {likedList.length} Liked &bull; 🔔 {reminderItems.length}</span>
+                <span className={`text-[11px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{watchlistList.length} Saved &bull; {likedList.length} Liked &bull; {reminderItems.length} Alerts</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <button type="button" onClick={() => setViewLayout((v) => (v === 'grid' ? 'cards' : 'grid'))} className={`w-8 h-8 rounded-xl border flex items-center justify-center active:scale-95 ${isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`} title="Toggle View">{viewLayout === 'grid' ? <Rows3 className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}</button>
@@ -4247,7 +4227,7 @@ function WatchPickMain() {
             {renderDroppedRadarBanner()}
 
             <div className={`${glassCard} rounded-2xl p-1 grid grid-cols-3 gap-1`}>
-              {[['watchlist', isAr ? `قائمتي (${watchlistList.length})` : `Watchlist (${watchlistList.length})`], ['likes', isAr ? `المفضلة (${likedList.length})` : `Liked (${likedList.length})`], ['alerts', isAr ? `🔔 التنبيهات (${reminderItems.length})` : `🔔 Alerts (${reminderItems.length})`]].map(([sec, lbl]) => (
+              {[['watchlist', isAr ? `قائمتي (${watchlistList.length})` : `Watchlist (${watchlistList.length})`], ['likes', isAr ? `المفضلة (${likedList.length})` : `Liked (${likedList.length})`], ['alerts', isAr ? `التنبيهات (${reminderItems.length})` : `Alerts (${reminderItems.length})`]].map(([sec, lbl]) => (
                 <button key={sec} type="button" onClick={() => setLibrarySection(sec)} className={`py-2 rounded-xl text-xs font-extrabold transition-all active:scale-95 ${librarySection === sec ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-400' : 'text-slate-600'}`}>{lbl}</button>
               ))}
             </div>
@@ -4255,7 +4235,7 @@ function WatchPickMain() {
             {hypeCountdownList.length > 0 && librarySection !== 'likes' && (
               <div className={`${glassCard} rounded-2xl p-3 space-y-2`}>
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-extrabold flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-amber-400" /><span>{isAr ? '⏳ العد التنازلي لأعمالك المنتظرة' : '⏳ Hype Countdown (Upcoming in Library)'}</span></div>
+                  <div className="text-xs font-extrabold flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-amber-400" /><span>{isAr ? 'العد التنازلي لأعمالك المنتظرة' : 'Hype Countdown (Upcoming in Library)'}</span></div>
                   <span className="text-[10.5px] font-bold text-amber-400">{hypeCountdownList.length}</span>
                 </div>
                 <div className="flex overflow-x-auto gap-2.5 pb-1 no-scrollbar">
@@ -4271,7 +4251,7 @@ function WatchPickMain() {
             )}
 
             <div className="flex overflow-x-auto gap-1.5 pb-1 no-scrollbar">
-              {[['all', isAr ? 'الكل' : 'All'], ['movie', isAr ? '🎬 أفلام' : '🎬 Movies'], ['tv', isAr ? '📺 مسلسلات' : '📺 Series'], ['myapps', isAr ? '✓ على منصاتي' : '✓ On My Apps'], ['unwatched', isAr ? '👁️ لم أشاهده' : '👁️ Unwatched']].map(([val, lbl]) => (
+              {[['all', isAr ? 'الكل' : 'All'], ['movie', isAr ? 'أفلام' : 'Movies'], ['tv', isAr ? 'مسلسلات' : 'Series'], ['myapps', isAr ? '✓ على منصاتي' : '✓ On My Apps'], ['unwatched', isAr ? 'لم أشاهده' : 'Unwatched']].map(([val, lbl]) => (
                 <button key={val} type="button" onClick={() => setLibraryFilter(val)} className={`px-3 py-1 rounded-full text-[11px] font-extrabold border shrink-0 transition-all active:scale-95 ${libraryFilter === val ? `bg-gradient-to-r ${accent.grad} text-white border-transparent shadow-sm` : isDark ? 'bg-[#0F1626]/80 border-white/[0.07] text-slate-300' : 'bg-white/85 border-slate-200/80 text-slate-700 shadow-sm'}`}>{lbl}</button>
               ))}
             </div>
@@ -4280,7 +4260,7 @@ function WatchPickMain() {
               <div className={`${glassCard} rounded-2xl p-10 text-center space-y-2`}>
                 <Bookmark className={`w-8 h-8 mx-auto ${isDark ? accent.textDark : accent.textLight}`} />
                 <div className="font-bold text-sm">{isAr ? 'القائمة فارغة حالياً' : 'Nothing saved here yet'}</div>
-                <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{isAr ? 'احفظ أفلامك ومسلسلاتك أو فعّل جرس التنبيه 🔔 ليصلك إشعار عند توفرها.' : 'Save movies & series or tap 🔔 Remind Me to track upcoming streaming drops.'}</div>
+                <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{isAr ? 'احفظ أفلامك ومسلسلاتك أو فعّل جرس التنبيه ليصلك إشعار عند توفرها.' : 'Save movies & series or tap Remind Me to track upcoming streaming drops.'}</div>
               </div>
             )}
           </div>
@@ -4425,7 +4405,7 @@ function WatchPickMain() {
         setFavoriteGenres={setFavoriteGenres}
         isDark={isDark}
         accent={accent}
-        onFinish={() => { setOnboarded(true); setOnboardingOpen(false); showToast(isAr ? '✨ تم تجهيز WatchPick حسب ذوقك!' : '✨ WatchPick is tailored to your taste!'); }}
+        onFinish={() => { setOnboarded(true); setOnboardingOpen(false); showToast(isAr ? 'تم تجهيز WatchPick حسب ذوقك!' : 'WatchPick is tailored to your taste!'); }}
       />
 
       <QuickSpinModal
@@ -4568,7 +4548,7 @@ if (ReactDOM.createRoot) {
             const title = notification.title || 'WatchPick';
             const body = notification.body || '';
             window.dispatchEvent(
-              new CustomEvent('cinelux-push-toast', {
+              new CustomEvent('watchpick-push-toast', {
                 detail: { message: body ? `${title}: ${body}` : title }
               })
             );
@@ -4583,4 +4563,3 @@ if (ReactDOM.createRoot) {
   </script>
 </body>
 </html>
-
