@@ -1,18 +1,12 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.soker.cinelux',
-  appName: 'WatchPick',
+  appId: 'com.cinelux.app',
+  appName: 'Cinelux',
   webDir: 'www',
-  android: {
-    backgroundColor: '#070B14'
-  },
-  plugins: {
-    SplashScreen: {
-      launchShowDuration: 0,
-      backgroundColor: '#070B14',
-      showSpinner: false
-    }
+  server: {
+    url: 'https://soker1907.github.io/Cinelux-android/www/',
+    cleartext: false
   }
 };
 
