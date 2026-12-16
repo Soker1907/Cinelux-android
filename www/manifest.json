@@ -1,12 +1,10 @@
 {
-  "name": "Cinelux — Movies, TV & Egypt Streaming",
-  "short_name": "Cinelux",
-  "description": "Personal Movie, TV & Egypt Streaming Companion",
+  "name": "WatchPick — Streaming Guide",
+  "short_name": "WatchPick",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#070B14",
-  "theme_color": "#0284C7",
+  "theme_color": "#070B14",
   "icons": [
     {
       "src": "icon-512.png",
