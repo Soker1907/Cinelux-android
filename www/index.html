@@ -5142,33 +5142,83 @@ function WatchPickMain() {
 
   useEffect(() => { setSelectedGenre(0); }, [mediaType]);
 
-  useEffect(() => {
+    useEffect(() => {
     let active = true;
     (async () => {
       try {
         const now = new Date();
-        const todayStr = now.toISOString().slice(0, 10);
-        const past45 = new Date(now.getTime() - 45 * 86400000).toISOString().slice(0, 10);
-        const tomorrowStr = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
-        const next150 = new Date(now.getTime() + 150 * 86400000).toISOString().slice(0, 10);
+        const past60 = new Date(now.getTime() - 60 * 86400000).toISOString().slice(0, 10);
+        const nearEndStr = new Date(now.getTime() + 3 * 86400000).toISOString().slice(0, 10);
+        const upcomingStartStr = new Date(now.getTime() + 4 * 86400000).toISOString().slice(0, 10);
+        const next180 = new Date(now.getTime() + 180 * 86400000).toISOString().slice(0, 10);
 
         const [regionalRes, arRes, nowPlayingRes, upcomingRegRes, upcomingArRes] = await Promise.all([
-          tmdbFetch('/discover/movie', { region: country, with_release_type: '2|3', 'release_date.gte': past45, 'release_date.lte': todayStr, sort_by: 'popularity.desc', language: 'en-US' }).catch(() => ({ results: [] })),
-          tmdbFetch('/discover/movie', { with_original_language: 'ar', ...(country === 'EG' ? { with_origin_country: 'EG' } : {}), 'primary_release_date.gte': past45, 'primary_release_date.lte': todayStr, sort_by: 'popularity.desc', language: 'en-US' }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/movie', {
+            region: country,
+            with_release_type: '2|3',
+            'release_date.gte': past60,
+            'release_date.lte': nearEndStr,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/movie', {
+            with_original_language: 'ar',
+            ...(country === 'EG' ? { with_origin_country: 'EG' } : {}),
+            'primary_release_date.gte': past60,
+            'primary_release_date.lte': nearEndStr,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
           tmdbFetch('/movie/now_playing', { region: country, language: 'en-US' }).catch(() => ({ results: [] })),
-          tmdbFetch('/discover/movie', { region: country, with_release_type: '2|3', 'release_date.gte': tomorrowStr, 'release_date.lte': next150, sort_by: 'popularity.desc', language: 'en-US' }).catch(() => ({ results: [] })),
-          tmdbFetch('/discover/movie', { with_original_language: 'ar', ...(country === 'EG' ? { with_origin_country: 'EG' } : {}), 'primary_release_date.gte': tomorrowStr, 'primary_release_date.lte': next150, sort_by: 'popularity.desc', language: 'en-US' }).catch(() => ({ results: [] }))
+          tmdbFetch('/discover/movie', {
+            region: country,
+            with_release_type: '2|3',
+            'release_date.gte': upcomingStartStr,
+            'release_date.lte': next180,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/movie', {
+            with_original_language: 'ar',
+            ...(country === 'EG' ? { with_origin_country: 'EG' } : {}),
+            'primary_release_date.gte': upcomingStartStr,
+            'primary_release_date.lte': next180,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          }).catch(() => ({ results: [] }))
         ]);
 
         const seen = new Set();
-        const list = [...(arRes?.results || []).slice(0, 6), ...(regionalRes?.results || []), ...(nowPlayingRes?.results || [])]
-          .filter((r) => { if (!r?.poster_path || !r?.id || seen.has(r.id)) return false; seen.add(r.id); return true; })
-          .map((r) => normalizeMedia(r, 'movie')).filter((m) => !isFutureRelease(m)).slice(0, 22);
+        const list = [
+          ...(arRes?.results || []).slice(0, 6),
+          ...(regionalRes?.results || []),
+          ...(nowPlayingRes?.results || [])
+        ]
+          .filter((r) => {
+            if (!r?.poster_path || !r?.id || seen.has(r.id)) return false;
+            seen.add(r.id);
+            return true;
+          })
+          .map((r) => normalizeMedia(r, 'movie'))
+          .filter((m) => {
+            const diff = getReleaseDiffDays(m.releaseDate);
+            return diff === null || diff <= 3;
+          })
+          .slice(0, 26);
 
         const seenUp = new Set();
         const upcomingList = [...(upcomingArRes?.results || []).slice(0, 6), ...(upcomingRegRes?.results || [])]
-          .filter((r) => { if (!r?.poster_path || !r?.id || seenUp.has(r.id)) return false; seenUp.add(r.id); return true; })
-          .map((r) => normalizeMedia(r, 'movie')).filter((m) => isFutureRelease(m)).slice(0, 24);
+          .filter((r) => {
+            if (!r?.poster_path || !r?.id || seenUp.has(r.id)) return false;
+            seenUp.add(r.id);
+            return true;
+          })
+          .map((r) => normalizeMedia(r, 'movie'))
+          .filter((m) => {
+            const diff = getReleaseDiffDays(m.releaseDate);
+            return diff !== null && diff > 3;
+          })
+          .slice(0, 24);
 
         if (active) {
           const final = list.length > 0 ? list : FALLBACK_CATALOG.filter((i) => i.mediaType === 'movie');
@@ -5177,7 +5227,9 @@ function WatchPickMain() {
           setCinemaIdsSet(new Set(final.map((m) => m.id)));
           hydrateProviders(final);
         }
-      } catch { if (active) setCinemaList(FALLBACK_CATALOG.filter((i) => i.mediaType === 'movie')); }
+      } catch {
+        if (active) setCinemaList(FALLBACK_CATALOG.filter((i) => i.mediaType === 'movie'));
+      }
     })();
     return () => { active = false; };
   }, [country, hydrateProviders]);
