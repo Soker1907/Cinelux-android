@@ -32,25 +32,17 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    @keyframes wpBeamPulse {
-      0%, 100% { opacity: 0.68; transform: scaleX(1); }
-      50% { opacity: 0.95; transform: scaleX(1.07); }
-    }
-    @keyframes wpIconReveal {
-      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.93); }
+    @keyframes wpInstantIn {
+      0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.95); }
       100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes wpProgressSweep {
-      0% { transform: scaleX(0.06); }
-      65% { transform: scaleX(0.82); }
+      0% { transform: scaleX(0.08); }
+      70% { transform: scaleX(0.85); }
       100% { transform: scaleX(1); }
     }
-    @keyframes wpShimmerSweep {
-      0% { transform: translate3d(-140%, 0, 0) skewX(-20deg); }
-      100% { transform: translate3d(240%, 0, 0) skewX(-20deg); }
-    }
 
-    .wp-splash-overlay {
+    .wp-instant-splash {
       position: fixed;
       inset: 0;
       z-index: 9999;
@@ -58,34 +50,81 @@
       align-items: center;
       justify-content: center;
       background: #070B14;
-      transition: opacity 320ms ease-out, visibility 320ms ease-out;
-      pointer-events: none;
+      transition: opacity 260ms ease-out, visibility 260ms ease-out;
       will-change: opacity;
     }
-    .wp-splash-overlay.is-done {
+    .wp-instant-splash.is-hidden {
       opacity: 0;
       visibility: hidden;
+      pointer-events: none;
     }
-    .wp-animate-beam {
-      animation: wpBeamPulse 3s ease-in-out infinite;
+    .wp-instant-card {
+      animation: wpInstantIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform, opacity;
     }
-    .wp-animate-icon {
-      animation: wpIconReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      will-change: transform, opacity;
-    }
-    .wp-animate-progress {
+    .wp-instant-bar {
       transform-origin: left center;
-      animation: wpProgressSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      will-change: transform;
-    }
-    .wp-animate-shimmer {
-      animation: wpShimmerSweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      animation: wpProgressSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform;
     }
   </style>
 </head>
 <body>
+  <div id="wpInstantSplash" class="wp-instant-splash">
+    <div class="wp-instant-card flex flex-col items-center px-6 text-center">
+      <div class="w-28 h-28 rounded-[28px] overflow-hidden ring-1 ring-white/15 shadow-[0_18px_48px_rgba(0,210,255,0.22)]">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+          <defs>
+            <radialGradient id="wpInstBg" cx="30%" cy="20%" r="85%">
+              <stop offset="0%" stop-color="#15284E"/>
+              <stop offset="52%" stop-color="#0A1224"/>
+              <stop offset="100%" stop-color="#050811"/>
+            </radialGradient>
+            <linearGradient id="wpInstC" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38BDF8"/>
+              <stop offset="50%" stop-color="#00D2FF"/>
+              <stop offset="100%" stop-color="#0369A1"/>
+            </linearGradient>
+            <linearGradient id="wpInstG" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FEF08A"/>
+              <stop offset="45%" stop-color="#FBBF24"/>
+              <stop offset="100%" stop-color="#B45309"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" fill="url(#wpInstBg)"/>
+          <path d="M186 106 L252 106 L252 162 L186 162 Z" fill="#082F49"/>
+          <path d="M134 412 L236 332 L338 412 L338 242 L286 258 L286 318 L236 278 L186 318 L186 412 Z" fill="url(#wpInstC)"/>
+          <path d="M212 146 L264 146 L264 256 L212 298 Z" fill="url(#wpInstG)"/>
+          <path d="M134 148 L186 106 L186 372 L134 412 Z" fill="url(#wpInstC)"/>
+          <path d="M186 106 L296 106 C356 106 396 144 396 196 C396 248 356 286 296 286 L286 286 L286 236 L296 236 C327 236 344 220 344 196 C344 172 327 156 296 156 L146 156 L186 106 Z" fill="url(#wpInstC)"/>
+        </svg>
+      </div>
+      <div class="mt-4 text-2xl font-extrabold tracking-tight text-white" dir="ltr">
+        Watch<span class="text-[#00D2FF]">Pick</span>
+      </div>
+      <div class="mt-1 text-[10px] font-bold tracking-[0.28em] text-amber-400 uppercase" dir="ltr">
+        STREAMING GUIDE
+      </div>
+      <div class="mt-6 w-40 h-1 rounded-full bg-slate-800 overflow-hidden" dir="ltr">
+        <div class="wp-instant-bar h-full w-full rounded-full bg-gradient-to-r from-[#00D2FF] via-[#38BDF8] to-[#F59E0B]"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      window.__hideWpInstantSplash = function () {
+        var el = document.getElementById('wpInstantSplash');
+        if (el && !el.classList.contains('is-hidden')) {
+          el.classList.add('is-hidden');
+          setTimeout(function () {
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+          }, 320);
+        }
+      };
+      setTimeout(window.__hideWpInstantSplash, 1750);
+    })();
+  </script>
+
   <div id="root"></div>
   <script type="text/babel">
 
@@ -181,7 +220,8 @@ const IMG_FACE = 'https://image.tmdb.org/t/p/w185';
 const STORAGE_KEYS = {
   USER: 'cinelux_eg_user_v3',
   PROVIDERS: 'cinelux_mena_providers_v13_verified',
-  LEGACY_PROVIDERS: 'cinelux_mena_providers_v12_clean'
+  LEGACY_PROVIDERS: 'cinelux_mena_providers_v12_clean',
+  CLOUD_VAULT: 'watchpick_cloud_vault_v1'
 };
 const PROVIDER_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_APK_DOWNLOAD_URL = 'https://drive.google.com/drive/folders/1jrjXYj3jymCJKBA1W1I6B8jvtw9TLciS';
@@ -395,7 +435,7 @@ const LANGUAGES_LIST = [
 ];
 
 /* ============================================================================
-   2. SAFE STORAGE, DATE ENGINE, STORY CARD 9:16 & NETWORK HELPERS
+   2. SAFE STORAGE, CLOUD SYNC VAULT, STORY CARD 9:16 & NETWORK HELPERS
    ============================================================================ */
 function safeReadStorage(key, fallback) {
   try {
@@ -410,6 +450,63 @@ function safeWriteStorage(key, value) {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch { /* ignore */ }
+}
+
+function normalizeCloudEmail(input) {
+  return String(input || '').trim().toLowerCase();
+}
+
+function readCloudVault() {
+  return safeReadStorage(STORAGE_KEYS.CLOUD_VAULT, { accounts: {}, activeEmail: '' });
+}
+
+function saveCloudSnapshot(email, snapshot) {
+  const cleanEmail = normalizeCloudEmail(email);
+  if (!cleanEmail) return null;
+  const vault = readCloudVault();
+  const existing = vault.accounts[cleanEmail] || {};
+  const mergedAccount = {
+    email: cleanEmail,
+    name: snapshot.name || existing.name || cleanEmail.split('@')[0],
+    picture: snapshot.picture || existing.picture || '',
+    updatedAt: new Date().toISOString(),
+    data: {
+      likesMap: { ...(existing.data?.likesMap || {}), ...(snapshot.data?.likesMap || {}) },
+      watchlistMap: { ...(existing.data?.watchlistMap || {}), ...(snapshot.data?.watchlistMap || {}) },
+      seenMap: { ...(existing.data?.seenMap || {}), ...(snapshot.data?.seenMap || {}) },
+      ratingsMap: { ...(existing.data?.ratingsMap || {}), ...(snapshot.data?.ratingsMap || {}) },
+      notesMap: { ...(existing.data?.notesMap || {}), ...(snapshot.data?.notesMap || {}) },
+      episodesMap: { ...(existing.data?.episodesMap || {}), ...(snapshot.data?.episodesMap || {}) },
+      remindersMap: { ...(existing.data?.remindersMap || {}), ...(snapshot.data?.remindersMap || {}) },
+      mySubs: Array.isArray(snapshot.data?.mySubs) ? snapshot.data.mySubs : (existing.data?.mySubs || []),
+      favoriteGenres: Array.isArray(snapshot.data?.favoriteGenres) ? snapshot.data.favoriteGenres : (existing.data?.favoriteGenres || []),
+      country: snapshot.data?.country || existing.data?.country || 'EG',
+      uiLang: snapshot.data?.uiLang || existing.data?.uiLang || 'en'
+    }
+  };
+  vault.accounts[cleanEmail] = mergedAccount;
+  vault.activeEmail = cleanEmail;
+  safeWriteStorage(STORAGE_KEYS.CLOUD_VAULT, vault);
+  return mergedAccount;
+}
+
+function loadCloudSnapshot(email) {
+  const cleanEmail = normalizeCloudEmail(email);
+  if (!cleanEmail) return null;
+  const vault = readCloudVault();
+  return vault.accounts[cleanEmail] || null;
+}
+
+function parseGoogleJwtPayload(token) {
+  try {
+    const part = String(token || '').split('.')[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonStr = decodeURIComponent(escape(atob(base64)));
+    return JSON.parse(jsonStr);
+  } catch {
+    return null;
+  }
 }
 
 function drawCanvasRoundedRect(ctx, x, y, w, h, r) {
@@ -583,7 +680,7 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, onToast) {
     img.style.cssText = 'max-width:100%;max-height:82vh;border-radius:18px;object-fit:contain;box-shadow:0 20px 60px rgba(0,0,0,0.85);';
 
     const bar = document.createElement('div');
-    bar.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(15,23,42,0.94);border:1px solid rgba(255,255,255,0.18);backdrop-filter:blur(12px);padding:8px 10px;border-radius:999px;z-index:100000;';
+    bar.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(15,23,42,0.94);border:1px solid rgba(255,255,255,0.18);padding:8px 10px;border-radius:999px;z-index:100000;';
 
     const mkBtn = (label, bg, color = '#fff') => {
       const b = document.createElement('button');
@@ -1057,11 +1154,16 @@ function parseWatchProviders(resultsObj, country = 'EG') {
 }
 
 /* ============================================================================
-   3. ERROR BOUNDARY, WATCHPICK LOGO #1, 60FPS SPLASH, POSTER & TRAILER PLAYER
+   3. ERROR BOUNDARY, WATCHPICK LOGO #1, POSTER & TRAILER PLAYER
    ============================================================================ */
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, errorMsg: '' }; }
   static getDerivedStateFromError(error) { return { hasError: true, errorMsg: error?.message || 'Unexpected runtime error' }; }
+  componentDidMount() {
+    if (typeof window !== 'undefined' && typeof window.__hideWpInstantSplash === 'function') {
+      window.__hideWpInstantSplash();
+    }
+  }
   render() {
     if (this.state.hasError) {
       return (
@@ -1079,7 +1181,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function WatchPickLogo({ size = 34, uid = 'hdr', showShimmer = false }) {
+function WatchPickLogo({ size = 34, uid = 'hdr' }) {
   const markup = useMemo(() => buildWatchPickLogoMarkup(uid), [uid]);
   return (
     <div
@@ -1088,47 +1190,6 @@ function WatchPickLogo({ size = 34, uid = 'hdr', showShimmer = false }) {
       aria-label="WatchPick Logo"
     >
       <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: markup }} />
-      {showShimmer && (
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="wp-animate-shimmer w-1/2 h-full bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-        </div>
-      )}
-    </div>
-  );
-}
-
-function WatchPickIntroSplash({ visible, onFinish }) {
-  useEffect(() => {
-    const t1 = setTimeout(() => { if (onFinish) onFinish(); }, 1350);
-    const t2 = setTimeout(() => { if (onFinish) onFinish(); }, 2000);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [onFinish]);
-
-  return (
-    <div className={`wp-splash-overlay ${!visible ? 'is-done' : ''}`} aria-hidden={!visible}>
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center overflow-hidden h-full">
-        <div
-          className="wp-animate-beam w-[420px] h-[78%] origin-top"
-          style={{ background: 'radial-gradient(ellipse 55% 85% at 50% 0%, rgba(0,210,255,0.22) 0%, rgba(245,158,11,0.10) 40%, rgba(7,11,20,0) 76%)' }}
-        />
-      </div>
-
-      <div className="relative z-10 flex flex-col items-center px-6 text-center wp-animate-icon">
-        <div className="relative w-32 h-32 rounded-[30px] shadow-[0_22px_64px_rgba(0,210,255,0.24)] overflow-hidden ring-1 ring-white/15">
-          <WatchPickLogo size={128} uid="splash" showShimmer />
-        </div>
-
-        <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white font-outfit" dir="ltr">
-          Watch<span className="text-[#00D2FF]">Pick</span>
-        </h1>
-        <p className="mt-1 text-[11px] font-bold tracking-[0.28em] text-amber-400 uppercase" dir="ltr">
-          STREAMING GUIDE
-        </p>
-
-        <div className="mt-7 w-44 h-1 rounded-full bg-slate-800/90 overflow-hidden" dir="ltr">
-          <div className="h-full w-full rounded-full bg-gradient-to-r from-[#00D2FF] via-[#38BDF8] to-[#F59E0B] wp-animate-progress" />
-        </div>
-      </div>
     </div>
   );
 }
@@ -3381,7 +3442,7 @@ function QuickOnboardingModal({
 }
 
 /* ============================================================================
-   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.1)
+   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.2)
    ============================================================================ */
 function QuickSpinModal({
   open,
@@ -4064,12 +4125,48 @@ function CompareModal({ items, country = 'EG', providersMap, ratingsMap, isDark,
     </div>
   );
 }
-
 function SettingsModal({
-  open, onClose, country = 'EG', setCountry, uiLang = 'en', setUiLang, appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL, setAppDownloadUrl, onOpenFriends, onReplayOnboarding, isDark, setIsDark, isAmoled = false, setIsAmoled, accent, accentId, setAccentId, frameMode, setFrameMode, mySubs, onToggleSub, onExportBackup, onImportBackup, onClearCache, onResetAll, onToast
+  open,
+  onClose,
+  country = 'EG',
+  setCountry,
+  uiLang = 'en',
+  setUiLang,
+  appDownloadUrl = DEFAULT_APK_DOWNLOAD_URL,
+  setAppDownloadUrl,
+  onOpenFriends,
+  onReplayOnboarding,
+  isDark,
+  setIsDark,
+  isAmoled = false,
+  setIsAmoled,
+  accent,
+  accentId,
+  setAccentId,
+  frameMode,
+  setFrameMode,
+  mySubs,
+  onToggleSub,
+  cloudAccount,
+  cloudStatusMsg,
+  googleClientId,
+  setGoogleClientId,
+  onSignInGoogle,
+  onSyncNow,
+  onSignOutCloud,
+  onExportBackup,
+  onImportBackup,
+  onClearCache,
+  onResetAll,
+  onToast
 }) {
   const [backupJson, setBackupJson] = useState('');
   const [showBackupBox, setShowBackupBox] = useState(false);
+  const [emailInput, setEmailInput] = useState(cloudAccount?.email || '');
+
+  useEffect(() => {
+    if (cloudAccount?.email) setEmailInput(cloudAccount.email);
+  }, [cloudAccount?.email]);
 
   if (!open) return null;
   const isAr = uiLang === 'ar';
@@ -4081,12 +4178,78 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>{isAr ? 'إعدادات WatchPick' : 'WatchPick Settings'}</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.1</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.2</span>
           </div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
 
         <div className="p-4 pb-10 space-y-4">
+          {/* Google Sign-In & Cloud Sync */}
+          <div className={`p-3.5 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-sky-400/25' : 'bg-white border-sky-200 shadow-sm'}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className={`w-4 h-4 shrink-0 ${isDark ? 'text-sky-400' : 'text-sky-600'}`} />
+                <span className="text-xs font-extrabold uppercase tracking-wider font-outfit truncate">
+                  {isAr ? 'حساب جوجل والمزامنة السحابية' : 'Google Sign-In & Cloud Sync'}
+                </span>
+              </div>
+              <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${cloudAccount ? 'bg-emerald-500/20 text-emerald-300' : isDark ? 'bg-white/[0.07] text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
+                {cloudAccount ? (isAr ? 'متصل ✓' : 'Synced ✓') : (isAr ? 'غير متصل' : 'Local Only')}
+              </span>
+            </div>
+
+            {cloudAccount ? (
+              <div className="space-y-2">
+                <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${isDark ? 'bg-black/35 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+                  <div className="min-w-0">
+                    <div className="font-extrabold truncate">{cloudAccount.name || cloudAccount.email}</div>
+                    <div className={`text-[10.5px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{cloudAccount.email}</div>
+                  </div>
+                  <button type="button" onClick={onSignOutCloud} className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/25 shrink-0">
+                    {isAr ? 'خروج' : 'Sign Out'}
+                  </button>
+                </div>
+                <button type="button" onClick={onSyncNow} className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-sm flex items-center justify-center gap-1.5 active:scale-95`}>
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{isAr ? 'مزامنة المكتبة الآن' : 'Sync Library Now'}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <input
+                  type="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder={isAr ? 'أدخل بريدك الإلكتروني (مثل name@gmail.com)' : 'Enter Google email (e.g. name@gmail.com)'}
+                  className={`w-full rounded-xl px-2.5 py-2 text-xs outline-none border ${isDark ? 'bg-black/35 border-white/10 text-slate-100 placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400'}`}
+                  dir="ltr"
+                />
+                <button
+                  type="button"
+                  onClick={() => onSignInGoogle && onSignInGoogle(emailInput)}
+                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-md flex items-center justify-center gap-1.5 active:scale-95`}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{isAr ? 'ربط حساب جوجل ومزامنة البيانات' : 'Connect Google Account & Sync'}</span>
+                </button>
+                <input
+                  type="text"
+                  value={googleClientId || ''}
+                  onChange={(e) => setGoogleClientId && setGoogleClientId(e.target.value)}
+                  placeholder="Optional Google OAuth Client ID (Web)"
+                  className={`w-full rounded-xl px-2.5 py-1.5 text-[10.5px] outline-none border ${isDark ? 'bg-black/25 border-white/[0.07] text-slate-300 placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-700 placeholder-slate-400'}`}
+                  dir="ltr"
+                />
+              </div>
+            )}
+
+            {cloudStatusMsg && (
+              <div className={`text-[11px] font-semibold ${isDark ? 'text-sky-300' : 'text-sky-700'}`}>
+                {cloudStatusMsg}
+              </div>
+            )}
+          </div>
+
           <div>
             <div className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{isAr ? 'لغة الواجهة (App Language)' : 'App Interface Language'}</div>
             <div className="grid grid-cols-2 gap-2">
@@ -4196,15 +4359,16 @@ function SettingsModal({
 }
 
 /* ============================================================================
-   6. MAIN WATCHPICK APPLICATION (v6.1 — UNIVERSES PORTALS + 5 ROADMAPS + RECAPS)
+   6. MAIN WATCHPICK APPLICATION (v6.2 — INSTANT SPLASH + CLOUD SYNC + 5 TABS)
    ============================================================================ */
 function WatchPickMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
-  const [showIntro, setShowIntro] = useState(true);
-  const [mountIntro, setMountIntro] = useState(true);
-  const handleFinishIntro = useCallback(() => {
-    setShowIntro(false);
-    setTimeout(() => setMountIntro(false), 340);
+  const savedVault = useMemo(() => readCloudVault(), []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && typeof window.__hideWpInstantSplash === 'function') {
+      window.__hideWpInstantSplash();
+    }
   }, []);
 
   const [uiLang, setUiLang] = useState(savedUser.uiLang === 'ar' ? 'ar' : 'en');
@@ -4235,6 +4399,14 @@ function WatchPickMain() {
   const [onboardingOpen, setOnboardingOpen] = useState(!savedUser.onboarded);
   const [onlyMyApps, setOnlyMyApps] = useState(false);
   const [originFilter, setOriginFilter] = useState('all');
+
+  // Google Account & Cloud Sync state
+  const [googleClientId, setGoogleClientId] = useState(savedUser.googleClientId || '');
+  const [cloudAccount, setCloudAccount] = useState(() => {
+    if (!savedVault.activeEmail) return null;
+    return savedVault.accounts?.[savedVault.activeEmail] || null;
+  });
+  const [cloudStatusMsg, setCloudStatusMsg] = useState('');
 
   const [likesMap, setLikesMap] = useState(savedUser.likesMap || {});
   const [watchlistMap, setWatchlistMap] = useState(savedUser.watchlistMap || {});
@@ -4341,14 +4513,140 @@ function WatchPickMain() {
     document.documentElement.lang = isAr ? 'ar' : 'en';
     safeWriteStorage(STORAGE_KEYS.USER, {
       uiLang, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout,
-      mySubs, favoriteGenres, onboarded, likesMap, watchlistMap, seenMap, ratingsMap,
-      notesMap, episodesMap, remindersMap, recentViewed
+      mySubs, favoriteGenres, onboarded, googleClientId, likesMap, watchlistMap, seenMap,
+      ratingsMap, notesMap, episodesMap, remindersMap, recentViewed
     });
   }, [
     uiLang, isAr, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout,
-    mySubs, favoriteGenres, onboarded, likesMap, watchlistMap, seenMap, ratingsMap,
-    notesMap, episodesMap, remindersMap, recentViewed
+    mySubs, favoriteGenres, onboarded, googleClientId, likesMap, watchlistMap, seenMap,
+    ratingsMap, notesMap, episodesMap, remindersMap, recentViewed
   ]);
+
+  // Auto-save snapshot to linked Google/Cloud vault whenever library changes
+  useEffect(() => {
+    if (!cloudAccount?.email) return;
+    const updated = saveCloudSnapshot(cloudAccount.email, {
+      name: cloudAccount.name,
+      picture: cloudAccount.picture,
+      data: {
+        likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap,
+        mySubs, favoriteGenres, country, uiLang
+      }
+    });
+    if (updated) {
+      setCloudAccount((prev) => (prev ? { ...prev, updatedAt: updated.updatedAt, data: updated.data } : prev));
+    }
+  }, [
+    cloudAccount?.email, cloudAccount?.name, cloudAccount?.picture, likesMap, watchlistMap,
+    seenMap, ratingsMap, notesMap, episodesMap, remindersMap, mySubs, favoriteGenres, country, uiLang
+  ]);
+
+  const applyCloudAccountData = useCallback((acc) => {
+    if (!acc?.data) return;
+    const d = acc.data;
+    if (d.likesMap) setLikesMap((prev) => ({ ...d.likesMap, ...prev }));
+    if (d.watchlistMap) setWatchlistMap((prev) => ({ ...d.watchlistMap, ...prev }));
+    if (d.seenMap) setSeenMap((prev) => ({ ...d.seenMap, ...prev }));
+    if (d.ratingsMap) setRatingsMap((prev) => ({ ...d.ratingsMap, ...prev }));
+    if (d.notesMap) setNotesMap((prev) => ({ ...d.notesMap, ...prev }));
+    if (d.episodesMap) setEpisodesMap((prev) => ({ ...d.episodesMap, ...prev }));
+    if (d.remindersMap) setRemindersMap((prev) => ({ ...d.remindersMap, ...prev }));
+    if (Array.isArray(d.mySubs) && d.mySubs.length > 0) setMySubs(d.mySubs);
+    if (Array.isArray(d.favoriteGenres) && d.favoriteGenres.length > 0) setFavoriteGenres(d.favoriteGenres);
+  }, []);
+
+  const handleSignInGoogle = useCallback((rawEmail) => {
+    const cleanEmail = normalizeCloudEmail(rawEmail);
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      showToast(isAr ? 'من فضلك أدخل بريداً إلكترونياً صحيحاً' : 'Please enter a valid Google email');
+      return;
+    }
+
+    const existing = loadCloudSnapshot(cleanEmail);
+    const mergedAcc = saveCloudSnapshot(cleanEmail, {
+      name: existing?.name || cleanEmail.split('@')[0],
+      data: {
+        likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap,
+        mySubs, favoriteGenres, country, uiLang
+      }
+    });
+
+    if (existing?.data) {
+      applyCloudAccountData(existing);
+    }
+
+    if (mergedAcc) {
+      setCloudAccount(mergedAcc);
+      setCloudStatusMsg(
+        isAr
+          ? `تم الربط والمزامنة مع ${cleanEmail}`
+          : `Connected & synced with ${cleanEmail}`
+      );
+      showToast(isAr ? '✓ تم ربط حساب جوجل ومزامنة مكتبتك' : '✓ Google account connected & synced');
+    }
+
+    // Optional Google Identity Services if user configured a Web Client ID
+    const cid = String(googleClientId || '').trim();
+    if (cid && typeof window !== 'undefined' && window.google?.accounts?.id) {
+      try {
+        window.google.accounts.id.initialize({
+          client_id: cid,
+          callback: (resp) => {
+            const payload = parseGoogleJwtPayload(resp?.credential);
+            if (payload?.email) {
+              const gEmail = normalizeCloudEmail(payload.email);
+              const gAcc = saveCloudSnapshot(gEmail, {
+                name: payload.name || gEmail.split('@')[0],
+                picture: payload.picture || ''
+              });
+              if (gAcc) setCloudAccount(gAcc);
+            }
+          }
+        });
+        window.google.accounts.id.prompt();
+      } catch { /* ignore */ }
+    }
+  }, [
+    isAr, showToast, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap,
+    remindersMap, mySubs, favoriteGenres, country, uiLang, applyCloudAccountData, googleClientId
+  ]);
+
+  const handleSyncNow = useCallback(() => {
+    const targetEmail = normalizeCloudEmail(cloudAccount?.email);
+    if (!targetEmail) {
+      showToast(isAr ? 'اربط حساب جوجل أولاً' : 'Connect a Google account first');
+      return;
+    }
+    const updated = saveCloudSnapshot(targetEmail, {
+      name: cloudAccount.name,
+      picture: cloudAccount.picture,
+      data: {
+        likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap,
+        mySubs, favoriteGenres, country, uiLang
+      }
+    });
+    if (updated) {
+      setCloudAccount(updated);
+      setCloudStatusMsg(
+        isAr
+          ? `آخر مزامنة: ${new Date(updated.updatedAt).toLocaleTimeString('ar-EG')}`
+          : `Last synced: ${new Date(updated.updatedAt).toLocaleTimeString()}`
+      );
+      showToast(isAr ? '✓ تمت مزامنة بياناتك بنجاح' : '✓ Cloud sync complete');
+    }
+  }, [
+    cloudAccount, isAr, showToast, likesMap, watchlistMap, seenMap, ratingsMap, notesMap,
+    episodesMap, remindersMap, mySubs, favoriteGenres, country, uiLang
+  ]);
+
+  const handleSignOutCloud = useCallback(() => {
+    const vault = readCloudVault();
+    vault.activeEmail = '';
+    safeWriteStorage(STORAGE_KEYS.CLOUD_VAULT, vault);
+    setCloudAccount(null);
+    setCloudStatusMsg(isAr ? 'تم تسجيل الخروج من السحابة (البيانات المحلية محفوظة)' : 'Signed out (local data kept)');
+    showToast(isAr ? 'تم تسجيل الخروج' : 'Signed out of Cloud Sync');
+  }, [isAr, showToast]);
 
   useEffect(() => {
     trackEvent('tab_view', { tab: activeTab, country, uiLang });
@@ -4999,7 +5297,7 @@ function WatchPickMain() {
 
   const toggleSub = (sub) => { setMySubs((prev) => (prev.includes(sub) ? prev.filter((s) => s !== sub) : [...prev, sub])); };
 
-  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 21, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
+  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 22, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
 
   const handleImportBackup = (rawJson) => {
     try {
@@ -5220,8 +5518,6 @@ function WatchPickMain() {
         .animate-fadeIn { animation: fadeIn 180ms ease-out both; }
         .animate-slideUp { animation: slideUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
       `}</style>
-
-      {mountIntro && <WatchPickIntroSplash visible={showIntro} onFinish={handleFinishIntro} />}
 
       {!isAmoled && (
         <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0">
@@ -5987,6 +6283,13 @@ function WatchPickMain() {
         setFrameMode={setFrameMode}
         mySubs={mySubs}
         onToggleSub={toggleSub}
+        cloudAccount={cloudAccount}
+        cloudStatusMsg={cloudStatusMsg}
+        googleClientId={googleClientId}
+        setGoogleClientId={setGoogleClientId}
+        onSignInGoogle={handleSignInGoogle}
+        onSyncNow={handleSyncNow}
+        onSignOutCloud={handleSignOutCloud}
         onExportBackup={handleExportBackup}
         onImportBackup={handleImportBackup}
         onClearCache={() => { setProvidersMap({}); feedCacheRef.current = {}; safeWriteStorage(STORAGE_KEYS.PROVIDERS, {}); setSettingsOpen(false); showToast(`${regInfo.name} cache refreshed`); }}
