@@ -1,4 +1,4 @@
-name: Build Cinelux Android APK
+name: Build WatchPick Android APK
 
 on:
   push:
@@ -42,9 +42,7 @@ jobs:
             cp www/icon-512.png assets/icon-only.png
             cp www/icon-512.png assets/icon-foreground.png
             cp www/icon-512.png assets/icon-background.png
-            cp www/icon-512.png assets/splash.png
-            cp www/icon-512.png assets/splash-dark.png
-            npx capacitor-assets generate --android
+            npx capacitor-assets generate --android --iconBackgroundColor '#070B14'
           fi
 
       - name: Copy google-services.json to Android app folder
@@ -67,5 +65,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Cinelux-APK
+          name: WatchPick-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
