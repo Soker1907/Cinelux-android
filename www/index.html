@@ -3509,7 +3509,7 @@ function QuickOnboardingModal({
   const isAr = uiLang === 'ar';
 
   const toggleFavGenre = (id) => {
-    setFavoriteGenres((prev) => prev.includes(id) ? prev.filter((g) => g !== id) : prev.length >= 4 ? [...prev.slice(1), id] : [...prev, id]);
+    setFavoriteGenres((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
   };
 
   return (
@@ -3603,7 +3603,7 @@ function QuickOnboardingModal({
 
         {step === 3 && (
           <div className="space-y-3.5">
-            <h3 className="text-base font-extrabold font-outfit">{isAr ? 'اختر 4 تصنيفات مفضلة' : 'Pick Up to 4 Favorite Genres'}</h3>
+            <h3 className="text-base font-extrabold font-outfit">{isAr ? 'اختر التصنيفات اللي بتحبها' : 'Pick Your Favorite Genres'}</h3>
             <div className="flex flex-wrap gap-1.5">
               {ALL_GENRES_LIST.map((g) => (
                 <button
@@ -3641,7 +3641,7 @@ function QuickOnboardingModal({
 }
 
 /* ============================================================================
-   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.5)
+   5. QUICK SPIN / BLIND PICK, FRIENDS, TONIGHT, COMPARE & SETTINGS (v6.6)
    ============================================================================ */
 function QuickSpinModal({
   open,
@@ -4378,7 +4378,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>{isAr ? 'إعدادات WatchPick' : 'WatchPick Settings'}</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.5</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.6</span>
           </div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
@@ -4568,7 +4568,7 @@ function SettingsModal({
 }
 
 /* ============================================================================
-   6. MAIN WATCHPICK APPLICATION (v6.5 — STARTUP SIGN UP/IN + CLOUD SYNC + 5 TABS)
+   6. MAIN WATCHPICK APPLICATION (v6.6 — RATING-DRIVEN AI + CARD FIT + 5 TABS)
    ============================================================================ */
 function WatchPickMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
@@ -5074,7 +5074,7 @@ function WatchPickMain() {
       universeSort === 'primary_release_date.desc' && universeMediaType === 'tv'
         ? 'first_air_date.desc'
         : universeSort;
-    const cKey = `uni_v65_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
+    const cKey = `uni_v66_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
     if (feedCacheRef.current[cKey]) {
       setUniverseList(feedCacheRef.current[cKey]);
       return undefined;
@@ -5439,49 +5439,227 @@ function WatchPickMain() {
   const likedList = useMemo(() => Object.values(likesMap), [likesMap]);
   const watchlistList = useMemo(() => Object.values(watchlistMap), [watchlistMap]);
 
+  // Rating-driven For You AI engine: prioritizes titles rated high (7+ / 8–10),
+  // discounts low-rated titles, and combines watched history + likes + genres.
   useEffect(() => {
     if (activeTab !== 'foryou') return undefined;
     let active = true;
     (async () => {
       try {
-        if (likedList.length === 0) {
-          const gIds = favoriteGenres.length > 0 ? favoriteGenres : [878, 53, 28];
-          const res = await tmdbFetch('/discover/movie', { region: country, watch_region: country, with_genres: gIds.join('|'), sort_by: 'popularity.desc', 'vote_count.gte': 150, 'vote_average.gte': 7.0, language: 'en-US' });
-          const list = (res?.results || []).filter((r) => r?.poster_path).slice(0, 14).map((r) => normalizeMedia(r, 'movie'))
-            .filter((m) => !seenMap[itemKey(m.mediaType, m.id)])
-            .map((m) => {
-              const pct = Math.min(97, Math.max(82, Math.round(76 + (m.rating || 7) * 2.3)));
-              return { item: m, pct, reason: isAr ? `توافق ${pct}% • بناءً على تصنيفاتك المفضلة` : `${pct}% Match • Tailored from your Quick Setup genres` };
-            });
-          if (active) { setAiRecs(list); hydrateProviders(list.map((x) => x.item)); }
-          return;
-        }
-        const rankedSeeds = [...likedList].sort((a, b) => (ratingsMap[itemKey(b.mediaType, b.id)] || b.rating || 0) - (ratingsMap[itemKey(a.mediaType, a.id)] || a.rating || 0)).slice(0, 4);
-        const batches = await Promise.all(
-          rankedSeeds.map((seed) =>
-            tmdbFetch(`/${seed.mediaType === 'tv' ? 'tv' : 'movie'}/${seed.id}/recommendations`, { language: 'en-US' })
-              .then((d) => ({ seed, list: d?.results || [] })).catch(() => ({ seed, list: [] }))
-          )
+        const knownCatalogMap = new Map();
+        [
+          ...likedList,
+          ...watchlistList,
+          ...(recentViewed || []),
+          ...trendingList,
+          ...popularList,
+          ...exploreList
+        ].forEach((it) => {
+          if (it?.id) knownCatalogMap.set(itemKey(it.mediaType, it.id), it);
+        });
+
+        const ratedEntries = Object.entries(ratingsMap || {})
+          .filter(([, score]) => Number(score) > 0)
+          .map(([k, score]) => {
+            const [mt, idStr] = k.split('_');
+            const numId = Number(idStr);
+            const item = knownCatalogMap.get(k) || {
+              id: numId,
+              mediaType: mt === 'tv' ? 'tv' : 'movie',
+              title: `Title #${numId}`,
+              genreIds: [],
+              genres: []
+            };
+            return { key: k, item, score: Number(score) };
+          })
+          .filter((x) => x.item.id > 0);
+
+        const highRatedSeeds = ratedEntries
+          .filter((x) => x.score >= 7)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 7);
+
+        const lowRatedKeys = new Set(
+          ratedEntries.filter((x) => x.score <= 5).map((x) => x.key)
         );
-        const map = new Map();
-        batches.forEach(({ seed, list }) => {
-          list.filter((r) => r?.poster_path).slice(0, 8).forEach((r) => {
-            const m = normalizeMedia(r, seed.mediaType);
-            const k = itemKey(m.mediaType, m.id);
-            if (!likesMap[k] && !seenMap[k] && !map.has(k)) {
-              const prov = getProviderEntry(providersRef.current, country, m.mediaType, m.id, m);
-              const bonus = (prov?.platforms || []).some((p) => mySubs.includes(p)) ? 4 : 0;
-              const pct = Math.min(99, Math.max(80, Math.round(74 + (m.rating || 7) * 2.5 + bonus)));
-              map.set(k, { item: m, pct, reason: isAr ? `توافق ${pct}% • لأنك أحببت "${seed.title}"` : `${pct}% Match • Because you loved "${seed.title}"` });
-            }
+
+        const seenItems = Object.entries(seenMap || {})
+          .filter(([, val]) => Boolean(val))
+          .map(([k]) => knownCatalogMap.get(k))
+          .filter(Boolean);
+
+        const genreScore = {};
+        (favoriteGenres || []).forEach((gId) => {
+          genreScore[gId] = (genreScore[gId] || 0) + 2;
+        });
+
+        // High ratings strongly boost genres; low ratings penalize them
+        ratedEntries.forEach(({ item, score }) => {
+          const delta = score >= 8 ? score * 1.5 : score >= 7 ? score * 0.8 : score <= 5 ? -(6 - score) * 1.5 : 0;
+          (item.genreIds || []).forEach((gId) => {
+            genreScore[gId] = (genreScore[gId] || 0) + delta;
           });
         });
-        const sorted = Array.from(map.values()).sort((a, b) => b.pct - a.pct).slice(0, 16);
-        if (active) { setAiRecs(sorted); hydrateProviders(sorted.map((x) => x.item)); }
-      } catch { /* ignore */ }
+
+        likedList.forEach((it) => {
+          const k = itemKey(it.mediaType, it.id);
+          if (lowRatedKeys.has(k)) return;
+          (it.genreIds || []).forEach((gId) => {
+            genreScore[gId] = (genreScore[gId] || 0) + 2.5;
+          });
+        });
+
+        seenItems.forEach((it) => {
+          const k = itemKey(it.mediaType, it.id);
+          if (lowRatedKeys.has(k)) return;
+          (it.genreIds || []).forEach((gId) => {
+            genreScore[gId] = (genreScore[gId] || 0) + 1;
+          });
+        });
+
+        const topGenreIds = Object.entries(genreScore)
+          .filter(([, sc]) => sc > 0)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([id]) => Number(id))
+          .filter(Boolean);
+
+        const activeGenreIds = topGenreIds.length > 0 ? topGenreIds : [28, 53, 878];
+
+        // Seed sources: high-rated titles first, fallback to liked/watched if no high ratings yet
+        const fallbackSeeds = [...likedList, ...seenItems]
+          .filter((it) => !lowRatedKeys.has(itemKey(it.mediaType, it.id)))
+          .slice(0, 5)
+          .map((it) => ({ item: it, score: 7 }));
+
+        const activeSeeds = highRatedSeeds.length > 0 ? highRatedSeeds : fallbackSeeds;
+
+        const [recBatches, discMovies1, discMovies2, discTv1] = await Promise.all([
+          Promise.all(
+            activeSeeds.map(({ item: seed, score }) =>
+              tmdbFetch(
+                `/${seed.mediaType === 'tv' ? 'tv' : 'movie'}/${seed.id}/recommendations`,
+                { language: 'en-US' }
+              )
+                .then((d) => ({ seed, score, list: d?.results || [] }))
+                .catch(() => ({ seed, score, list: [] }))
+            )
+          ),
+          tmdbFetch('/discover/movie', {
+            region: country,
+            watch_region: country,
+            with_genres: activeGenreIds.join('|'),
+            sort_by: 'popularity.desc',
+            'vote_count.gte': 120,
+            'vote_average.gte': 6.9,
+            page: 1,
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/movie', {
+            region: country,
+            watch_region: country,
+            with_genres: activeGenreIds.join('|'),
+            sort_by: 'vote_average.desc',
+            'vote_count.gte': 350,
+            'vote_average.gte': 7.5,
+            page: 1,
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/tv', {
+            region: country,
+            watch_region: country,
+            sort_by: 'popularity.desc',
+            'vote_count.gte': 120,
+            'vote_average.gte': 7.2,
+            page: 1,
+            language: 'en-US'
+          }).catch(() => ({ results: [] }))
+        ]);
+
+        const candidateMap = new Map();
+
+        const addCandidate = (raw, forcedType, customReason = '', priorityBoost = 0) => {
+          if (!raw?.poster_path || !raw?.id) return;
+          const m = normalizeMedia(raw, forcedType);
+          const k = itemKey(m.mediaType, m.id);
+          if (seenMap[k] || likesMap[k]) return;
+
+          const matchedGenres = (m.genreIds || []).filter((gId) => activeGenreIds.includes(gId)).length;
+          const prov = getProviderEntry(providersRef.current, country, m.mediaType, m.id, m);
+          const appBonus = (prov?.platforms || []).some((p) => mySubs.includes(p)) ? 4 : 0;
+          const rawScore =
+            68 +
+            (m.rating || 7) * 2.1 +
+            matchedGenres * 4.5 +
+            appBonus +
+            priorityBoost;
+          const pct = Math.min(99, Math.max(77, Math.round(rawScore)));
+
+          const existing = candidateMap.get(k);
+          if (!existing || pct > existing.pct) {
+            candidateMap.set(k, {
+              item: m,
+              pct,
+              reason:
+                customReason ||
+                (isAr
+                  ? `توافق ${pct}% • بناءً على تقييماتك العالية وذوقك`
+                  : `${pct}% Match • Driven by your high ratings & taste`)
+            });
+          }
+        };
+
+        recBatches.forEach(({ seed, score, list }) => {
+          const ratingBoost = score >= 9 ? 11 : score >= 8 ? 8 : 5;
+          (list || []).slice(0, 10).forEach((r) => {
+            const mt = r?.media_type === 'tv' || r?.media_type === 'movie' ? r.media_type : seed.mediaType;
+            addCandidate(
+              r,
+              mt,
+              isAr
+                ? `توافق لأنك قيّمت "${seed.title}" بـ ★${score}`
+                : `Because you rated "${seed.title}" ★${score}`,
+              ratingBoost
+            );
+          });
+        });
+
+        (discMovies1?.results || []).slice(0, 12).forEach((r) => addCandidate(r, 'movie', '', 3));
+        (discMovies2?.results || []).slice(0, 10).forEach((r) => addCandidate(r, 'movie', '', 4));
+        (discTv1?.results || []).slice(0, 8).forEach((r) => addCandidate(r, 'tv', '', 1));
+
+        const sorted = Array.from(candidateMap.values())
+          .sort((a, b) => b.pct - a.pct)
+          .slice(0, 28);
+
+        if (active) {
+          setAiRecs(sorted);
+          hydrateProviders(sorted.map((x) => x.item).slice(0, 18));
+        }
+      } catch {
+        /* ignore */
+      }
     })();
-    return () => { active = false; };
-  }, [activeTab, likedList, likesMap, seenMap, ratingsMap, mySubs, favoriteGenres, country, isAr, hydrateProviders]);
+    return () => {
+      active = false;
+    };
+  }, [
+    activeTab,
+    likedList,
+    likesMap,
+    seenMap,
+    watchlistMap,
+    recentViewed,
+    trendingList,
+    popularList,
+    exploreList,
+    ratingsMap,
+    mySubs,
+    favoriteGenres,
+    country,
+    isAr,
+    hydrateProviders
+  ]);
 
   const tasteDna = useMemo(() => {
     const movieCount = likedList.filter((i) => i.mediaType === 'movie').length;
@@ -5574,7 +5752,7 @@ function WatchPickMain() {
 
   const toggleSub = (sub) => { setMySubs((prev) => (prev.includes(sub) ? prev.filter((s) => s !== sub) : [...prev, sub])); };
 
-  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 25, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
+  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 26, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
 
   const handleImportBackup = (rawJson) => {
     try {
@@ -5661,33 +5839,33 @@ function WatchPickMain() {
     const showBellBtn = futureItem || plats.length === 0 || reminded;
 
     return (
-      <article key={k} onClick={() => openItemDetail(item)} className={`${glassCard} rounded-2xl p-3 flex gap-3 cursor-pointer active:scale-[0.988] transition-transform`}>
-        <div className="w-[96px] shrink-0">
+      <article key={k} onClick={() => openItemDetail(item)} className={`${glassCard} rounded-2xl p-3 flex gap-2.5 cursor-pointer active:scale-[0.988] transition-transform overflow-hidden`}>
+        <div className="w-[92px] shrink-0">
           <FramedPoster item={item} platforms={plats} frameMode={frameMode} isDark={isDark} showTypeBadge={activeTab !== 'cinema'} statusBadge={statusBadge} />
         </div>
         <div className="flex-1 min-w-0 flex flex-col justify-between">
           <div>
             {reason && <div className={`text-[10.5px] font-bold px-2.5 py-1 rounded-lg border mb-1.5 line-clamp-1 ${isDark ? accent.softDark : accent.softLight}`}>✨ {reason}</div>}
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {onMyApps && <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-extrabold tracking-wide ${isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>{isAr ? 'على منصاتك' : 'ON YOUR APPS'}</span>}
+            <div className="flex items-center justify-between gap-1 flex-wrap mb-1">
+              <div className="flex items-center gap-1 flex-wrap min-w-0">
+                {onMyApps && <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tracking-wide whitespace-nowrap ${isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>{isAr ? 'على منصاتك' : 'ON YOUR APPS'}</span>}
                 {statusBadge && (
                   <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold whitespace-nowrap shrink-0 ${statusBadge.tone === 'theaters' ? (isDark ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-50 text-amber-800 border border-amber-200') : statusBadge.tone === 'streaming' ? (isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-200') : statusBadge.tone === 'awaiting' ? (isDark ? 'bg-white/[0.06] text-slate-400 border border-white/[0.08]' : 'bg-slate-100/90 text-slate-500 border border-slate-200/80') : isDark ? 'bg-sky-500/20 text-sky-300' : 'bg-sky-50 text-sky-800 border border-sky-200'}`}>
                     {statusBadge.tone === 'awaiting' ? (isAr ? 'غير متاح بث' : 'No Local Stream') : statusBadge.label}
                   </span>
                 )}
-                {epProg && <span className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold border ${isDark ? accent.softDark : accent.softLight}`}>S{epProg.season}•E{epProg.episode}</span>}
+                {epProg && <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border whitespace-nowrap ${isDark ? accent.softDark : accent.softLight}`}>S{epProg.season}•E{epProg.episode}</span>}
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {showBellBtn && (
-                  <button type="button" onClick={(e) => toggleRemind(item, e)} className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${reminded ? 'bg-amber-500 text-slate-950 border-amber-400' : isDark ? 'bg-white/[0.05] border-white/[0.07] text-amber-300' : 'bg-amber-50/80 border-amber-200 text-amber-700'}`} aria-label="Remind Me">
-                    <Bell className={`w-3.5 h-3.5 ${reminded ? 'fill-current' : ''}`} />
+                  <button type="button" onClick={(e) => toggleRemind(item, e)} className={`w-6 h-6 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${reminded ? 'bg-amber-500 text-slate-950 border-amber-400' : isDark ? 'bg-white/[0.05] border-white/[0.07] text-amber-300' : 'bg-amber-50/80 border-amber-200 text-amber-700'}`} aria-label="Remind Me">
+                    <Bell className={`w-3 h-3 ${reminded ? 'fill-current' : ''}`} />
                   </button>
                 )}
-                <button type="button" onClick={(e) => toggleSeen(item, e)} className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${seen ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-500' : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-400' : 'bg-white border-slate-200/80 text-slate-600'}`} aria-label="Watched"><Eye className="w-3.5 h-3.5" /></button>
-                <button type="button" onClick={(e) => toggleSave(item, e)} className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${saved ? (isDark ? accent.softDark : accent.softLight) : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-400' : 'bg-white border-slate-200/80 text-slate-600'}`} aria-label="Save"><Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} /></button>
-                <button type="button" onClick={(e) => toggleCompare(item, e)} className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${inCmp ? 'bg-amber-500/15 border-amber-500/30 text-amber-500' : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-400' : 'bg-white border-slate-200/80 text-slate-600'}`} aria-label="Compare"><Scale className="w-3.5 h-3.5" /></button>
-                <button type="button" onClick={(e) => toggleLike(item, e)} className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${liked ? 'bg-rose-500/15 border-rose-500/30 text-rose-500' : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-400' : 'bg-white border-slate-200/80 text-slate-600'}`} aria-label="Like"><Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current' : ''}`} /></button>
+                <button type="button" onClick={(e) => toggleSeen(item, e)} className={`w-6 h-6 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${seen ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-500' : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-400' : 'bg-white border-slate-200/80 text-slate-600'}`} aria-label="Watched"><Eye className="w-3 h-3" /></button>
+                <button type="button" onClick={(e) => toggleSave(item, e)} className={`w-6 h-6 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${saved ? (isDark ? accent.softDark : accent.softLight) : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-400' : 'bg-white border-slate-200/80 text-slate-600'}`} aria-label="Save"><Bookmark className={`w-3 h-3 ${saved ? 'fill-current' : ''}`} /></button>
+                <button type="button" onClick={(e) => toggleCompare(item, e)} className={`w-6 h-6 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${inCmp ? 'bg-amber-500/15 border-amber-500/30 text-amber-500' : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-400' : 'bg-white border-slate-200/80 text-slate-600'}`} aria-label="Compare"><Scale className="w-3 h-3" /></button>
+                <button type="button" onClick={(e) => toggleLike(item, e)} className={`w-6 h-6 rounded-lg border flex items-center justify-center active:scale-90 transition-transform ${liked ? 'bg-rose-500/15 border-rose-500/30 text-rose-500' : isDark ? 'bg-white/[0.05] border-white/[0.07] text-slate-400' : 'bg-white border-slate-200/80 text-slate-600'}`} aria-label="Like"><Heart className={`w-3 h-3 ${liked ? 'fill-current' : ''}`} /></button>
               </div>
             </div>
             <h3 className="text-[15px] font-extrabold leading-snug line-clamp-2 font-outfit">{item.title}</h3>
@@ -6354,12 +6532,12 @@ function WatchPickMain() {
                     </div>
                   ))}
                 </div>
-              ) : <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{isAr ? 'اضغط إعجاب أو قيّم الأعمال 7+ لتدريب محرك الاقتراحات الذكي!' : 'Like or rate movies & shows 7+ to train your personalized Taste DNA!'}</div>}
+              ) : <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{isAr ? 'قيّم الأعمال العالية (7+) أو أضف إعجابات لتدريب محرك الاقتراحات الذكي!' : 'Rate titles 7+ or like favorites to train your personalized Taste DNA!'}</div>}
             </div>
 
             <div className="space-y-3">
               <h2 className="text-base font-extrabold font-outfit">{isAr ? 'ترشيحات ذكية لم تشاهدها بعد' : 'Smart AI Picks (Unwatched Only)'}</h2>
-              {aiRecs.length > 0 ? aiRecs.map(({ item, reason }) => renderExploreCard(item, reason)) : <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-500`}>{isAr ? 'أضف بعض الأعمال للمفضلة لتفعيل الاقتراحات الذكية.' : 'Like a few titles on Discover to unlock personalized match % recommendations.'}</div>}
+              {aiRecs.length > 0 ? aiRecs.map(({ item, reason }) => renderExploreCard(item, reason)) : <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-500`}>{isAr ? 'قيّم بعض الأعمال بتقييم عالٍ أو أضف إعجابات لتفعيل الاقتراحات الذكية.' : 'Rate a few titles high or like favorites to unlock personalized recommendations.'}</div>}
             </div>
           </div>
         )}
