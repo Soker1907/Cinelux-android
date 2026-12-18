@@ -449,7 +449,7 @@ const LANGUAGES_LIST = [
 const QUICK_AVATARS = ['🎬', '🍿', '🎭', '🚀', '👑', '🦇'];
 
 /* ============================================================================
-   2. SAFE STORAGE, CLOUD SYNC VAULT, STORY CARD 9:16 & NETWORK HELPERS
+   2. SAFE STORAGE, CLOUD SYNC VAULT, NATIVE STORY IMAGE SHARE & HELPERS
    ============================================================================ */
 function safeReadStorage(key, fallback) {
   try {
@@ -515,18 +515,6 @@ function loadCloudSnapshot(email) {
   if (!cleanEmail) return null;
   const vault = readCloudVault();
   return vault.accounts[cleanEmail] || null;
-}
-
-function parseGoogleJwtPayload(token) {
-  try {
-    const part = String(token || '').split('.')[1];
-    if (!part) return null;
-    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonStr = decodeURIComponent(escape(atob(base64)));
-    return JSON.parse(jsonStr);
-  } catch {
-    return null;
-  }
 }
 
 function drawCanvasRoundedRect(ctx, x, y, w, h, r) {
@@ -661,7 +649,6 @@ function drawWatchPickBadgeOnCanvas(ctx, x, y, size) {
   ctx.restore();
 }
 
-// Multi-strategy CORS-safe image loader for Android WebView & Browsers
 async function loadCorsImage(rawUrl) {
   if (!rawUrl) return null;
 
@@ -692,28 +679,26 @@ async function loadCorsImage(rawUrl) {
     }
   };
 
-  // Strategy 1: CORS-friendly wsrv.nl image proxy (works reliably inside Android WebView canvas)
   const cleanTarget = rawUrl.replace(/^https?:\/\//, '');
   const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(cleanTarget)}&output=jpg&q=90`;
   let img = await loadViaFetchBlob(proxyUrl);
   if (img) return img;
 
-  // Strategy 2: Direct fetch blob with cache-buster to avoid tainted non-CORS cache
   img = await loadViaFetchBlob(`${rawUrl}${rawUrl.includes('?') ? '&' : '?'}wp_cors=1`);
   if (img) return img;
 
-  // Strategy 3: Direct Image element via proxy
   img = await loadFromSrc(proxyUrl, true, 4500);
   if (img) return img;
 
-  // Strategy 4: Direct Image element from TMDB
   img = await loadFromSrc(`${rawUrl}${rawUrl.includes('?') ? '&' : '?'}wp_cors=2`, true, 4000);
   return img;
 }
 
-async function exportCanvasAsStory(canvas, filename, shareTitle, whatsappMessage, onToast) {
+// Native Image-First Story Exporter (Capacitor Filesystem + Share, Web Share Level 2)
+async function exportCanvasAsStory(canvas, filename, shareTitle, captionMessage, onToast) {
   try {
     const dataUrl = canvas.toDataURL('image/png');
+    const base64Payload = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
     const blob = await new Promise((res) => {
       try {
         canvas.toBlob((b) => res(b), 'image/png', 0.95);
@@ -727,7 +712,7 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, whatsappMessage
 
     const overlay = document.createElement('div');
     overlay.id = 'watchpick-story-preview';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(4,7,14,0.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 12px 92px;box-sizing:border-box;opacity:1;visibility:visible;';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(4,7,14,0.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 12px 96px;box-sizing:border-box;opacity:1;visibility:visible;';
 
     const notice = document.createElement('div');
     notice.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#fff;color:#0f172a;padding:9px 18px;border-radius:999px;font-size:12px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,0.65);z-index:100001;opacity:0;transition:opacity 180ms;pointer-events:none;max-width:90vw;text-align:center;';
@@ -736,109 +721,119 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, whatsappMessage
       notice.textContent = msg;
       notice.style.opacity = '1';
       clearTimeout(noticeTimer);
-      noticeTimer = setTimeout(() => { notice.style.opacity = '0'; }, 2800);
+      noticeTimer = setTimeout(() => { notice.style.opacity = '0'; }, 3200);
     };
 
     const img = document.createElement('img');
     img.src = dataUrl;
     img.alt = shareTitle || 'WatchPick Story Card';
-    img.style.cssText = 'max-width:94vw;max-height:78vh;border-radius:20px;object-fit:contain;box-shadow:0 22px 64px rgba(0,0,0,0.9);border:1px solid rgba(255,255,255,0.12);display:block;';
+    img.style.cssText = 'max-width:94vw;max-height:77vh;border-radius:20px;object-fit:contain;box-shadow:0 22px 64px rgba(0,0,0,0.9);border:1px solid rgba(255,255,255,0.12);display:block;';
 
     const bar = document.createElement('div');
-    bar.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(15,23,42,0.96);border:1px solid rgba(255,255,255,0.18);padding:8px 10px;border-radius:999px;z-index:100000;box-shadow:0 14px 40px rgba(0,0,0,0.8);max-width:96vw;';
+    bar.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(15,23,42,0.96);border:1px solid rgba(255,255,255,0.18);padding:8px 12px;border-radius:999px;z-index:100000;box-shadow:0 14px 40px rgba(0,0,0,0.85);max-width:96vw;';
 
     const mkBtn = (label, bg, color = '#fff') => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = label;
-      b.style.cssText = `border:0;border-radius:999px;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer;background:${bg};color:${color};white-space:nowrap;font-family:inherit;`;
+      b.style.cssText = `border:0;border-radius:999px;padding:10px 16px;font-size:12px;font-weight:800;cursor:pointer;background:${bg};color:${color};white-space:nowrap;font-family:inherit;`;
       return b;
     };
 
-    const shareTextPayload = whatsappMessage || `${shareTitle} — Discover on WatchPick\n${DEFAULT_APK_DOWNLOAD_URL}`;
+    const shareTextPayload = captionMessage || `${shareTitle} — Discover on WatchPick\n${DEFAULT_APK_DOWNLOAD_URL}`;
 
-    // 1. Share Image / Native Share Sheet
-    const shareBtn = mkBtn('📤 Share', 'linear-gradient(90deg,#0284c7,#2563eb)');
-    shareBtn.onclick = async (e) => {
-      e.stopPropagation();
-      try {
-        // Capacitor Native Share + Filesystem if available in APK
-        const CapShare = window.Capacitor?.Plugins?.Share;
-        const CapFS = window.Capacitor?.Plugins?.Filesystem;
-        if (CapShare && CapFS) {
-          const base64Data = dataUrl.split(',')[1];
-          const savedFile = await CapFS.writeFile({
-            path: filename,
-            data: base64Data,
+    // Helper that shares the ACTUAL PNG IMAGE (WhatsApp, Instagram Story, Telegram, etc.)
+    const shareActualStoryImage = async () => {
+      const CapShare = window.Capacitor?.Plugins?.Share;
+      const CapFS = window.Capacitor?.Plugins?.Filesystem;
+
+      // Path A: Native Android / iOS Capacitor Filesystem + Share (sends actual PNG image + caption!)
+      if (CapShare && CapFS) {
+        try {
+          const uniqueFile = `${filename.replace(/\.png$/i, '')}-${Date.now()}.png`;
+          const written = await CapFS.writeFile({
+            path: uniqueFile,
+            data: base64Payload,
             directory: 'CACHE'
           });
           await CapShare.share({
             title: shareTitle,
             text: shareTextPayload,
-            url: savedFile.uri,
-            dialogTitle: 'Share WatchPick Story'
+            files: [written.uri],
+            dialogTitle: 'Share Story Image'
+          }).catch(async () => {
+            await CapShare.share({
+              title: shareTitle,
+              text: shareTextPayload,
+              url: written.uri,
+              dialogTitle: 'Share Story Image'
+            });
           });
           return;
-        }
-        // Web Share Level 2 (Image File)
-        if (blob && navigator.share && navigator.canShare) {
+        } catch { /* fall through to Web Share */ }
+      }
+
+      // Path B: Browser / Modern WebView File Share (Level 2)
+      if (blob && navigator.share && navigator.canShare) {
+        try {
           const file = new File([blob], filename, { type: 'image/png' });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: shareTitle, text: shareTextPayload, files: [file] });
+            await navigator.share({
+              title: shareTitle,
+              text: shareTextPayload,
+              files: [file]
+            });
             return;
           }
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
         }
-        // Web Share Level 1 (Text)
-        if (navigator.share) {
-          await navigator.share({ title: shareTitle, text: shareTextPayload });
-          return;
-        }
-        window.open(`https://wa.me/?text=${encodeURIComponent(shareTextPayload)}`, '_blank');
-      } catch {
-        window.open(`https://wa.me/?text=${encodeURIComponent(shareTextPayload)}`, '_blank');
+      }
+
+      // Path C: Fallback warning if APK was built without @capacitor/filesystem + @capacitor/share
+      showLocalNotice('Add @capacitor/filesystem & @capacitor/share in package.json to share image directly!');
+      if (CapShare) {
+        await CapShare.share({ title: shareTitle, text: shareTextPayload, dialogTitle: shareTitle }).catch(() => {});
+      } else if (navigator.share) {
+        await navigator.share({ title: shareTitle, text: shareTextPayload }).catch(() => {});
       }
     };
 
-    // 2. Direct WhatsApp Button
-    const waBtn = mkBtn('💬 WhatsApp', 'linear-gradient(90deg,#16a34a,#15803d)');
-    waBtn.onclick = async (e) => {
+    // 1. Primary Share Story Image Button (opens Android Share Sheet with PNG attached -> pick WhatsApp/Instagram)
+    const shareImgBtn = mkBtn('📲 Share Story Image', 'linear-gradient(90deg,#16a34a,#0284c7)');
+    shareImgBtn.onclick = async (e) => {
       e.stopPropagation();
-      try {
-        if (blob && navigator.share && navigator.canShare) {
-          const file = new File([blob], filename, { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: shareTitle, text: shareTextPayload, files: [file] });
-            return;
-          }
-        }
-      } catch { /* fallback to direct wa.me */ }
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(shareTextPayload)}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      await shareActualStoryImage();
     };
 
-    // 3. Save to Gallery / Device
-    const saveBtn = mkBtn('⬇️ Save Image', 'rgba(255,255,255,0.14)');
+    // 2. Save Image to Gallery / Downloads
+    const saveBtn = mkBtn('⬇️ Save to Device', 'rgba(255,255,255,0.14)');
     saveBtn.onclick = async (e) => {
       e.stopPropagation();
       try {
         const CapFS = window.Capacitor?.Plugins?.Filesystem;
         if (CapFS) {
-          const base64Data = dataUrl.split(',')[1];
-          await CapFS.writeFile({
-            path: `Download/${filename}`,
-            data: base64Data,
-            directory: 'EXTERNAL_STORAGE',
-            recursive: true
-          }).catch(async () => {
-            await CapFS.writeFile({
-              path: filename,
-              data: base64Data,
-              directory: 'DOCUMENTS'
-            });
-          });
-          showLocalNotice('✓ Saved to device storage!');
-          return;
+          let savedOk = false;
+          for (const dirOption of [
+            { path: `WatchPick/${filename}`, directory: 'DOCUMENTS' },
+            { path: `Download/${filename}`, directory: 'EXTERNAL_STORAGE' },
+            { path: filename, directory: 'DATA' }
+          ]) {
+            try {
+              await CapFS.writeFile({
+                path: dirOption.path,
+                data: base64Payload,
+                directory: dirOption.directory,
+                recursive: true
+              });
+              savedOk = true;
+              showLocalNotice(`✓ Saved to ${dirOption.path}!`);
+              break;
+            } catch { /* try next directory */ }
+          }
+          if (savedOk) return;
         }
+
         const dlUrl = blob ? URL.createObjectURL(blob) : dataUrl;
         const a = document.createElement('a');
         a.href = dlUrl;
@@ -847,23 +842,22 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, whatsappMessage
         a.click();
         document.body.removeChild(a);
         if (blob) setTimeout(() => URL.revokeObjectURL(dlUrl), 5000);
-        showLocalNotice('✓ Downloading Story Image... (or long-press image to save)');
+        showLocalNotice('✓ Image ready! (Or tap Share Story Image -> Save to Gallery)');
       } catch {
-        showLocalNotice('Long-press the Story image to save to Gallery');
+        showLocalNotice('Tap "Share Story Image" to send or save to Gallery');
       }
     };
 
-    // 4. Close Button
+    // 3. Close Button
     const closeBtn = mkBtn('✕', 'rgba(244,63,94,0.28)', '#fda4af');
     closeBtn.onclick = (e) => {
       e.stopPropagation();
       overlay.remove();
     };
 
-    bar.append(shareBtn, waBtn, saveBtn, closeBtn);
+    bar.append(shareImgBtn, saveBtn, closeBtn);
     overlay.append(notice, img, bar);
     document.body.appendChild(overlay);
-    // Force immediate paint on mobile WebViews without requiring an extra tap
     void overlay.offsetHeight;
     requestAnimationFrame(() => {
       overlay.style.transform = 'translateZ(0)';
@@ -884,7 +878,6 @@ async function generateMovieStoryCard({ item, platforms = [], personalRating = 0
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Ensure posterPath exists; fetch from TMDB if missing on compact item
     let posterPath = item?.posterPath || '';
     let backdropPath = item?.backdropPath || '';
     if (!posterPath && item?.id) {
@@ -930,7 +923,6 @@ async function generateMovieStoryCard({ item, platforms = [], personalRating = 0
 
     ctx.save(); drawCanvasRoundedRect(ctx, pX, pY, pW, pH, 38); ctx.clip();
     if (posterImg) {
-      // Cover-fit drawing in case backdrop fallback was used
       const imgRatio = posterImg.width / posterImg.height;
       const boxRatio = pW / pH;
       let dW = pW, dH = pH, dX = pX, dY = pY;
@@ -941,7 +933,6 @@ async function generateMovieStoryCard({ item, platforms = [], personalRating = 0
       }
       ctx.drawImage(posterImg, dX, dY, dW, dH);
     } else {
-      // Rich Stylized Fallback Poster so box is NEVER blank
       const fbGrad = ctx.createLinearGradient(pX, pY, pX + pW, pY + pH);
       fbGrad.addColorStop(0, '#132347');
       fbGrad.addColorStop(0.5, '#0B1325');
@@ -994,15 +985,15 @@ async function generateMovieStoryCard({ item, platforms = [], personalRating = 0
     ctx.textAlign = 'left';
 
     const reg = REGIONS[country] || REGIONS.EG;
-    const waText = [
+    const captionText = [
       `🎬 *${item?.title || 'WatchPick Pick'}*${item?.year ? ` (${item.year})` : ''} — ★ ${item?.rating || '—'}/10`,
       personalRating ? `⭐ My Rating: *${personalRating}/10*` : '',
       platforms.length ? `📺 Watch in ${reg.flag} ${reg.name}: *${platforms.join(' • ')}*` : '',
-      `📲 Discover on WatchPick: ${DEFAULT_APK_DOWNLOAD_URL}`
+      `📲 WatchPick App: ${DEFAULT_APK_DOWNLOAD_URL}`
     ].filter(Boolean).join('\n');
 
     const safeName = String(item?.title || 'watchpick').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    await exportCanvasAsStory(canvas, `watchpick-story-${safeName}.png`, `${item?.title} — WatchPick`, waText, onToast);
+    await exportCanvasAsStory(canvas, `watchpick-story-${safeName}.png`, `${item?.title} — WatchPick`, captionText, onToast);
   } catch { if (onToast) onToast('Could not export Story Card'); }
 }
 
@@ -1067,8 +1058,8 @@ async function generateTasteDnaStoryCard({ tasteDna, country = 'EG', accentHex =
     ctx.fillText('DISCOVER YOUR TASTE DNA ON WATCHPICK', W / 2, H - 95);
     ctx.textAlign = 'left';
 
-    const waText = `🧬 *My WatchPick Taste DNA*\n🎬 ${tasteDna.seenCount} Watched • ★ ${tasteDna.avgRating} Avg\n🔥 Top Genres: ${genresList.map((g) => g[0]).join(', ')}\n📲 Download WatchPick: ${DEFAULT_APK_DOWNLOAD_URL}`;
-    await exportCanvasAsStory(canvas, 'watchpick-taste-dna-story.png', 'My WatchPick Taste DNA', waText, onToast);
+    const captionText = `🧬 *My WatchPick Taste DNA*\n🎬 ${tasteDna.seenCount} Watched • ★ ${tasteDna.avgRating} Avg\n🔥 Top Genres: ${genresList.map((g) => g[0]).join(', ')}\n📲 Download WatchPick: ${DEFAULT_APK_DOWNLOAD_URL}`;
+    await exportCanvasAsStory(canvas, 'watchpick-taste-dna-story.png', 'My WatchPick Taste DNA', captionText, onToast);
   } catch { if (onToast) onToast('Could not export Taste DNA card'); }
 }
 
@@ -1512,7 +1503,7 @@ function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent, 
   );
 }
 /* ============================================================================
-   4. SMART CATCH-UP STORIES (SIMPLIFIED + VIDEO RECAP), DETAIL, SEARCH & SETUP
+   4. SMART CATCH-UP STORIES, UPGRADED DETAIL (28+ VIBE RECS), SEARCH & SETUP
    ============================================================================ */
 function SmartCatchUpModal({
   roadmap,
@@ -1830,6 +1821,8 @@ function MovieDetailModal({
   accent,
   frameMode,
   mySubs,
+  providersMap = {},
+  onHydrateList,
   seenMap = {},
   isLiked,
   isSaved,
@@ -1862,6 +1855,7 @@ function MovieDetailModal({
   const [synopsisLang, setSynopsisLang] = useState(isAr ? 'ar' : 'en');
   const [arOverview, setArOverview] = useState('');
   const [translatingAr, setTranslatingAr] = useState(false);
+  const [showAllSimilarGrid, setShowAllSimilarGrid] = useState(false);
   const storyBusyRef = useRef(false);
   const scrollContainerRef = useRef(null);
 
@@ -1874,6 +1868,7 @@ function MovieDetailModal({
     setDirectTrailerUrl('');
     setSynopsisLang(isAr ? 'ar' : 'en');
     setArOverview('');
+    setShowAllSimilarGrid(false);
     if (setTrailerMode) setTrailerMode('card');
     if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0;
 
@@ -1886,15 +1881,16 @@ function MovieDetailModal({
 
     (async () => {
       try {
-        const ep = item.mediaType === 'tv' ? `/tv/${item.id}` : `/movie/${item.id}`;
-        const appendFields =
-          item.mediaType === 'tv'
-            ? 'videos,watch/providers,credits,similar,external_ids'
-            : 'videos,watch/providers,credits,similar,external_ids,release_dates';
+        const isTvMedia = item.mediaType === 'tv';
+        const ep = isTvMedia ? `/tv/${item.id}` : `/movie/${item.id}`;
+        const appendFields = isTvMedia
+          ? 'videos,watch/providers,credits,recommendations,similar,keywords,external_ids'
+          : 'videos,watch/providers,credits,recommendations,similar,keywords,external_ids,release_dates';
 
-        const [d, arData] = await Promise.all([
+        const [d, arData, recsPage2] = await Promise.all([
           tmdbFetch(ep, { append_to_response: appendFields, language: 'en-US' }),
-          tmdbFetch(ep, { language: (REGIONS[country] || REGIONS.EG).arLocale }).catch(() => null)
+          tmdbFetch(ep, { language: (REGIONS[country] || REGIONS.EG).arLocale }).catch(() => null),
+          tmdbFetch(`${ep}/recommendations`, { page: 2, language: 'en-US' }).catch(() => ({ results: [] }))
         ]);
         if (!active) return;
 
@@ -1906,14 +1902,13 @@ function MovieDetailModal({
         if (active && arTxt) setArOverview(arTxt);
 
         const normalized = normalizeMedia(d, item.mediaType);
-        const localTheatricalDate =
-          item.mediaType === 'movie'
-            ? extractCountryTheatricalDate(
-                d?.release_dates,
-                country,
-                item.localCinemaDate || normalized.releaseDate
-              )
-            : '';
+        const localTheatricalDate = !isTvMedia
+          ? extractCountryTheatricalDate(
+              d?.release_dates,
+              country,
+              item.localCinemaDate || normalized.releaseDate
+            )
+          : '';
 
         const rawVids = (d?.videos?.results || []).filter((v) => v.site === 'YouTube' && v.key);
         const sortedVids = [...rawVids].sort((a, b) => {
@@ -1926,28 +1921,120 @@ function MovieDetailModal({
         const prov = parseWatchProviders(d?.['watch/providers']?.results, country);
         onProvidersLoaded(country, item.mediaType, item.id, prov);
 
-        const director =
-          item.mediaType === 'tv'
-            ? d?.created_by?.[0]?.name || ''
-            : d?.credits?.crew?.find((c) => c.job === 'Director')?.name || '';
-        const runtimeStr =
-          item.mediaType === 'tv'
-            ? `${d?.number_of_seasons || 1} Season${(d?.number_of_seasons || 1) > 1 ? 's' : ''} • ${
-                d?.number_of_episodes || '?'
-              } Eps`
-            : d?.runtime
-            ? `${Math.floor(d.runtime / 60)}h ${d.runtime % 60}m`
-            : '';
+        const director = isTvMedia
+          ? d?.created_by?.[0]?.name || ''
+          : d?.credits?.crew?.find((c) => c.job === 'Director')?.name || '';
+        const runtimeStr = isTvMedia
+          ? `${d?.number_of_seasons || 1} Season${(d?.number_of_seasons || 1) > 1 ? 's' : ''} • ${
+              d?.number_of_episodes || '?'
+            } Eps`
+          : d?.runtime
+          ? `${Math.floor(d.runtime / 60)}h ${d.runtime % 60}m`
+          : '';
 
         const tvSeasons =
-          item.mediaType === 'tv' && Array.isArray(d?.seasons)
+          isTvMedia && Array.isArray(d?.seasons)
             ? d.seasons.filter((s) => s.season_number > 0)
             : [];
 
         const nextAirDate =
-          item.mediaType === 'tv' && d?.next_episode_to_air?.air_date
+          isTvMedia && d?.next_episode_to_air?.air_date
             ? d.next_episode_to_air.air_date
             : '';
+
+        // Smart 3-Layer "More Like This" Engine (Story Vibe + Viewer Recs + Keywords, filtering out fake 1-vote junk)
+        const baseGenreIds = Array.isArray(d?.genres)
+          ? d.genres.map((g) => g.id)
+          : normalized.genreIds || [];
+        const rawKeywords = isTvMedia
+          ? d?.keywords?.results || []
+          : d?.keywords?.keywords || [];
+        const topKeywordIds = rawKeywords.slice(0, 4).map((k) => k.id).filter(Boolean);
+        const isArabicOrig = d?.original_language === 'ar';
+
+        // Fetch vibe-matched discover batch using exact genres + plot keywords
+        let vibeDiscoverResults = [];
+        if (baseGenreIds.length > 0) {
+          const discEp = isTvMedia ? '/discover/tv' : '/discover/movie';
+          const discParams = {
+            region: country,
+            watch_region: country,
+            with_genres: baseGenreIds.slice(0, 2).join(','),
+            sort_by: 'popularity.desc',
+            'vote_count.gte': isArabicOrig ? 8 : 85,
+            'vote_average.gte': isArabicOrig ? 5.8 : 6.5,
+            language: 'en-US'
+          };
+          if (isArabicOrig) {
+            discParams.with_original_language = 'ar';
+          } else if (topKeywordIds.length > 0) {
+            discParams.with_keywords = topKeywordIds.join('|');
+          }
+          const vibeRes = await tmdbFetch(discEp, discParams).catch(() => ({ results: [] }));
+          vibeDiscoverResults = vibeRes?.results || [];
+
+          // Fallback to genre-only high-quality match if strict keyword match returned few items
+          if (vibeDiscoverResults.length < 10 && topKeywordIds.length > 0) {
+            const broaderParams = { ...discParams };
+            delete broaderParams.with_keywords;
+            broaderParams['vote_count.gte'] = 180;
+            const broaderRes = await tmdbFetch(discEp, broaderParams).catch(() => ({ results: [] }));
+            vibeDiscoverResults = [...vibeDiscoverResults, ...(broaderRes?.results || [])];
+          }
+        }
+
+        const candidatePool = [
+          ...(d?.recommendations?.results || []).map((r) => ({ raw: r, srcBoost: 30 })),
+          ...(recsPage2?.results || []).map((r) => ({ raw: r, srcBoost: 24 })),
+          ...vibeDiscoverResults.map((r) => ({ raw: r, srcBoost: 18 })),
+          // Filtered /similar only as last resort AND strictly requiring real vote counts + shared genre
+          ...(d?.similar?.results || []).map((r) => ({ raw: r, srcBoost: 4, fromSimilar: true }))
+        ];
+
+        const seenSimIds = new Set([Number(item.id)]);
+        const scoredSimilar = [];
+
+        candidatePool.forEach(({ raw, srcBoost, fromSimilar }) => {
+          if (!raw?.id || !raw?.poster_path || seenSimIds.has(Number(raw.id))) return;
+          const voteCount = Number(raw.vote_count || 0);
+          const voteAvg = Number(raw.vote_average || 0);
+          const rawLang = raw.original_language || '';
+
+          // Block 1-vote obscure junk (e.g. ★10 with 1 vote or 0-rated obscure titles)
+          const minVotesRequired = rawLang === 'ar' ? 5 : fromSimilar ? 90 : 35;
+          if (voteCount < minVotesRequired || voteAvg < 5.4) return;
+
+          const candGenres = Array.isArray(raw.genre_ids) ? raw.genre_ids : [];
+          const sharedGenres = candGenres.filter((g) => baseGenreIds.includes(g)).length;
+
+          // Require at least 1 shared genre so title-word collisions never sneak in
+          if (baseGenreIds.length > 0 && sharedGenres === 0) return;
+
+          seenSimIds.add(Number(raw.id));
+          const normCand = normalizeMedia(
+            raw,
+            raw.media_type === 'tv' || raw.media_type === 'movie' ? raw.media_type : item.mediaType
+          );
+
+          const sameLangBonus = rawLang === d?.original_language ? 8 : 0;
+          const qualityScore =
+            srcBoost +
+            sharedGenres * 11 +
+            sameLangBonus +
+            Math.min(18, Math.log10(voteCount + 1) * 4.5) +
+            voteAvg * 1.6;
+
+          scoredSimilar.push({ item: normCand, score: qualityScore });
+        });
+
+        const finalSimilar = scoredSimilar
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 28)
+          .map((x) => x.item);
+
+        if (active && onHydrateList && finalSimilar.length > 0) {
+          onHydrateList(finalSimilar.slice(0, 15));
+        }
 
         setDetails({
           ...normalized,
@@ -1960,11 +2047,8 @@ function MovieDetailModal({
           providers: prov,
           director,
           seasons: tvSeasons,
-          cast: (d?.credits?.cast || []).slice(0, 10),
-          similar: (d?.similar?.results || [])
-            .filter((r) => r?.poster_path)
-            .slice(0, 10)
-            .map((r) => normalizeMedia(r, item.mediaType))
+          cast: (d?.credits?.cast || []).slice(0, 12),
+          similar: finalSimilar
         });
 
         if (isAr && !arTxt && normalized.overview) {
@@ -1973,7 +2057,7 @@ function MovieDetailModal({
           });
         }
 
-        if (item.mediaType === 'movie' && d?.belongs_to_collection?.id) {
+        if (!isTvMedia && d?.belongs_to_collection?.id) {
           tmdbFetch(`/collection/${d.belongs_to_collection.id}`, { language: 'en-US' })
             .then((col) => {
               if (!active || !Array.isArray(col?.parts)) return;
@@ -1988,7 +2072,7 @@ function MovieDetailModal({
             .catch(() => {});
         }
 
-        if (item.mediaType === 'movie') {
+        if (!isTvMedia) {
           const previewUrl = await fetchItunesTrailer(normalized.title, normalized.year);
           if (active && previewUrl) setDirectTrailerUrl(previewUrl);
         }
@@ -2002,7 +2086,7 @@ function MovieDetailModal({
     return () => {
       active = false;
     };
-  }, [item, country, isAr, onProvidersLoaded, setTrailerMode]);
+  }, [item, country, isAr, onProvidersLoaded, onHydrateList, setTrailerMode]);
 
   if (!item) return null;
   const merged = details || item;
@@ -2117,6 +2201,8 @@ function MovieDetailModal({
       ? 'bg-[#07070A]/95 border border-white/[0.11] text-slate-100'
       : 'bg-[#0F1626]/90 border border-white/[0.07] text-slate-100'
     : 'bg-white/90 border border-white/90 text-slate-900 shadow-sm';
+
+  const similarList = merged.similar || [];
 
   return (
     <div
@@ -3047,27 +3133,91 @@ function MovieDetailModal({
             </div>
           )}
 
-          {merged.similar?.length > 0 && (
-            <div>
-              <div
-                className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                {isAr ? 'أعمال مشابهة' : 'Similar Titles'}
-              </div>
-              <div className="flex overflow-x-auto gap-3 pb-2 snap-x no-scrollbar">
-                {merged.similar.map((sim) => (
+          {/* Upgraded 28+ Vibe-Matched Recommendations (Carousel + Expandable Full 3-Column Grid) */}
+          {similarList.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
                   <div
-                    key={sim.id}
-                    onClick={() => onOpenSimilar(sim)}
-                    className="w-[106px] shrink-0 snap-start cursor-pointer active:scale-95 transition-transform"
+                    className={`text-[11px] font-extrabold uppercase tracking-wider ${
+                      isDark ? 'text-sky-400' : 'text-sky-700'
+                    }`}
                   >
-                    <FramedPoster item={sim} frameMode={frameMode} isDark={isDark} showScore />
-                    <div className="text-[11px] font-bold mt-1.5 truncate">{sim.title}</div>
+                    ✨ {isAr ? `أعمال بنفس الروح والقصة (${similarList.length})` : `More Like This • Story & Vibe (${similarList.length})`}
                   </div>
-                ))}
+                </div>
+                {similarList.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !showAllSimilarGrid;
+                      setShowAllSimilarGrid(next);
+                      if (next && onHydrateList) onHydrateList(similarList);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold border active:scale-95 ${
+                      isDark ? accent.softDark : accent.softLight
+                    }`}
+                  >
+                    {showAllSimilarGrid
+                      ? (isAr ? 'عرض كشريط' : 'Carousel View')
+                      : (isAr ? `عرض الكل (${similarList.length})` : `Show All (${similarList.length})`)}
+                  </button>
+                )}
               </div>
+
+              {showAllSimilarGrid ? (
+                <div className="grid grid-cols-3 gap-2.5 animate-fadeIn">
+                  {similarList.map((sim) => {
+                    const simPlats =
+                      getProviderEntry(providersMap, country, sim.mediaType, sim.id, sim)?.platforms || [];
+                    return (
+                      <div
+                        key={itemKey(sim.mediaType, sim.id)}
+                        onClick={() => onOpenSimilar(sim)}
+                        className="cursor-pointer active:scale-95 transition-transform"
+                      >
+                        <FramedPoster
+                          item={sim}
+                          platforms={simPlats}
+                          frameMode={frameMode}
+                          isDark={isDark}
+                          showScore
+                        />
+                        <div className="text-[11px] font-bold mt-1 truncate font-outfit">{sim.title}</div>
+                        <div className={`text-[9.5px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {simPlats[0] || sim.year || 'TBA'}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex overflow-x-auto gap-3 pb-2 snap-x no-scrollbar">
+                  {similarList.map((sim) => {
+                    const simPlats =
+                      getProviderEntry(providersMap, country, sim.mediaType, sim.id, sim)?.platforms || [];
+                    return (
+                      <div
+                        key={itemKey(sim.mediaType, sim.id)}
+                        onClick={() => onOpenSimilar(sim)}
+                        className="w-[112px] shrink-0 snap-start cursor-pointer active:scale-95 transition-transform"
+                      >
+                        <FramedPoster
+                          item={sim}
+                          platforms={simPlats}
+                          frameMode={frameMode}
+                          isDark={isDark}
+                          showScore
+                        />
+                        <div className="text-[11px] font-bold mt-1.5 truncate font-outfit">{sim.title}</div>
+                        <div className={`text-[9.5px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {simPlats[0] || sim.year || 'TBA'}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -3642,7 +3792,7 @@ function QuickOnboardingModal({
 }
 
 /* ============================================================================
-   5. AUTH GATE, QUICK SPIN, FRIENDS, TONIGHT & RICH COMPARE MODAL (v6.8)
+   5. CLEAN AUTH GATE, QUICK SPIN, FRIENDS, TONIGHT & RICH COMPARE (v6.9)
    ============================================================================ */
 function AuthEntryModal({
   open,
@@ -3650,7 +3800,6 @@ function AuthEntryModal({
   isAr = false,
   accent,
   cloudAccount,
-  onGoogleQuickSignIn,
   onAuthSubmit,
   onContinueGuest,
   onClose
@@ -3827,22 +3976,6 @@ function AuthEntryModal({
               : (isAr ? 'تسجيل الدخول 🚀' : 'Sign In 🚀')}
           </button>
         </form>
-
-        {onGoogleQuickSignIn && (
-          <button
-            type="button"
-            onClick={() => {
-              const res = onGoogleQuickSignIn(email, name);
-              if (res && res.ok === false && res.error) setErrMsg(res.error);
-            }}
-            className={`w-full py-2.5 px-3.5 rounded-2xl text-xs font-extrabold border flex items-center justify-center gap-2 active:scale-[0.98] transition-transform ${
-              isDark ? 'bg-white text-slate-900 border-white shadow-md' : 'bg-white text-slate-900 border-slate-300 shadow-sm'
-            }`}
-          >
-            <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[11px] font-black flex items-center justify-center">G</span>
-            <span>{isAr ? 'ربط سريع بحساب Google' : 'Continue with Google'}</span>
-          </button>
-        )}
 
         <button
           type="button"
@@ -4500,7 +4633,6 @@ function SpinTonightModal({
   );
 }
 
-// Upgraded Head-to-Head Compare Modal with Live Search, Synopsis, Ratings, Age Rating, Runtime & Trailers
 function CompareModal({
   open,
   items = [],
@@ -4536,7 +4668,6 @@ function CompareModal({
     }
   }, [open]);
 
-  // Live TMDB search for picking 1st or 2nd item
   useEffect(() => {
     if (!open) return undefined;
     const q = query.trim();
@@ -4573,7 +4704,6 @@ function CompareModal({
     };
   }, [open, query, country]);
 
-  // Fetch rich details (synopsis, runtime, certification/age rate, trailer, providers) for selected items
   useEffect(() => {
     if (!open || items.length === 0) return undefined;
     let active = true;
@@ -4593,7 +4723,6 @@ function CompareModal({
         ]);
         if (!active || !d) return;
 
-        // Age certification (PG-13, R, TV-MA, etc.)
         let cert = '';
         if (isTv) {
           const cr = d?.content_ratings?.results || [];
@@ -4747,7 +4876,6 @@ function CompareModal({
         </div>
 
         <div className="p-4 pb-10 space-y-4">
-          {/* Top 2 Slots */}
           <div className="grid grid-cols-2 gap-3">
             {[0, 1].map((slotIdx) => {
               const slotItem = items[slotIdx] || null;
@@ -4815,7 +4943,6 @@ function CompareModal({
             })}
           </div>
 
-          {/* Built-in Live Search Box to Pick 2nd (or replacement) Title */}
           {needPicker && (
             <div className={`p-3.5 rounded-2xl border space-y-3 ${isDark ? 'bg-[#0F1626]/95 border-sky-400/30' : 'bg-white border-sky-200 shadow-sm'}`}>
               <div className="flex items-center justify-between">
@@ -4886,10 +5013,8 @@ function CompareModal({
             </div>
           )}
 
-          {/* Full Side-by-Side Comparison Breakdown when both A & B are selected */}
           {a && b && (
             <div className="space-y-3.5 animate-fadeIn">
-              {/* Smart Verdict Banner */}
               <div className={`p-3 rounded-2xl border text-xs font-extrabold space-y-1 ${isDark ? 'bg-gradient-to-r from-emerald-500/15 via-amber-500/10 to-sky-500/15 border-emerald-400/30' : 'bg-emerald-50 border-emerald-200 text-emerald-900'}`}>
                 <div className="flex items-center justify-between">
                   <span>🏆 {isAr ? 'الأعلى تقييماً:' : 'Higher Rated:'}</span>
@@ -4905,7 +5030,6 @@ function CompareModal({
                 )}
               </div>
 
-              {/* In-Modal Trailer Player */}
               {activeTrailerKey && (
                 <div className="rounded-2xl overflow-hidden border border-white/15 bg-black space-y-1.5 p-2">
                   <div className="flex items-center justify-between px-1">
@@ -4925,7 +5049,6 @@ function CompareModal({
                 </div>
               )}
 
-              {/* Trailers Row */}
               <div className={`p-3 rounded-2xl border space-y-2 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
                 <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 text-center">
                   🎬 {isAr ? 'مقارنة الإعلانات الرسمية (Trailers)' : 'Official Trailers'}
@@ -4969,13 +5092,11 @@ function CompareModal({
                 </div>
               </div>
 
-              {/* Ratings, Votes, Age Rate & Runtime Table */}
               <div className={`p-3 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
                 <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 text-center">
                   📊 {isAr ? 'التقييمات والتصنيف والمدة' : 'Ratings, Age Rate & Runtime'}
                 </div>
 
-                {/* TMDB Score */}
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div className={`font-black ${rateA >= rateB ? 'text-amber-400' : ''}`}>
                     ★ {rateA || '—'} <span className="text-[10px] text-slate-400">({formatVotes(richA?.votes ?? a.votes)})</span>
@@ -4986,7 +5107,6 @@ function CompareModal({
                   </div>
                 </div>
 
-                {/* Personal Rate (Interactive) */}
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div>
                     <select
@@ -5019,28 +5139,24 @@ function CompareModal({
                   </div>
                 </div>
 
-                {/* Age Rating / Certification */}
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div><span className="px-2 py-0.5 rounded-md bg-white/10 text-[10.5px] font-extrabold">{richA?.cert || '...'}</span></div>
                   <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'التصنيف العمري' : 'Age Rate'}</div>
                   <div><span className="px-2 py-0.5 rounded-md bg-white/10 text-[10.5px] font-extrabold">{richB?.cert || '...'}</span></div>
                 </div>
 
-                {/* Runtime / Seasons */}
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div className="font-bold text-[11px]">{richA?.runtimeStr || '...'}</div>
                   <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'المدة / المواسم' : 'Length'}</div>
                   <div className="font-bold text-[11px]">{richB?.runtimeStr || '...'}</div>
                 </div>
 
-                {/* Genres */}
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div className="text-[10.5px] font-semibold line-clamp-2">{(richA?.genres || a.genres || []).slice(0, 3).join(' • ') || '—'}</div>
                   <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'النوع' : 'Genres'}</div>
                   <div className="text-[10.5px] font-semibold line-clamp-2">{(richB?.genres || b.genres || []).slice(0, 3).join(' • ') || '—'}</div>
                 </div>
 
-                {/* Streaming Platforms */}
                 <div className="grid grid-cols-3 items-center text-center text-xs pt-1">
                   <div className="text-[10.5px] font-bold text-emerald-400">{platsA.length > 0 ? platsA.join(', ') : (isAr ? 'سينما / غير متاح بث' : 'Theaters / No Stream')}</div>
                   <div className="text-[10.5px] font-bold text-slate-400">{isAr ? `المنصات (${country})` : `Platforms (${country})`}</div>
@@ -5048,7 +5164,6 @@ function CompareModal({
                 </div>
               </div>
 
-              {/* Side-by-Side Story / Synopsis Comparison */}
               <div className={`p-3.5 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
                 <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 text-center">
                   📖 {isAr ? 'مقارنة القصة (Story & Plot)' : 'Story & Synopsis Comparison'}
@@ -5107,9 +5222,6 @@ function SettingsModal({
   setPremiumPlan,
   cloudAccount,
   cloudStatusMsg,
-  googleClientId,
-  setGoogleClientId,
-  onSignInGoogle,
   onSyncNow,
   onSignOutCloud,
   onExportBackup,
@@ -5121,12 +5233,7 @@ function SettingsModal({
   const [subTab, setSubTab] = useState('profile');
   const [backupJson, setBackupJson] = useState('');
   const [showBackupBox, setShowBackupBox] = useState(false);
-  const [emailInput, setEmailInput] = useState(cloudAccount?.email || '');
   const fileInputRef = useRef(null);
-
-  useEffect(() => {
-    if (cloudAccount?.email) setEmailInput(cloudAccount.email);
-  }, [cloudAccount?.email]);
 
   if (!open) return null;
   const isAr = uiLang === 'ar';
@@ -5199,17 +5306,17 @@ function SettingsModal({
     },
     {
       num: '02',
-      title: isAr ? 'مزامنة سحابية ونسخ احتياطي غير محدود' : 'Unlimited Cloud Sync & Backup',
+      title: isAr ? 'مزامنة الحساب ونسخ احتياطي غير محدود' : 'Unlimited Account Sync & Backup',
       desc: isAr
-        ? 'حفظ تلقائي لمكتبتك وتقييماتك ومنصاتك عبر حساب جوجل ومشاركة القوائم.'
-        : 'Instant secure sync across sessions with Google Sign-In, JSON backups, and Friends Hub.'
+        ? 'حفظ تلقائي لمكتبتك وتقييماتك ومنصاتك عبر حسابك ومشاركة القوائم.'
+        : 'Instant secure sync across sessions with your WatchPick account, JSON backups, and Friends Hub.'
     },
     {
       num: '03',
       title: isAr ? 'بطاقات ستوري 9:16 وثيمات VIP AMOLED' : 'Story Cards 9:16 & VIP AMOLED Themes',
       desc: isAr
-        ? 'تصدير كروت ستوري بجودة عالية ووضع AMOLED الأسود النقي وألوان VIP.'
-        : 'Export 9:16 social story cards, pure black VIP AMOLED mode, and exclusive accent themes.'
+        ? 'تصدير ومشاركة كروت ستوري كصورة بجودة عالية ووضع AMOLED الأسود النقي وألوان VIP.'
+        : 'Share 9:16 social story images directly, pure black VIP AMOLED mode, and exclusive accent themes.'
     },
     {
       num: '04',
@@ -5227,7 +5334,7 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>{isAr ? 'الإعدادات والبروفايل' : 'Settings & Profile'}</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.8</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.9</span>
           </div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
@@ -5265,7 +5372,7 @@ function SettingsModal({
               {cloudAccount ? (
                 <button
                   type="button"
-                  onClick={() => { onSignOutCloud && onSignOutCloud(); }}
+                  onClick={() => { onSignOutCloud && onSignOutCloud(false); }}
                   className="px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold border bg-rose-500/15 text-rose-400 border-rose-500/30 flex items-center justify-center gap-1 active:scale-95"
                 >
                   <LogOut className="w-3 h-3" />
@@ -5396,7 +5503,7 @@ function SettingsModal({
               <div className={`p-3.5 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-sky-400/25' : 'bg-white border-sky-200 shadow-sm'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold uppercase tracking-wider font-outfit">
-                    {isAr ? 'الحساب وتسجيل الدخول / الخروج' : 'Account, Sign-In & Logout'}
+                    {isAr ? 'الحساب وتسجيل الدخول / الخروج' : 'WatchPick Account & Session'}
                   </span>
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${cloudAccount ? 'bg-emerald-500/20 text-emerald-300' : isDark ? 'bg-white/[0.07] text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
                     {cloudAccount ? (isAr ? 'مسجّل الدخول ✓' : 'Signed In ✓') : (isAr ? 'وضع الضيف' : 'Guest Mode')}
@@ -5411,7 +5518,7 @@ function SettingsModal({
                         <div className={`text-[10.5px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{cloudAccount.email}</div>
                       </div>
                       <span className="px-2 py-0.5 rounded-md text-[9.5px] font-bold bg-sky-500/15 text-sky-300 shrink-0">
-                        {cloudAccount.provider === 'google' ? 'Google' : 'WatchPick ID'}
+                        WatchPick ID
                       </span>
                     </div>
 
@@ -5422,7 +5529,7 @@ function SettingsModal({
                         className={`py-2.5 px-3 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r ${accent.grad} shadow-sm flex items-center justify-center gap-1.5 active:scale-95`}
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
-                        <span>{isAr ? 'مزامنة الآن' : 'Sync Now'}</span>
+                        <span>{isAr ? 'حفظ ومزامنة' : 'Save Snapshot'}</span>
                       </button>
                       <button
                         type="button"
@@ -5446,22 +5553,6 @@ function SettingsModal({
                         <span>{isAr ? 'تسجيل دخول أو إنشاء حساب جديد (Sign In / Sign Up)' : 'Sign In or Create Account (Sign Up)'}</span>
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => onSignInGoogle && onSignInGoogle(emailInput, displayName, 'google', { viaGoogleSdk: true })}
-                      className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-2 active:scale-95 ${isDark ? 'bg-white text-slate-900 border-white shadow-sm' : 'bg-white text-slate-900 border-slate-300 shadow-sm'}`}
-                    >
-                      <span className="w-4 h-4 rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center">G</span>
-                      <span>{isAr ? 'المتابعة بحساب Google' : 'Continue with Google'}</span>
-                    </button>
-                    <input
-                      type="text"
-                      value={googleClientId || ''}
-                      onChange={(e) => setGoogleClientId && setGoogleClientId(e.target.value)}
-                      placeholder="Optional Google OAuth Client ID (Web)"
-                      className={`w-full rounded-xl px-2.5 py-1.5 text-[10.5px] outline-none border ${isDark ? 'bg-black/25 border-white/[0.07] text-slate-300 placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-700 placeholder-slate-400'}`}
-                      dir="ltr"
-                    />
                   </div>
                 )}
 
@@ -5683,7 +5774,7 @@ function SettingsModal({
 }
 
 /* ============================================================================
-   6. MAIN WATCHPICK APPLICATION (v6.8 — AUTH + LOGOUT + STORY + RICH COMPARE)
+   6. MAIN WATCHPICK APPLICATION (v6.9 — NATIVE IMAGE STORY + 28 VIBE RECS)
    ============================================================================ */
 function WatchPickMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
@@ -5725,7 +5816,6 @@ function WatchPickMain() {
   const [premiumActive, setPremiumActive] = useState(Boolean(savedUser.premiumActive));
   const [premiumPlan, setPremiumPlan] = useState(savedUser.premiumPlan === 'monthly' ? 'monthly' : 'yearly');
 
-  const [googleClientId, setGoogleClientId] = useState(savedUser.googleClientId || '');
   const [cloudAccount, setCloudAccount] = useState(() => {
     if (!savedVault.activeEmail) return null;
     return savedVault.accounts?.[savedVault.activeEmail] || null;
@@ -5848,13 +5938,13 @@ function WatchPickMain() {
     safeWriteStorage(STORAGE_KEYS.USER, {
       uiLang, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout,
       mySubs, favoriteGenres, profileName, profileAvatar, premiumActive, premiumPlan,
-      onboarded, guestSkippedAuth, googleClientId, likesMap,
+      onboarded, guestSkippedAuth, likesMap,
       watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap, recentViewed
     });
   }, [
     uiLang, isAr, country, appDownloadUrl, isDark, isAmoled, accentId, frameMode, viewLayout,
     mySubs, favoriteGenres, profileName, profileAvatar, premiumActive, premiumPlan,
-    onboarded, guestSkippedAuth, googleClientId, likesMap,
+    onboarded, guestSkippedAuth, likesMap,
     watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap, recentViewed
   ]);
 
@@ -5894,67 +5984,21 @@ function WatchPickMain() {
     if (Array.isArray(d.favoriteGenres) && d.favoriteGenres.length > 0) setFavoriteGenres(d.favoriteGenres);
   }, []);
 
-  // Verified Sign Up / Sign In / Google Auth Handler
-  const handleSignInGoogle = useCallback(
+  // Verified Sign Up / Sign In Handler
+  const handleAccountAuth = useCallback(
     (rawEmail, customName = '', authMode = 'signin', options = {}) => {
       const cleanEmail = normalizeCloudEmail(rawEmail);
       const cleanPass = String(options.password || '').trim();
       const existing = cleanEmail ? loadCloudSnapshot(cleanEmail) : null;
-      const cid = String(googleClientId || '').trim();
-
-      // 1. Live Google Identity SDK if Google Client ID is configured
-      if (options.viaGoogleSdk && cid && typeof window !== 'undefined' && window.google?.accounts?.id) {
-        try {
-          window.google.accounts.id.initialize({
-            client_id: cid,
-            callback: (resp) => {
-              const payload = parseGoogleJwtPayload(resp?.credential);
-              if (payload?.email) {
-                const gEmail = normalizeCloudEmail(payload.email);
-                const prevG = loadCloudSnapshot(gEmail);
-                const resolvedName = payload.name || gEmail.split('@')[0];
-                const gAcc = saveCloudSnapshot(gEmail, {
-                  name: resolvedName,
-                  picture: payload.picture || '',
-                  registered: true,
-                  provider: 'google',
-                  data: prevG?.data || {
-                    likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap,
-                    mySubs, favoriteGenres, country, uiLang
-                  }
-                });
-                if (gAcc) {
-                  setProfileName(resolvedName);
-                  if (payload.picture) setProfileAvatar(payload.picture);
-                  if (prevG?.data) applyCloudAccountData(prevG);
-                  setCloudAccount(gAcc);
-                  setGuestSkippedAuth(false);
-                  setAuthGateOpen(false);
-                  setCloudStatusMsg(isAr ? `متصل بحساب Google: ${gEmail}` : `Connected via Google: ${gEmail}`);
-                  showToast(isAr ? `✓ أهلاً بك ${resolvedName}` : `✓ Welcome, ${resolvedName}`);
-                }
-              }
-            }
-          });
-          window.google.accounts.id.prompt();
-          return { ok: true };
-        } catch {
-          return {
-            ok: false,
-            error: isAr ? 'تعذر تشغيل نافذة Google حالياً' : 'Could not launch Google Sign-In prompt'
-          };
-        }
-      }
 
       if (!cleanEmail || !cleanEmail.includes('@')) {
         const msg = isAr
-          ? 'أدخل بريدك الإلكتروني في الخانة أعلاه أولاً'
-          : 'Please enter your email address above first';
+          ? 'أدخل بريدك الإلكتروني بشكل صحيح'
+          : 'Please enter a valid email address';
         showToast(msg);
         return { ok: false, error: msg };
       }
 
-      // 2. SIGN UP FLOW
       if (authMode === 'signup') {
         if (existing?.registered && existing?.password && cleanPass && existing.password !== cleanPass) {
           const msg = isAr
@@ -5979,7 +6023,7 @@ function WatchPickMain() {
           setCloudAccount(createdAcc);
           setGuestSkippedAuth(false);
           setAuthGateOpen(false);
-          setCloudStatusMsg(isAr ? `تم إنشاء الحساب: ${cleanEmail}` : `Account active: ${cleanEmail}`);
+          setCloudStatusMsg(isAr ? `الحساب النشط: ${cleanEmail}` : `Active account: ${cleanEmail}`);
           showToast(isAr ? `✓ أهلاً بك يا ${resolvedName}! تم إنشاء حسابك` : `✓ Welcome ${resolvedName}! Account created`);
           if (!onboarded) setOnboardingOpen(true);
           return { ok: true };
@@ -5987,27 +6031,24 @@ function WatchPickMain() {
         return { ok: false, error: isAr ? 'تعذر إنشاء الحساب' : 'Could not create account' };
       }
 
-      // 3. SIGN IN FLOW (Strictly validates registered account + password)
-      if (authMode === 'signin' && !options.viaGoogleSdk) {
-        if (!existing?.registered) {
-          const msg = isAr
-            ? 'هذا البريد غير مسجّل بعد؛ اختر Sign Up لإنشاء حساب جديد أولاً'
-            : 'No account found for this email. Switch to Sign Up to register first.';
-          return { ok: false, error: msg };
-        }
-        if (existing.password && cleanPass && existing.password !== cleanPass) {
-          const msg = isAr ? 'كلمة المرور غير صحيحة' : 'Incorrect password';
-          return { ok: false, error: msg };
-        }
+      // SIGN IN FLOW
+      if (!existing?.registered) {
+        const msg = isAr
+          ? 'هذا البريد غير مسجّل بعد؛ اختر Sign Up لإنشاء حساب جديد أولاً'
+          : 'No account found for this email. Switch to Sign Up to register first.';
+        return { ok: false, error: msg };
+      }
+      if (existing.password && cleanPass && existing.password !== cleanPass) {
+        const msg = isAr ? 'كلمة المرور غير صحيحة' : 'Incorrect password';
+        return { ok: false, error: msg };
       }
 
-      // 4. Complete Sign In / Quick Google Link
       const resolvedName = existing?.name || String(customName || '').trim() || cleanEmail.split('@')[0];
       const signedAcc = saveCloudSnapshot(cleanEmail, {
         name: resolvedName,
         picture: existing?.picture || profileAvatar || '',
         registered: true,
-        provider: options.viaGoogleSdk ? 'google' : (existing?.provider || 'email'),
+        provider: 'email',
         data: existing?.data || {
           likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap,
           mySubs, favoriteGenres, country, uiLang
@@ -6029,7 +6070,7 @@ function WatchPickMain() {
       return { ok: false, error: isAr ? 'تعذر تسجيل الدخول' : 'Sign in failed' };
     },
     [
-      googleClientId, isAr, showToast, profileAvatar, onboarded, likesMap, watchlistMap, seenMap,
+      isAr, showToast, profileAvatar, onboarded, likesMap, watchlistMap, seenMap,
       ratingsMap, notesMap, episodesMap, remindersMap, mySubs, favoriteGenres, country,
       uiLang, applyCloudAccountData
     ]
@@ -6038,7 +6079,7 @@ function WatchPickMain() {
   const handleSyncNow = useCallback(() => {
     const targetEmail = normalizeCloudEmail(cloudAccount?.email);
     if (!targetEmail) {
-      showToast(isAr ? 'سجّل الدخول أولاً للمزامنة' : 'Sign in first to sync');
+      showToast(isAr ? 'سجّل الدخول أولاً للحفظ' : 'Sign in first to save snapshot');
       return;
     }
     const updated = saveCloudSnapshot(targetEmail, {
@@ -6053,17 +6094,16 @@ function WatchPickMain() {
       setCloudAccount(updated);
       setCloudStatusMsg(
         isAr
-          ? `آخر مزامنة: ${new Date(updated.updatedAt).toLocaleTimeString('ar-EG')}`
-          : `Last synced: ${new Date(updated.updatedAt).toLocaleTimeString()}`
+          ? `آخر حفظ: ${new Date(updated.updatedAt).toLocaleTimeString('ar-EG')}`
+          : `Last saved: ${new Date(updated.updatedAt).toLocaleTimeString()}`
       );
-      showToast(isAr ? '✓ تمت مزامنة بياناتك بنجاح' : '✓ Cloud sync complete');
+      showToast(isAr ? '✓ تم حفظ بيانات حسابك بنجاح' : '✓ Account snapshot saved');
     }
   }, [
     cloudAccount, profileName, profileAvatar, isAr, showToast, likesMap, watchlistMap, seenMap,
     ratingsMap, notesMap, episodesMap, remindersMap, mySubs, favoriteGenres, country, uiLang
   ]);
 
-  // Explicit Logout Handler
   const handleSignOutCloud = useCallback((openLoginAfter = false) => {
     const vault = readCloudVault();
     vault.activeEmail = '';
@@ -6286,7 +6326,7 @@ function WatchPickMain() {
       universeSort === 'primary_release_date.desc' && universeMediaType === 'tv'
         ? 'first_air_date.desc'
         : universeSort;
-    const cKey = `uni_v68_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
+    const cKey = `uni_v69_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
     if (feedCacheRef.current[cKey]) {
       setUniverseList(feedCacheRef.current[cKey]);
       return undefined;
@@ -6939,7 +6979,6 @@ function WatchPickMain() {
     });
   };
 
-  // Opens CompareModal immediately with built-in live search for the 2nd item
   const toggleCompare = (item, e) => {
     if (e) e.stopPropagation();
     const k = itemKey(item.mediaType, item.id);
@@ -6954,7 +6993,7 @@ function WatchPickMain() {
 
   const toggleSub = (sub) => { setMySubs((prev) => (prev.includes(sub) ? prev.filter((s) => s !== sub) : [...prev, sub])); };
 
-  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 28, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, profileName, profileAvatar, premiumActive, premiumPlan, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
+  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 29, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, profileName, profileAvatar, premiumActive, premiumPlan, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
 
   const handleImportBackup = (rawJson) => {
     try {
@@ -7787,11 +7826,8 @@ function WatchPickMain() {
         isAr={isAr}
         accent={accent}
         cloudAccount={cloudAccount}
-        onGoogleQuickSignIn={(emailVal, nameVal) =>
-          handleSignInGoogle(emailVal, nameVal, 'google', { viaGoogleSdk: true })
-        }
         onAuthSubmit={({ mode, name, email, password }) =>
-          handleSignInGoogle(email, name, mode, { password })
+          handleAccountAuth(email, name, mode, { password })
         }
         onContinueGuest={() => {
           setGuestSkippedAuth(true);
@@ -7819,6 +7855,8 @@ function WatchPickMain() {
         accent={accent}
         frameMode={frameMode}
         mySubs={mySubs}
+        providersMap={providersMap}
+        onHydrateList={hydrateProviders}
         seenMap={seenMap}
         isLiked={selectedItem ? Boolean(likesMap[itemKey(selectedItem.mediaType, selectedItem.id)]) : false}
         isSaved={selectedItem ? Boolean(watchlistMap[itemKey(selectedItem.mediaType, selectedItem.id)]) : false}
@@ -8010,9 +8048,6 @@ function WatchPickMain() {
         setPremiumPlan={setPremiumPlan}
         cloudAccount={cloudAccount}
         cloudStatusMsg={cloudStatusMsg}
-        googleClientId={googleClientId}
-        setGoogleClientId={setGoogleClientId}
-        onSignInGoogle={handleSignInGoogle}
         onSyncNow={handleSyncNow}
         onSignOutCloud={handleSignOutCloud}
         onExportBackup={handleExportBackup}
