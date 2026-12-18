@@ -7,10 +7,16 @@ const config: CapacitorConfig = {
   backgroundColor: '#070B14',
   server: {
     url: 'https://soker1907.github.io/Cinelux-android/www/',
-    cleartext: false
+    cleartext: false,
+    androidScheme: 'https',
+    allowNavigation: [
+      'soker1907.github.io',
+      '*.github.io'
+    ]
   },
   android: {
-    backgroundColor: '#070B14'
+    backgroundColor: '#070B14',
+    allowMixedContent: true
   }
 };
 
