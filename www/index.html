@@ -219,7 +219,7 @@ const Camera = createLucideIcon(<><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 
 const LogOut = createLucideIcon(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></>);
 
 /* ============================================================================
-   1. CONSTANTS, TMDB KEYS, PLATFORMS, REGIONS, UNIVERSES & 5 WATCH ROADMAPS
+   1. CONSTANTS, TMDB KEYS, PLATFORMS, NETWORKS, REGIONS & 5 WATCH ROADMAPS
    ============================================================================ */
 const PRIMARY_TMDB_KEY = '15d2ea6d0dc1d476efbca3eba2b9bbfb';
 const BACKUP_TMDB_KEY = '4ef0d7355d9ffb5151e987764708ce96';
@@ -255,16 +255,84 @@ const ACCENTS = {
 };
 
 const PLATFORMS = {
-  Netflix: { name: 'Netflix', tmdbId: 8, ribbon: 'NETFLIX', color: '#E50914', url: (q) => `https://www.netflix.com/search?q=${encodeURIComponent(q)}` },
-  'Prime Video': { name: 'Prime Video', tmdbId: 119, ribbon: 'PRIME', color: '#00A8E1', url: (q) => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodeURIComponent(q)}` },
-  Shahid: { name: 'Shahid', tmdbId: 1715, ribbon: 'SHAHID', color: '#00C853', url: (q) => `https://shahid.mbc.net/en/search?q=${encodeURIComponent(q)}` },
-  'Watch It': { name: 'Watch It', tmdbId: 0, ribbon: 'WATCH IT', color: '#F59E0B', url: (q) => `https://www.watchit.com/#/search?q=${encodeURIComponent(q)}` },
-  'Disney+': { name: 'Disney+', tmdbId: 337, ribbon: 'DISNEY+', color: '#0284C7', url: (q) => `https://www.disneyplus.com/search?q=${encodeURIComponent(q)}` },
-  'OSN+': { name: 'OSN+', tmdbId: 629, ribbon: 'OSN+', color: '#6D28D9', url: (q, c = 'EG') => `https://osnplus.com/${c === 'SA' ? 'en-sa' : 'en-eg'}/search?q=${encodeURIComponent(q)}` },
-  'Apple TV+': { name: 'Apple TV+', tmdbId: 350, ribbon: 'APPLE TV+', color: '#334155', url: (q) => `https://tv.apple.com/search?term=${encodeURIComponent(q)}` }
+  Netflix: { name: 'Netflix', tmdbId: 8, tvNetworkId: 213, ribbon: 'NETFLIX', color: '#E50914', dropPattern: 'binge', url: (q) => `https://www.netflix.com/search?q=${encodeURIComponent(q)}` },
+  'Prime Video': { name: 'Prime Video', tmdbId: 119, tvNetworkId: 1024, ribbon: 'PRIME', color: '#00A8E1', dropPattern: 'weekly', url: (q) => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodeURIComponent(q)}` },
+  Shahid: { name: 'Shahid', tmdbId: 1715, tvNetworkId: 3626, ribbon: 'SHAHID', color: '#00C853', dropPattern: 'weekly', url: (q) => `https://shahid.mbc.net/en/search?q=${encodeURIComponent(q)}` },
+  'Watch It': { name: 'Watch It', tmdbId: 0, tvNetworkId: 3873, ribbon: 'WATCH IT', color: '#F59E0B', dropPattern: 'weekly', url: (q) => `https://www.watchit.com/#/search?q=${encodeURIComponent(q)}` },
+  'Disney+': { name: 'Disney+', tmdbId: 337, tvNetworkId: 2739, ribbon: 'DISNEY+', color: '#0284C7', dropPattern: 'weekly', url: (q) => `https://www.disneyplus.com/search?q=${encodeURIComponent(q)}` },
+  'OSN+': { name: 'OSN+', tmdbId: 629, tvNetworkId: 49, ribbon: 'OSN+', color: '#6D28D9', dropPattern: 'weekly', url: (q, c = 'EG') => `https://osnplus.com/${c === 'SA' ? 'en-sa' : 'en-eg'}/search?q=${encodeURIComponent(q)}` },
+  'Apple TV+': { name: 'Apple TV+', tmdbId: 350, tvNetworkId: 2552, ribbon: 'APPLE TV+', color: '#334155', dropPattern: 'weekly', url: (q) => `https://tv.apple.com/search?term=${encodeURIComponent(q)}` }
 };
 
 const SUB_LIST = Object.keys(PLATFORMS);
+
+// Maps TMDB TV Network IDs & Names to Official MENA Platforms + Regional Confidence & Drop Style
+function resolveTvNetworkMeta(networks = [], watchProvResult = null, country = 'EG') {
+  const localProv = parseWatchProviders(watchProvResult, country);
+  const confirmedLocalPlatforms = localProv?.platforms || [];
+
+  let officialPlatform = confirmedLocalPlatforms[0] || '';
+  let menaConfirmed = confirmedLocalPlatforms.length > 0;
+  let networkRawName = '';
+
+  if (Array.isArray(networks) && networks.length > 0) {
+    networkRawName = networks[0]?.name || '';
+    for (const net of networks) {
+      const nid = Number(net?.id || 0);
+      const nlow = String(net?.name || '').toLowerCase();
+      if (nid === 213 || nlow.includes('netflix')) {
+        officialPlatform = officialPlatform || 'Netflix';
+        // Netflix Originals launch simultaneously worldwide including EG & SA
+        menaConfirmed = true;
+        break;
+      }
+      if (nid === 2739 || nlow.includes('disney+')) {
+        officialPlatform = officialPlatform || 'Disney+';
+        menaConfirmed = true;
+        break;
+      }
+      if (nid === 1024 || nlow.includes('prime video') || nlow.includes('amazon')) {
+        officialPlatform = officialPlatform || 'Prime Video';
+        menaConfirmed = true;
+        break;
+      }
+      if (nid === 2552 || nlow.includes('apple tv')) {
+        officialPlatform = officialPlatform || 'Apple TV+';
+        menaConfirmed = true;
+        break;
+      }
+      if (nid === 3626 || nlow.includes('shahid') || nlow.includes('mbc')) {
+        officialPlatform = officialPlatform || 'Shahid';
+        menaConfirmed = true;
+        break;
+      }
+      if (nid === 3873 || nlow.includes('watch it') || nlow.includes('watchit')) {
+        officialPlatform = officialPlatform || 'Watch It';
+        menaConfirmed = country === 'EG' || menaConfirmed;
+        break;
+      }
+      if (nid === 49 || nid === 3186 || nlow === 'hbo' || nlow.includes('hbo max') || nlow === 'max') {
+        // HBO / Max shows typically air via OSN+ in Egypt & Saudi Arabia
+        officialPlatform = officialPlatform || 'OSN+';
+        break;
+      }
+    }
+  }
+
+  const dropMode =
+    officialPlatform === 'Netflix'
+      ? 'season_drop'
+      : officialPlatform
+      ? 'weekly'
+      : 'tba';
+
+  return {
+    officialPlatform,
+    networkRawName,
+    menaConfirmed,
+    dropMode
+  };
+}
 
 const REGIONS = {
   EG: {
@@ -694,7 +762,6 @@ async function loadCorsImage(rawUrl) {
   return img;
 }
 
-// Native Image-First Story Exporter (Capacitor Filesystem + Share, Web Share Level 2)
 async function exportCanvasAsStory(canvas, filename, shareTitle, captionMessage, onToast) {
   try {
     const dataUrl = canvas.toDataURL('image/png');
@@ -742,12 +809,10 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, captionMessage,
 
     const shareTextPayload = captionMessage || `${shareTitle} — Discover on WatchPick\n${DEFAULT_APK_DOWNLOAD_URL}`;
 
-    // Helper that shares the ACTUAL PNG IMAGE (WhatsApp, Instagram Story, Telegram, etc.)
     const shareActualStoryImage = async () => {
       const CapShare = window.Capacitor?.Plugins?.Share;
       const CapFS = window.Capacitor?.Plugins?.Filesystem;
 
-      // Path A: Native Android / iOS Capacitor Filesystem + Share (sends actual PNG image + caption!)
       if (CapShare && CapFS) {
         try {
           const uniqueFile = `${filename.replace(/\.png$/i, '')}-${Date.now()}.png`;
@@ -770,10 +835,9 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, captionMessage,
             });
           });
           return;
-        } catch { /* fall through to Web Share */ }
+        } catch { /* fall through */ }
       }
 
-      // Path B: Browser / Modern WebView File Share (Level 2)
       if (blob && navigator.share && navigator.canShare) {
         try {
           const file = new File([blob], filename, { type: 'image/png' });
@@ -790,7 +854,6 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, captionMessage,
         }
       }
 
-      // Path C: Fallback warning if APK was built without @capacitor/filesystem + @capacitor/share
       showLocalNotice('Add @capacitor/filesystem & @capacitor/share in package.json to share image directly!');
       if (CapShare) {
         await CapShare.share({ title: shareTitle, text: shareTextPayload, dialogTitle: shareTitle }).catch(() => {});
@@ -799,14 +862,12 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, captionMessage,
       }
     };
 
-    // 1. Primary Share Story Image Button (opens Android Share Sheet with PNG attached -> pick WhatsApp/Instagram)
     const shareImgBtn = mkBtn('📲 Share Story Image', 'linear-gradient(90deg,#16a34a,#0284c7)');
     shareImgBtn.onclick = async (e) => {
       e.stopPropagation();
       await shareActualStoryImage();
     };
 
-    // 2. Save Image to Gallery / Downloads
     const saveBtn = mkBtn('⬇️ Save to Device', 'rgba(255,255,255,0.14)');
     saveBtn.onclick = async (e) => {
       e.stopPropagation();
@@ -829,7 +890,7 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, captionMessage,
               savedOk = true;
               showLocalNotice(`✓ Saved to ${dirOption.path}!`);
               break;
-            } catch { /* try next directory */ }
+            } catch { /* try next */ }
           }
           if (savedOk) return;
         }
@@ -848,7 +909,6 @@ async function exportCanvasAsStory(canvas, filename, shareTitle, captionMessage,
       }
     };
 
-    // 3. Close Button
     const closeBtn = mkBtn('✕', 'rgba(244,63,94,0.28)', '#fda4af');
     closeBtn.onclick = (e) => {
       e.stopPropagation();
@@ -1081,6 +1141,10 @@ function downloadAppIcon(onToast, size = 512) {
 function itemKey(mediaType, id) { return `${mediaType === 'tv' ? 'tv' : 'movie'}_${id}`; }
 function provKey(country, mediaType, id) { return `${country === 'SA' ? 'SA' : 'EG'}_${mediaType === 'tv' ? 'tv' : 'movie'}_${id}`; }
 
+function getEffectiveTargetDate(item) {
+  return item?.upcomingAirDate || item?.nextAirDate || item?.localCinemaDate || item?.releaseDate || '';
+}
+
 function getReleaseDiffDays(dateStr) {
   if (!dateStr) return null;
   const parts = String(dateStr).slice(0, 10).split('-').map(Number);
@@ -1092,17 +1156,24 @@ function getReleaseDiffDays(dateStr) {
 }
 
 function isFutureRelease(item) {
-  const diff = getReleaseDiffDays(item?.localCinemaDate || item?.releaseDate);
+  if (item?.isTbaUpcoming) return true;
+  const diff = getReleaseDiffDays(getEffectiveTargetDate(item));
   if (diff !== null) return diff > 0;
   return Boolean(item?.year && item.year > new Date().getFullYear());
 }
 
-function getCountdownInfo(dateStr, isAr = false) {
+function getCountdownInfo(dateStr, isAr = false, allowLongLabel = false) {
   const diff = getReleaseDiffDays(dateStr);
   if (diff === null || diff < 0) return null;
-  if (diff === 0) return { days: 0, label: isAr ? 'اليوم 🎉' : 'Out Today 🎉' };
-  if (diff === 1) return { days: 1, label: isAr ? 'غداً 🔥' : 'Tomorrow 🔥' };
-  return { days: diff, label: isAr ? `بعد ${diff} يوم` : `In ${diff}d` };
+  if (diff === 0) return { days: 0, label: isAr ? 'يعرض اليوم 🎉' : 'OUT TODAY 🎉' };
+  if (diff === 1) return { days: 1, label: isAr ? 'قريباً • غداً 🔥' : 'COMING SOON • TOMORROW 🔥' };
+  if (allowLongLabel) {
+    return {
+      days: diff,
+      label: isAr ? `قريباً • بعد ${diff} يوم` : `COMING SOON • IN ${diff} DAYS`
+    };
+  }
+  return { days: diff, label: isAr ? `بعد ${diff} يوم` : `IN ${diff}D` };
 }
 
 function formatCinemaDate(dateStr) {
@@ -1127,14 +1198,17 @@ function extractCountryTheatricalDate(releaseDatesObj, countryCode, fallbackDate
 }
 
 function getProviderEntry(providersMap, country, mediaType, id, item = null) {
-  if (item && isFutureRelease(item)) return undefined;
+  if (item && isFutureRelease(item) && !item?.upcomingSeasonNumber) return undefined;
   const pk = provKey(country, mediaType, id);
   return providersMap[pk] || (country !== 'SA' ? providersMap[itemKey(mediaType, id)] : undefined);
 }
 
 function getStatusBadge(item, providerEntry, isCinemaNowPlaying = false, isAr = false) {
-  const targetDate = item?.localCinemaDate || item?.releaseDate;
-  const cd = getCountdownInfo(targetDate, isAr);
+  if (item?.isTbaUpcoming) {
+    return { label: isAr ? 'قريباً • TBA' : 'COMING SOON • TBA', tone: 'soon' };
+  }
+  const targetDate = getEffectiveTargetDate(item);
+  const cd = getCountdownInfo(targetDate, isAr, false);
   if (cd && cd.days > 0) return { label: cd.label, tone: 'soon' };
   if (isFutureRelease(item)) return { label: isAr ? 'قريباً' : 'Coming Soon', tone: 'soon' };
   if (cd && cd.days === 0 && item?.mediaType === 'movie') return { label: cd.label, tone: 'theaters' };
@@ -1148,6 +1222,19 @@ function getStatusBadge(item, providerEntry, isCinemaNowPlaying = false, isAr = 
   }
   if (providerEntry) return { label: isAr ? 'ترقّب البث' : 'Awaiting Stream', tone: 'awaiting' };
   return null;
+}
+
+function computeTasteMatchPct(item, tasteGenreSet = new Set(), mySubs = [], platforms = []) {
+  const gIds = item?.genreIds || [];
+  let matched = 0;
+  gIds.forEach((id) => {
+    if (tasteGenreSet.has(Number(id))) matched += 1;
+  });
+  const base = 71;
+  const ratingPart = (item?.rating ? Math.min(9.2, item.rating) : 7.4) * 1.9;
+  const genrePart = matched * 5.2;
+  const appPart = (platforms || []).some((p) => mySubs.includes(p)) ? 4 : 0;
+  return Math.min(99, Math.max(74, Math.round(base + ratingPart + genrePart + appPart)));
 }
 
 function encodeFriendCode(items, senderRegion = 'EG', listTitle = 'Top Picks') {
@@ -1300,7 +1387,8 @@ function normalizeMedia(raw, forcedType) {
     id: Number(raw?.id || 0), mediaType, title: raw?.title || raw?.name || 'Untitled',
     year: dateStr ? Number(dateStr.slice(0, 4)) : 0, releaseDate: dateStr,
     rating: raw?.vote_average ? Number(Number(raw.vote_average).toFixed(1)) : 0,
-    votes: raw?.vote_count || 0, posterPath: raw?.poster_path || '', backdropPath: raw?.backdrop_path || '',
+    votes: raw?.vote_count || 0, popularity: raw?.popularity || 0,
+    posterPath: raw?.poster_path || '', backdropPath: raw?.backdrop_path || '',
     overview: raw?.overview || '', originalLanguage: raw?.original_language || '', genreIds, genres
   };
 }
@@ -1339,9 +1427,8 @@ function parseWatchProviders(resultsObj, country = 'EG') {
   }
   return { platforms: [], items: [], regionLabel: `Awaiting Stream (${reg.code})`, ts: Date.now() };
 }
-
 /* ============================================================================
-   3. ERROR BOUNDARY, WATCHPICK LOGO #1, POSTER & TRAILER PLAYER
+   3. ERROR BOUNDARY, WATCHPICK LOGO #1, COLOR-CODED POSTER & TRAILER PLAYER
    ============================================================================ */
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, errorMsg: '' }; }
@@ -1381,7 +1468,17 @@ function WatchPickLogo({ size = 34, uid = 'hdr' }) {
   );
 }
 
-const FramedPoster = memo(function FramedPoster({ item, platforms = [], frameMode = 'glow', isDark, showScore = false, showTypeBadge = false, statusBadge = null, onClick }) {
+const FramedPoster = memo(function FramedPoster({
+  item,
+  platforms = [],
+  frameMode = 'glow',
+  isDark,
+  showScore = false,
+  showTypeBadge = false,
+  seasonTag = '',
+  statusBadge = null,
+  onClick
+}) {
   const p1 = platforms[0] ? PLATFORMS[platforms[0]] : null;
   const p2 = platforms[1] ? PLATFORMS[platforms[1]] : p1;
   const c1 = p1?.color || '';
@@ -1398,7 +1495,16 @@ const FramedPoster = memo(function FramedPoster({ item, platforms = [], frameMod
     wrapperStyle = { padding: '2.5px', background: `linear-gradient(135deg, ${c1}, ${c2})`, boxShadow: `0 0 16px -3px ${c1}75, 0 8px 18px -6px rgba(15,23,42,0.32)` };
   }
 
-  const badgeToneCls = statusBadge?.tone === 'theaters' ? 'bg-amber-500/95 text-slate-950' : statusBadge?.tone === 'streaming' ? 'bg-emerald-600/95 text-white' : statusBadge?.tone === 'awaiting' ? 'bg-slate-800/92 text-slate-200 border border-white/15' : 'bg-sky-600/95 text-white';
+  const badgeToneCls =
+    statusBadge?.tone === 'theaters'
+      ? 'bg-amber-500/95 text-slate-950'
+      : statusBadge?.tone === 'streaming'
+      ? 'bg-emerald-600/95 text-white'
+      : statusBadge?.tone === 'awaiting'
+      ? 'bg-slate-800/92 text-slate-200 border border-white/15'
+      : 'bg-sky-600/95 text-white';
+
+  const isTvMedia = item?.mediaType === 'tv';
 
   return (
     <div onClick={onClick} style={wrapperStyle} className="relative w-full aspect-[2/3] rounded-2xl transition-transform duration-200 select-none">
@@ -1409,8 +1515,19 @@ const FramedPoster = memo(function FramedPoster({ item, platforms = [], frameMod
           <div className="p-2 text-center text-xs font-bold text-slate-300 leading-snug">{item?.title}</div>
         )}
         {showTypeBadge && (
-          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/80 text-[9px] font-extrabold uppercase tracking-wide text-sky-300 border border-white/10">
-            {item?.mediaType === 'tv' ? 'TV' : 'MOVIE'}
+          <span
+            className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[8.5px] font-black uppercase tracking-wider shadow-md border ${
+              isTvMedia
+                ? 'bg-violet-600/95 text-white border-violet-300/35'
+                : 'bg-sky-600/95 text-white border-sky-300/35'
+            }`}
+          >
+            {isTvMedia ? (seasonTag ? `TV • ${seasonTag}` : 'TV') : 'MOVIE'}
+          </span>
+        )}
+        {!showTypeBadge && seasonTag && (
+          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-violet-600/95 text-[9px] font-black uppercase tracking-wider text-white border border-violet-300/35 shadow-md">
+            {seasonTag}
           </span>
         )}
         {showScore && item?.rating > 0 && (
@@ -1419,7 +1536,7 @@ const FramedPoster = memo(function FramedPoster({ item, platforms = [], frameMod
             {item.rating}
           </span>
         )}
-        {p1 ? (
+        {p1 && statusBadge?.tone !== 'soon' ? (
           <span style={{ backgroundColor: p1.color }} className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[8.5px] font-black tracking-wider text-white uppercase shadow-md">{p1.ribbon}</span>
         ) : statusBadge && statusBadge.tone !== 'awaiting' ? (
           <span className={`absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[8.5px] font-extrabold tracking-wide shadow-md ${badgeToneCls}`}>{statusBadge.label}</span>
@@ -1502,6 +1619,7 @@ function BuiltInTrailerPlayer({ item, ytVideos = [], directUrl, isDark, accent, 
     </div>
   );
 }
+
 /* ============================================================================
    4. SMART CATCH-UP STORIES, UPGRADED DETAIL (28+ VIBE RECS), SEARCH & SETUP
    ============================================================================ */
@@ -1921,6 +2039,10 @@ function MovieDetailModal({
         const prov = parseWatchProviders(d?.['watch/providers']?.results, country);
         onProvidersLoaded(country, item.mediaType, item.id, prov);
 
+        const tvNetMeta = isTvMedia
+          ? resolveTvNetworkMeta(d?.networks, d?.['watch/providers']?.results, country)
+          : null;
+
         const director = isTvMedia
           ? d?.created_by?.[0]?.name || ''
           : d?.credits?.crew?.find((c) => c.job === 'Director')?.name || '';
@@ -1937,12 +2059,20 @@ function MovieDetailModal({
             ? d.seasons.filter((s) => s.season_number > 0)
             : [];
 
-        const nextAirDate =
-          isTvMedia && d?.next_episode_to_air?.air_date
-            ? d.next_episode_to_air.air_date
-            : '';
+        const nextEp = isTvMedia ? d?.next_episode_to_air : null;
+        const nextAirDate = nextEp?.air_date || item?.upcomingAirDate || '';
+        const nextSeasonNum =
+          nextEp?.season_number ||
+          item?.upcomingSeasonNumber ||
+          (isTvMedia && isFutureRelease(normalized) ? 1 : 0);
 
-        // Smart 3-Layer "More Like This" Engine (Story Vibe + Viewer Recs + Keywords, filtering out fake 1-vote junk)
+        // Determine if entire season drops on same day vs weekly
+        let dropMode = tvNetMeta?.dropMode || 'tba';
+        if (isTvMedia && nextEp?.episode_number > 1) {
+          dropMode = 'weekly';
+        }
+
+        // Smart 3-Layer "More Like This" Engine
         const baseGenreIds = Array.isArray(d?.genres)
           ? d.genres.map((g) => g.id)
           : normalized.genreIds || [];
@@ -1952,7 +2082,6 @@ function MovieDetailModal({
         const topKeywordIds = rawKeywords.slice(0, 4).map((k) => k.id).filter(Boolean);
         const isArabicOrig = d?.original_language === 'ar';
 
-        // Fetch vibe-matched discover batch using exact genres + plot keywords
         let vibeDiscoverResults = [];
         if (baseGenreIds.length > 0) {
           const discEp = isTvMedia ? '/discover/tv' : '/discover/movie';
@@ -1973,7 +2102,6 @@ function MovieDetailModal({
           const vibeRes = await tmdbFetch(discEp, discParams).catch(() => ({ results: [] }));
           vibeDiscoverResults = vibeRes?.results || [];
 
-          // Fallback to genre-only high-quality match if strict keyword match returned few items
           if (vibeDiscoverResults.length < 10 && topKeywordIds.length > 0) {
             const broaderParams = { ...discParams };
             delete broaderParams.with_keywords;
@@ -1987,7 +2115,6 @@ function MovieDetailModal({
           ...(d?.recommendations?.results || []).map((r) => ({ raw: r, srcBoost: 30 })),
           ...(recsPage2?.results || []).map((r) => ({ raw: r, srcBoost: 24 })),
           ...vibeDiscoverResults.map((r) => ({ raw: r, srcBoost: 18 })),
-          // Filtered /similar only as last resort AND strictly requiring real vote counts + shared genre
           ...(d?.similar?.results || []).map((r) => ({ raw: r, srcBoost: 4, fromSimilar: true }))
         ];
 
@@ -2000,14 +2127,11 @@ function MovieDetailModal({
           const voteAvg = Number(raw.vote_average || 0);
           const rawLang = raw.original_language || '';
 
-          // Block 1-vote obscure junk (e.g. ★10 with 1 vote or 0-rated obscure titles)
           const minVotesRequired = rawLang === 'ar' ? 5 : fromSimilar ? 90 : 35;
           if (voteCount < minVotesRequired || voteAvg < 5.4) return;
 
           const candGenres = Array.isArray(raw.genre_ids) ? raw.genre_ids : [];
           const sharedGenres = candGenres.filter((g) => baseGenreIds.includes(g)).length;
-
-          // Require at least 1 shared genre so title-word collisions never sneak in
           if (baseGenreIds.length > 0 && sharedGenres === 0) return;
 
           seenSimIds.add(Number(raw.id));
@@ -2040,6 +2164,11 @@ function MovieDetailModal({
           ...normalized,
           localCinemaDate: localTheatricalDate,
           nextAirDate,
+          upcomingSeasonNumber: nextSeasonNum || item?.upcomingSeasonNumber || 0,
+          officialPlatform: tvNetMeta?.officialPlatform || item?.officialPlatform || '',
+          networkRawName: tvNetMeta?.networkRawName || item?.networkRawName || '',
+          menaConfirmed: tvNetMeta ? tvNetMeta.menaConfirmed : Boolean(item?.menaConfirmed),
+          dropMode: dropMode !== 'tba' ? dropMode : (item?.dropMode || 'tba'),
           runtimeStr,
           imdbId: d?.imdb_id || d?.external_ids?.imdb_id || '',
           ytKey: yt?.key || '',
@@ -2092,11 +2221,13 @@ function MovieDetailModal({
   const merged = details || item;
   const regInfo = REGIONS[country] || REGIONS.EG;
   const futureItem = isFutureRelease(merged);
-  const effectivePlatforms = futureItem ? [] : merged.providers?.platforms || [];
+  const effectivePlatforms = futureItem && !merged.providers?.platforms?.length
+    ? (merged.officialPlatform ? [merged.officialPlatform] : [])
+    : merged.providers?.platforms || [];
   const effectiveItems = futureItem ? [] : merged.providers?.items || [];
   const statusBadge = getStatusBadge(
     merged,
-    { platforms: effectivePlatforms },
+    { platforms: futureItem ? [] : effectivePlatforms },
     isCinemaNowPlaying,
     isAr
   );
@@ -2104,11 +2235,11 @@ function MovieDetailModal({
   const showCinemaBox =
     !isTv && (isCinemaNowPlaying || statusBadge?.tone === 'theaters' || statusBadge?.tone === 'soon');
 
-  const countdown = getCountdownInfo(
-    merged.nextAirDate || merged.localCinemaDate || merged.releaseDate,
-    isAr
-  );
-  const canRemind = futureItem || effectivePlatforms.length === 0 || Boolean(merged.nextAirDate);
+  const targetCountdownDate =
+    merged.nextAirDate || merged.upcomingAirDate || merged.localCinemaDate || merged.releaseDate;
+  const countdown = getCountdownInfo(targetCountdownDate, isAr, true);
+  const canRemind = futureItem || effectiveItems.length === 0 || Boolean(merged.nextAirDate);
+  const seasonLabel = merged.upcomingSeasonNumber ? `S${merged.upcomingSeasonNumber}` : '';
 
   const matchedRoadmap = findRoadmapForItem(merged.mediaType, merged.id);
   let roadmapProgress = null;
@@ -2188,7 +2319,7 @@ function MovieDetailModal({
 
   const curSeason = episodeProgress?.season || 1;
   const curEpisode = episodeProgress?.episode || 1;
-  const startDateDisplay = formatCinemaDate(merged.localCinemaDate || merged.releaseDate);
+  const startDateDisplay = formatCinemaDate(targetCountdownDate);
 
   const modalShellCls = isDark
     ? isAmoled
@@ -2230,10 +2361,11 @@ function MovieDetailModal({
           <div className="min-w-0">
             <div
               className={`text-[10px] font-extrabold tracking-widest uppercase ${
-                isDark ? accent.textDark : accent.textLight
+                isTv ? 'text-violet-400' : isDark ? accent.textDark : accent.textLight
               }`}
             >
               WATCHPICK 4K &bull; {isTv ? (isAr ? 'مسلسل' : 'TV SERIES') : isAr ? 'فيلم' : 'MOVIE'}
+              {seasonLabel ? ` • ${seasonLabel}` : ''}
             </div>
             <div className="text-base font-bold truncate font-outfit">{merged.title}</div>
           </div>
@@ -2241,7 +2373,7 @@ function MovieDetailModal({
             {(canRemind || isReminded) && onToggleRemind && (
               <button
                 type="button"
-                onClick={onToggleRemind}
+                onClick={() => onToggleRemind(merged)}
                 className={`px-2.5 h-9 rounded-full flex items-center gap-1 text-[11px] font-extrabold border active:scale-95 transition-all ${
                   isReminded
                     ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
@@ -2251,7 +2383,15 @@ function MovieDetailModal({
                 }`}
               >
                 <Bell className={`w-3.5 h-3.5 ${isReminded ? 'fill-current' : ''}`} />
-                <span>{isReminded ? (isAr ? 'مُفعّل' : 'Alert On') : isAr ? 'فكرني' : 'Remind Me'}</span>
+                <span>
+                  {isReminded
+                    ? isAr
+                      ? `مُفعّل ${seasonLabel}`
+                      : `Alert On ${seasonLabel}`.trim()
+                    : isAr
+                    ? `فكرني ${seasonLabel}`.trim()
+                    : `Remind ${seasonLabel}`.trim()}
+                </span>
               </button>
             )}
             <button
@@ -2326,39 +2466,73 @@ function MovieDetailModal({
             </div>
           )}
 
-          {countdown && (
+          {(countdown || merged.isTbaUpcoming) && (
             <div
-              className={`rounded-2xl p-3 border flex items-center justify-between gap-2 ${
+              className={`rounded-2xl p-3 border space-y-2 ${
                 isDark
-                  ? 'bg-gradient-to-r from-amber-500/15 via-sky-500/10 to-transparent border-amber-400/30 text-amber-200'
-                  : 'bg-gradient-to-r from-amber-50 to-sky-50 border-amber-200 text-amber-900'
+                  ? 'bg-gradient-to-r from-amber-500/15 via-violet-500/10 to-transparent border-amber-400/30 text-amber-200'
+                  : 'bg-gradient-to-r from-amber-50 to-violet-50 border-amber-200 text-amber-900'
               }`}
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
-                <div className="text-xs font-extrabold truncate">
-                  {isAr ? `العد التنازلي: ${countdown.label}` : `Hype Countdown: ${countdown.label}`}
-                  {merged.nextAirDate
-                    ? ` (${formatCinemaDate(merged.nextAirDate)})`
-                    : startDateDisplay
-                    ? ` (${startDateDisplay})`
-                    : ''}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+                  <div className="text-xs font-extrabold truncate">
+                    {seasonLabel ? `${seasonLabel} • ` : ''}
+                    {countdown ? countdown.label : isAr ? 'قريباً • التاريخ لم يُؤكد (TBA)' : 'COMING SOON • TBA'}
+                    {startDateDisplay ? ` (${startDateDisplay})` : ''}
+                  </div>
                 </div>
+                {onToggleRemind && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleRemind(merged)}
+                    className={`px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold shrink-0 ${
+                      isReminded
+                        ? 'bg-amber-500 text-slate-950'
+                        : isDark
+                        ? 'bg-white/10 text-white'
+                        : 'bg-slate-900 text-white'
+                    }`}
+                  >
+                    {isReminded
+                      ? isAr
+                        ? `🔔 مُفعّل ${seasonLabel}`.trim()
+                        : `🔔 Alert On ${seasonLabel}`.trim()
+                      : isAr
+                      ? `+ فكرني ${seasonLabel}`.trim()
+                      : `+ Remind ${seasonLabel}`.trim()}
+                  </button>
+                )}
               </div>
-              {onToggleRemind && (
-                <button
-                  type="button"
-                  onClick={onToggleRemind}
-                  className={`px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold shrink-0 ${
-                    isReminded
-                      ? 'bg-amber-500 text-slate-950'
-                      : isDark
-                      ? 'bg-white/10 text-white'
-                      : 'bg-slate-900 text-white'
-                  }`}
-                >
-                  {isReminded ? (isAr ? '🔔 مُفعّل' : '🔔 Alert On') : isAr ? '+ فكرني' : '+ Set Alert'}
-                </button>
+
+              {isTv && (merged.officialPlatform || merged.networkRawName || merged.dropMode !== 'tba') && (
+                <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold">
+                  {(merged.officialPlatform || merged.networkRawName) && (
+                    <span className="px-2 py-0.5 rounded-md bg-black/30 text-white border border-white/15">
+                      📺 {merged.officialPlatform || merged.networkRawName}
+                      {' • '}
+                      {merged.menaConfirmed
+                        ? isAr
+                          ? `مؤكد في ${regInfo.nameAr}`
+                          : `${regInfo.short} Confirmed`
+                        : isAr
+                        ? `توفر ${regInfo.nameAr} قيد التأكيد`
+                        : `${regInfo.short} Region Unconfirmed`}
+                    </span>
+                  )}
+                  {merged.dropMode && merged.dropMode !== 'tba' && (
+                    <span className="px-2 py-0.5 rounded-md bg-violet-500/25 text-violet-200 border border-violet-400/30">
+                      {merged.dropMode === 'season_drop'
+                        ? isAr
+                          ? '📦 الموسم دفعة واحدة (Season Drop)'
+                          : '📦 Full Season Drop'
+                        : isAr
+                        ? '🗓️ حلقة أسبوعياً (Weekly)'
+                        : '🗓️ Weekly Episodes'}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -2421,6 +2595,7 @@ function MovieDetailModal({
                 platforms={effectivePlatforms}
                 frameMode={frameMode}
                 isDark={isDark}
+                seasonTag={seasonLabel}
                 statusBadge={statusBadge}
                 onClick={() =>
                   merged.posterPath &&
@@ -2551,7 +2726,7 @@ function MovieDetailModal({
               type="button"
               onClick={() => {
                 onClose();
-                onToggleCompare();
+                onToggleCompare(merged);
               }}
               className={`py-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 active:scale-95 transition-all ${
                 isCompared
@@ -2662,7 +2837,7 @@ function MovieDetailModal({
             <div className={`${sectionCardCls} rounded-2xl p-3.5 space-y-3`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <Tv className={`w-3.5 h-3.5 ${isDark ? accent.textDark : accent.textLight}`} />
+                  <Tv className="w-3.5 h-3.5 text-violet-400" />
                   <span
                     className={`text-[11px] font-extrabold uppercase tracking-wider ${
                       isDark ? 'text-slate-400' : 'text-slate-500'
@@ -2671,7 +2846,7 @@ function MovieDetailModal({
                     {isAr ? 'المواسم ومتتبع الحلقات' : 'Seasons & Episode Tracker'}
                   </span>
                 </div>
-                <span className={`text-xs font-extrabold ${isDark ? accent.textDark : accent.textLight}`}>
+                <span className="text-xs font-extrabold text-violet-400">
                   S{curSeason} &bull; E{curEpisode}
                 </span>
               </div>
@@ -2871,8 +3046,8 @@ function MovieDetailModal({
               </span>
               <span className={`text-[11px] font-bold ${isDark ? accent.textDark : accent.textLight}`}>
                 {futureItem
-                  ? `${countdown ? countdown.label : 'Coming Soon'} (${startDateDisplay})`
-                  : effectivePlatforms.length > 0
+                  ? `${countdown ? countdown.label : 'Coming Soon'}${startDateDisplay ? ` (${startDateDisplay})` : ''}`
+                  : effectiveItems.length > 0
                   ? `${regInfo.flag} ${isAr ? `متاح في ${regInfo.nameAr}` : `Streaming in ${regInfo.name}`}`
                   : loading
                   ? `Checking ${regInfo.code}...`
@@ -2941,9 +3116,17 @@ function MovieDetailModal({
                 >
                   <span>
                     {futureItem
-                      ? isAr
-                        ? `موعد العرض: ${startDateDisplay}. سيتوفر على المنصات بعد العرض السينمائي.`
-                        : `Scheduled release: ${startDateDisplay}. Streaming availability appears after theatrical run.`
+                      ? isTv && (merged.officialPlatform || merged.networkRawName)
+                        ? isAr
+                          ? `المنصة الرسمية: ${merged.officialPlatform || merged.networkRawName} (${
+                              merged.menaConfirmed ? `مؤكد لـ ${regInfo.nameAr}` : `توفر ${regInfo.nameAr} بانتظار التأكيد`
+                            }).`
+                          : `Official Network: ${merged.officialPlatform || merged.networkRawName} (${
+                              merged.menaConfirmed ? `${regInfo.name} Confirmed` : `${regInfo.name} availability TBA`
+                            }).`
+                        : isAr
+                        ? `موعد العرض: ${startDateDisplay || 'TBA'}. سيتوفر على المنصات لاحقاً.`
+                        : `Scheduled release: ${startDateDisplay || 'TBA'}. Streaming availability appears upon release.`
                       : loading
                       ? isAr
                         ? 'جاري فحص المنصات...'
@@ -2965,7 +3148,7 @@ function MovieDetailModal({
                 {!loading && onToggleRemind && (
                   <button
                     type="button"
-                    onClick={onToggleRemind}
+                    onClick={() => onToggleRemind(merged)}
                     className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all ${
                       isReminded
                         ? 'bg-amber-500 text-slate-950 border-amber-400'
@@ -2978,11 +3161,11 @@ function MovieDetailModal({
                     <span>
                       {isReminded
                         ? isAr
-                          ? `🔔 سننبهك فور نزوله في ${regInfo.nameAr}`
-                          : `🔔 Alert Active — We'll notify you when streaming in ${regInfo.name}`
+                          ? `🔔 تنبيه ${seasonLabel || 'العرض'} مُفعّل في مكتبتك`
+                          : `🔔 Alert Active ${seasonLabel ? `(${seasonLabel})` : ''} — Saved in Library Alerts`
                         : isAr
-                        ? `🔔 فكرني فور نزوله على المنصات في ${regInfo.nameAr}`
-                        : `🔔 Notify Me When Streaming in ${regInfo.name}`}
+                        ? `🔔 فكرني فور نزول ${seasonLabel || 'العمل'} في ${regInfo.nameAr}`
+                        : `🔔 Remind Me When ${seasonLabel ? `${seasonLabel} Drops` : 'Streaming'} in ${regInfo.name}`}
                     </span>
                   </button>
                 )}
@@ -3133,7 +3316,6 @@ function MovieDetailModal({
             </div>
           )}
 
-          {/* Upgraded 28+ Vibe-Matched Recommendations (Carousel + Expandable Full 3-Column Grid) */}
           {similarList.length > 0 && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -3182,6 +3364,7 @@ function MovieDetailModal({
                           frameMode={frameMode}
                           isDark={isDark}
                           showScore
+                          showTypeBadge
                         />
                         <div className="text-[11px] font-bold mt-1 truncate font-outfit">{sim.title}</div>
                         <div className={`text-[9.5px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -3208,6 +3391,7 @@ function MovieDetailModal({
                           frameMode={frameMode}
                           isDark={isDark}
                           showScore
+                          showTypeBadge
                         />
                         <div className="text-[11px] font-bold mt-1.5 truncate font-outfit">{sim.title}</div>
                         <div className={`text-[9.5px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -3620,7 +3804,7 @@ function AdvancedSearchModal({
                       : Array.from(new Set([...(entry?.platforms || []), ...(platformFilter !== 'any' && PLATFORMS[platformFilter] ? [platformFilter] : [])]));
                     return (
                       <div key={itemKey(it.mediaType, it.id)} onClick={() => onOpenItem(it)} className="cursor-pointer active:scale-95 transition-transform">
-                        <FramedPoster item={it} platforms={plats} frameMode={frameMode} isDark={isDark} showScore statusBadge={getStatusBadge(it, { platforms: plats }, false, isAr)} />
+                        <FramedPoster item={it} platforms={plats} frameMode={frameMode} isDark={isDark} showScore showTypeBadge statusBadge={getStatusBadge(it, { platforms: plats }, false, isAr)} />
                         <div className="text-[11px] font-bold mt-1 truncate font-outfit">{it.title}</div>
                       </div>
                     );
@@ -3790,9 +3974,8 @@ function QuickOnboardingModal({
     </div>
   );
 }
-
 /* ============================================================================
-   5. CLEAN AUTH GATE, QUICK SPIN, FRIENDS, TONIGHT & RICH COMPARE (v6.9)
+   5. CLEAN AUTH GATE, QUICK SPIN, FRIENDS, TONIGHT & UPCOMING COMPARE (v7.0)
    ============================================================================ */
 function AuthEntryModal({
   open,
@@ -4291,7 +4474,7 @@ function QuickSpinModal({
               ) : (
                 <>
                   <div className={`w-32 mx-auto transition-transform duration-150 ${spinning ? 'scale-95 opacity-90' : 'scale-100'}`}>
-                    <FramedPoster item={currentCard} platforms={winPlats} frameMode={frameMode || 'glow'} isDark={isDark} showScore />
+                    <FramedPoster item={currentCard} platforms={winPlats} frameMode={frameMode || 'glow'} isDark={isDark} showScore showTypeBadge />
                   </div>
                   <div className="font-extrabold text-base font-outfit leading-snug">{currentCard.title} {currentCard.year ? `(${currentCard.year})` : ''}</div>
                   <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -4427,7 +4610,7 @@ function FriendPicksModal({
                   return (
                     <div key={k} className="space-y-1">
                       <div onClick={() => onOpenItem(it)} className="cursor-pointer active:scale-95 transition-transform">
-                        <FramedPoster item={it} frameMode={frameMode} isDark={isDark} showScore />
+                        <FramedPoster item={it} frameMode={frameMode} isDark={isDark} showScore showTypeBadge />
                       </div>
                       <div className="text-[11px] font-bold truncate font-outfit">{it.title}</div>
                       <button type="button" onClick={() => onToggleSave(it)} className={`w-full py-1 rounded-lg text-[10px] font-extrabold border ${saved ? (isDark ? accent.softDark : accent.softLight) : isDark ? 'bg-white/[0.05] border-white/[0.08] text-slate-300' : 'bg-white border-slate-200 text-slate-700'}`}>
@@ -4609,7 +4792,7 @@ function SpinTonightModal({
           {currentCard && (
             <div className={`p-4 rounded-2xl border text-center space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
               <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-500">{winner ? '🏆 Tonight’s Tailored Pick' : 'Matching Picks...'}</div>
-              <div className="w-28 mx-auto"><FramedPoster item={currentCard} frameMode="glow" isDark={isDark} showScore /></div>
+              <div className="w-28 mx-auto"><FramedPoster item={currentCard} frameMode="glow" isDark={isDark} showScore showTypeBadge /></div>
               <div className="font-extrabold text-base font-outfit">{currentCard.title} {currentCard.year ? `(${currentCard.year})` : ''}</div>
               {winner && (
                 <div className="flex gap-2 pt-1">
@@ -4638,6 +4821,8 @@ function CompareModal({
   items = [],
   onSetItems,
   suggestions = [],
+  upcomingSuggestions = [],
+  tasteGenreSet,
   country = 'EG',
   mySubs = [],
   providersMap,
@@ -4740,12 +4925,25 @@ function CompareModal({
           cert = findCert(country) || findCert('US') || findCert('GB') || '';
         }
 
+        const nextEp = isTv ? d?.next_episode_to_air : null;
+        const nextAirDate = nextEp?.air_date || it?.upcomingAirDate || '';
+        const upcomingSeasonNum =
+          nextEp?.season_number ||
+          it?.upcomingSeasonNumber ||
+          (isTv && isFutureRelease(it) ? d?.number_of_seasons || 1 : 0);
+
+        const targetSeasonObj =
+          isTv && Array.isArray(d?.seasons) && upcomingSeasonNum
+            ? d.seasons.find((s) => s.season_number === upcomingSeasonNum)
+            : null;
+
         const runtimeStr = isTv
-          ? `${d?.number_of_seasons || 1} Season${(d?.number_of_seasons || 1) > 1 ? 's' : ''} (${d?.number_of_episodes || '?'} Eps)`
+          ? upcomingSeasonNum && targetSeasonObj?.episode_count
+            ? `S${upcomingSeasonNum} • ${targetSeasonObj.episode_count} Eps`
+            : `${d?.number_of_seasons || 1} Season${(d?.number_of_seasons || 1) > 1 ? 's' : ''} (${d?.number_of_episodes || '?'} Eps)`
           : d?.runtime
           ? `${Math.floor(d.runtime / 60)}h ${d.runtime % 60}m`
           : '—';
-        const runtimeMins = isTv ? (d?.episode_run_time?.[0] || 45) : (d?.runtime || 0);
 
         const vids = (d?.videos?.results || []).filter((v) => v.site === 'YouTube' && v.key);
         const bestVid =
@@ -4755,19 +4953,42 @@ function CompareModal({
           null;
 
         const prov = parseWatchProviders(d?.['watch/providers']?.results, country);
+        const tvNetMeta = isTv
+          ? resolveTvNetworkMeta(d?.networks, d?.['watch/providers']?.results, country)
+          : null;
+
+        let dropMode = tvNetMeta?.dropMode || it?.dropMode || 'tba';
+        if (isTv && nextEp?.episode_number > 1) dropMode = 'weekly';
+
+        const resolvedPlatforms =
+          prov?.platforms?.length > 0
+            ? prov.platforms
+            : tvNetMeta?.officialPlatform
+            ? [tvNetMeta.officialPlatform]
+            : it?.officialPlatform
+            ? [it.officialPlatform]
+            : [];
+
+        const genreIds = Array.isArray(d?.genres) ? d.genres.map((g) => g.id) : it.genreIds || [];
 
         setRichMap((prev) => ({
           ...prev,
           [k]: {
             cert: cert || 'NR',
             runtimeStr,
-            runtimeMins,
+            nextAirDate,
+            upcomingSeasonNum,
+            dropMode,
+            menaConfirmed: tvNetMeta ? tvNetMeta.menaConfirmed : prov?.platforms?.length > 0,
+            networkRawName: tvNetMeta?.networkRawName || it?.networkRawName || '',
             overviewEn: d?.overview || it.overview || '',
             overviewAr: arD?.overview || '',
             ytKey: bestVid?.key || '',
-            platforms: prov?.platforms || [],
+            platforms: resolvedPlatforms,
+            genreIds,
             genres: Array.isArray(d?.genres) ? d.genres.map((g) => g.name) : it.genres || [],
             votes: d?.vote_count || it.votes || 0,
+            popularity: d?.popularity || it.popularity || 0,
             rating: d?.vote_average ? Number(Number(d.vote_average).toFixed(1)) : it.rating || 0
           }
         }));
@@ -4813,11 +5034,41 @@ function CompareModal({
   const myRateA = a ? ratingsMap[itemKey(a.mediaType, a.id)] || 0 : 0;
   const myRateB = b ? ratingsMap[itemKey(b.mediaType, b.id)] || 0 : 0;
 
-  const platsA = richA?.platforms || (a ? getProviderEntry(providersMap, country, a.mediaType, a.id, a)?.platforms || [] : []);
-  const platsB = richB?.platforms || (b ? getProviderEntry(providersMap, country, b.mediaType, b.id, b)?.platforms || [] : []);
+  const platsA =
+    richA?.platforms ||
+    (a
+      ? getProviderEntry(providersMap, country, a.mediaType, a.id, a)?.platforms ||
+        (a.officialPlatform ? [a.officialPlatform] : [])
+      : []);
+  const platsB =
+    richB?.platforms ||
+    (b
+      ? getProviderEntry(providersMap, country, b.mediaType, b.id, b)?.platforms ||
+        (b.officialPlatform ? [b.officialPlatform] : [])
+      : []);
+
+  const matchPctA = a
+    ? computeTasteMatchPct(
+        { ...a, rating: rateA, genreIds: richA?.genreIds || a.genreIds },
+        tasteGenreSet,
+        mySubs,
+        platsA
+      )
+    : 0;
+  const matchPctB = b
+    ? computeTasteMatchPct(
+        { ...b, rating: rateB, genreIds: richB?.genreIds || b.genreIds },
+        tasteGenreSet,
+        mySubs,
+        platsB
+      )
+    : 0;
 
   const onMyAppsA = platsA.some((p) => mySubs.includes(p));
   const onMyAppsB = platsB.some((p) => mySubs.includes(p));
+
+  const cdA = a ? getCountdownInfo(richA?.nextAirDate || getEffectiveTargetDate(a), isAr, false) : null;
+  const cdB = b ? getCountdownInfo(richB?.nextAirDate || getEffectiveTargetDate(b), isAr, false) : null;
 
   const embedOrigin =
     typeof window !== 'undefined' && window.location?.origin && window.location.origin.startsWith('http')
@@ -4832,6 +5083,22 @@ function CompareModal({
       return Boolean(s.posterPath);
     })
     .slice(0, 9);
+
+  const upcomingPool = (upcomingSuggestions || [])
+    .filter((s) => {
+      const sk = itemKey(s.mediaType, s.id);
+      if (a && itemKey(a.mediaType, a.id) === sk) return false;
+      if (b && itemKey(b.mediaType, b.id) === sk) return false;
+      return Boolean(s.posterPath);
+    })
+    .slice(0, 8);
+
+  const formatDropPattern = (r) => {
+    if (!r?.dropMode || r.dropMode === 'tba') return isAr ? 'لم يُحدد' : 'TBA';
+    return r.dropMode === 'season_drop'
+      ? isAr ? '📦 دفعة واحدة' : '📦 Season Drop'
+      : isAr ? '🗓️ حلقة أسبوعياً' : '🗓️ Weekly';
+  };
 
   return (
     <div
@@ -4880,6 +5147,13 @@ function CompareModal({
             {[0, 1].map((slotIdx) => {
               const slotItem = items[slotIdx] || null;
               const slotPlats = slotIdx === 0 ? platsA : platsB;
+              const slotRich = slotIdx === 0 ? richA : richB;
+              const sTag =
+                slotRich?.upcomingSeasonNum
+                  ? `S${slotRich.upcomingSeasonNum}`
+                  : slotItem?.upcomingSeasonNumber
+                  ? `S${slotItem.upcomingSeasonNumber}`
+                  : '';
               return slotItem ? (
                 <div
                   key={itemKey(slotItem.mediaType, slotItem.id)}
@@ -4907,7 +5181,7 @@ function CompareModal({
                     </button>
                   </div>
                   <div onClick={() => { onClose(); onOpenItem(slotItem); }} className="w-24 mx-auto cursor-pointer active:scale-95 transition-transform">
-                    <FramedPoster item={slotItem} platforms={slotPlats} frameMode={frameMode} isDark={isDark} showScore />
+                    <FramedPoster item={slotItem} platforms={slotPlats} frameMode={frameMode} isDark={isDark} showScore showTypeBadge seasonTag={sTag} />
                   </div>
                   <div className="font-extrabold text-xs line-clamp-2 font-outfit leading-snug">{slotItem.title}</div>
                   <div className={`text-[10.5px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -4936,7 +5210,7 @@ function CompareModal({
                       : (isAr ? 'ابحث عن العمل الثاني' : 'Search Second Title')}
                   </div>
                   <div className="text-[10px] text-slate-400">
-                    {isAr ? 'فيلم أو مسلسل للمقارنة' : 'Pick any movie or series'}
+                    {isAr ? 'قارن أي فيلمين أو مسلسلين (حتى المنتظر!)' : 'Compare any released or upcoming titles'}
                   </div>
                 </button>
               );
@@ -4984,47 +5258,86 @@ function CompareModal({
                       onClick={() => handleChooseCandidate(cand)}
                       className="text-start active:scale-95 transition-transform"
                     >
-                      <FramedPoster item={cand} frameMode={frameMode} isDark={isDark} showScore />
+                      <FramedPoster item={cand} frameMode={frameMode} isDark={isDark} showScore showTypeBadge />
                       <div className="text-[11px] font-bold mt-1 truncate font-outfit">{cand.title}</div>
                       <div className="text-[9.5px] text-slate-400">{cand.year || 'TBA'}</div>
                     </button>
                   ))}
                 </div>
-              ) : quickPool.length > 0 ? (
-                <div>
-                  <div className="text-[10.5px] font-bold text-slate-400 mb-2">
-                    {isAr ? 'أو اختر سريعاً من المقترحات:' : 'Or quick-pick from trending & library:'}
-                  </div>
-                  <div className="flex overflow-x-auto gap-2 pb-1 no-scrollbar">
-                    {quickPool.map((cand) => (
-                      <button
-                        key={itemKey(cand.mediaType, cand.id)}
-                        type="button"
-                        onClick={() => handleChooseCandidate(cand)}
-                        className="w-[84px] shrink-0 text-start active:scale-95 transition-transform"
-                      >
-                        <FramedPoster item={cand} frameMode={frameMode} isDark={isDark} showScore />
-                        <div className="text-[10.5px] font-bold mt-1 truncate">{cand.title}</div>
-                      </button>
-                    ))}
-                  </div>
+              ) : (
+                <div className="space-y-3">
+                  {upcomingPool.length > 0 && (
+                    <div>
+                      <div className="text-[10.5px] font-extrabold text-violet-400 mb-2">
+                        ⏳ {isAr ? 'مسلسلات منتظرة قريباً (Coming Soon TV):' : 'Quick-Compare Upcoming TV Shows:'}
+                      </div>
+                      <div className="flex overflow-x-auto gap-2 pb-1 no-scrollbar">
+                        {upcomingPool.map((cand) => (
+                          <button
+                            key={itemKey(cand.mediaType, cand.id)}
+                            type="button"
+                            onClick={() => handleChooseCandidate(cand)}
+                            className="w-[84px] shrink-0 text-start active:scale-95 transition-transform"
+                          >
+                            <FramedPoster
+                              item={cand}
+                              platforms={cand.officialPlatform ? [cand.officialPlatform] : []}
+                              frameMode={frameMode}
+                              isDark={isDark}
+                              seasonTag={cand.upcomingSeasonNumber ? `S${cand.upcomingSeasonNumber}` : ''}
+                            />
+                            <div className="text-[10.5px] font-bold mt-1 truncate">{cand.title}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {quickPool.length > 0 && (
+                    <div>
+                      <div className="text-[10.5px] font-bold text-slate-400 mb-2">
+                        {isAr ? 'أو اختر من الرائج ومكتبتك:' : 'Or quick-pick from trending & library:'}
+                      </div>
+                      <div className="flex overflow-x-auto gap-2 pb-1 no-scrollbar">
+                        {quickPool.map((cand) => (
+                          <button
+                            key={itemKey(cand.mediaType, cand.id)}
+                            type="button"
+                            onClick={() => handleChooseCandidate(cand)}
+                            className="w-[84px] shrink-0 text-start active:scale-95 transition-transform"
+                          >
+                            <FramedPoster item={cand} frameMode={frameMode} isDark={isDark} showScore showTypeBadge />
+                            <div className="text-[10.5px] font-bold mt-1 truncate">{cand.title}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ) : null}
+              )}
             </div>
           )}
 
           {a && b && (
             <div className="space-y-3.5 animate-fadeIn">
-              <div className={`p-3 rounded-2xl border text-xs font-extrabold space-y-1 ${isDark ? 'bg-gradient-to-r from-emerald-500/15 via-amber-500/10 to-sky-500/15 border-emerald-400/30' : 'bg-emerald-50 border-emerald-200 text-emerald-900'}`}>
+              <div className={`p-3 rounded-2xl border text-xs font-extrabold space-y-1.5 ${isDark ? 'bg-gradient-to-r from-emerald-500/15 via-violet-500/10 to-sky-500/15 border-emerald-400/30' : 'bg-emerald-50 border-emerald-200 text-emerald-900'}`}>
                 <div className="flex items-center justify-between">
-                  <span>🏆 {isAr ? 'الأعلى تقييماً:' : 'Higher Rated:'}</span>
-                  <span className="text-amber-400 font-black">
-                    {rateA >= rateB ? `${a.title} (★ ${rateA})` : `${b.title} (★ ${rateB})`}
+                  <span>🧬 {isAr ? 'الأقرب لبصمة ذوقك (Taste DNA):' : 'Best Taste DNA Match:'}</span>
+                  <span className="text-sky-400 font-black">
+                    {matchPctA >= matchPctB ? `${a.title} (${matchPctA}%)` : `${b.title} (${matchPctB}%)`}
                   </span>
                 </div>
+                {(rateA > 0 || rateB > 0) && (
+                  <div className="flex items-center justify-between">
+                    <span>🏆 {isAr ? 'الأعلى تقييماً:' : 'Higher Rated:'}</span>
+                    <span className="text-amber-400 font-black">
+                      {rateA >= rateB ? `${a.title} (★ ${rateA || 'TBA'})` : `${b.title} (★ ${rateB || 'TBA'})`}
+                    </span>
+                  </div>
+                )}
                 {(onMyAppsA || onMyAppsB) && (
                   <div className="text-[11px] font-bold text-emerald-400">
-                    ✓ {isAr ? 'متاح على اشتراكاتك:' : 'Available on Your Apps:'}{' '}
+                    ✓ {isAr ? 'على منصاتك المشترك بها:' : 'On Your Subscribed Apps:'}{' '}
                     {onMyAppsA && onMyAppsB ? `${a.title} & ${b.title}` : onMyAppsA ? a.title : b.title}
                   </div>
                 )}
@@ -5094,18 +5407,46 @@ function CompareModal({
 
               <div className={`p-3 rounded-2xl border space-y-2.5 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
                 <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 text-center">
-                  📊 {isAr ? 'التقييمات والتصنيف والمدة' : 'Ratings, Age Rate & Runtime'}
+                  📊 {isAr ? 'التوافق، المنصة، طريقة النزول والتقييم' : 'Taste Match, Platform, Drop Style & Score'}
+                </div>
+
+                <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
+                  <div className={`font-black ${matchPctA >= matchPctB ? 'text-sky-400' : ''}`}>
+                    {matchPctA}%
+                  </div>
+                  <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'توافق ذوقك' : 'Taste Match'}</div>
+                  <div className={`font-black ${matchPctB >= matchPctA ? 'text-sky-400' : ''}`}>
+                    {matchPctB}%
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div className={`font-black ${rateA >= rateB ? 'text-amber-400' : ''}`}>
-                    ★ {rateA || '—'} <span className="text-[10px] text-slate-400">({formatVotes(richA?.votes ?? a.votes)})</span>
+                    {rateA > 0 ? `★ ${rateA}` : (isAr ? '🔥 مرتقب' : '🔥 Hype TBA')}{' '}
+                    <span className="text-[10px] text-slate-400">
+                      ({rateA > 0 ? formatVotes(richA?.votes ?? a.votes) : `Pop ${Math.round(richA?.popularity || a.popularity || 50)}`})
+                    </span>
                   </div>
-                  <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'التقييم العام' : 'TMDB Score'}</div>
+                  <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'التقييم / الترقب' : 'Score / Hype'}</div>
                   <div className={`font-black ${rateB >= rateA ? 'text-amber-400' : ''}`}>
-                    ★ {rateB || '—'} <span className="text-[10px] text-slate-400">({formatVotes(richB?.votes ?? b.votes)})</span>
+                    {rateB > 0 ? `★ ${rateB}` : (isAr ? '🔥 مرتقب' : '🔥 Hype TBA')}{' '}
+                    <span className="text-[10px] text-slate-400">
+                      ({rateB > 0 ? formatVotes(richB?.votes ?? b.votes) : `Pop ${Math.round(richB?.popularity || b.popularity || 50)}`})
+                    </span>
                   </div>
                 </div>
+
+                {(cdA || cdB || a.isTbaUpcoming || b.isTbaUpcoming) && (
+                  <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
+                    <div className="font-extrabold text-[11px] text-amber-300">
+                      {cdA ? cdA.label : a.isTbaUpcoming ? 'TBA' : (isAr ? 'متاح الآن' : 'Released')}
+                    </div>
+                    <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'موعد العرض' : 'Countdown'}</div>
+                    <div className="font-extrabold text-[11px] text-amber-300">
+                      {cdB ? cdB.label : b.isTbaUpcoming ? 'TBA' : (isAr ? 'متاح الآن' : 'Released')}
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div>
@@ -5140,16 +5481,22 @@ function CompareModal({
                 </div>
 
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
-                  <div><span className="px-2 py-0.5 rounded-md bg-white/10 text-[10.5px] font-extrabold">{richA?.cert || '...'}</span></div>
-                  <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'التصنيف العمري' : 'Age Rate'}</div>
-                  <div><span className="px-2 py-0.5 rounded-md bg-white/10 text-[10.5px] font-extrabold">{richB?.cert || '...'}</span></div>
-                </div>
-
-                <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div className="font-bold text-[11px]">{richA?.runtimeStr || '...'}</div>
-                  <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'المدة / المواسم' : 'Length'}</div>
+                  <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'الموسم / الحلقات' : 'Length / Eps'}</div>
                   <div className="font-bold text-[11px]">{richB?.runtimeStr || '...'}</div>
                 </div>
+
+                {(a.mediaType === 'tv' || b.mediaType === 'tv') && (
+                  <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
+                    <div className="text-[10.5px] font-extrabold text-violet-300">
+                      {a.mediaType === 'tv' ? formatDropPattern(richA) : '—'}
+                    </div>
+                    <div className="text-[10.5px] font-bold text-slate-400">{isAr ? 'نظام النزول' : 'Release Style'}</div>
+                    <div className="text-[10.5px] font-extrabold text-violet-300">
+                      {b.mediaType === 'tv' ? formatDropPattern(richB) : '—'}
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 items-center text-center text-xs py-1 border-b border-white/[0.06]">
                   <div className="text-[10.5px] font-semibold line-clamp-2">{(richA?.genres || a.genres || []).slice(0, 3).join(' • ') || '—'}</div>
@@ -5158,9 +5505,17 @@ function CompareModal({
                 </div>
 
                 <div className="grid grid-cols-3 items-center text-center text-xs pt-1">
-                  <div className="text-[10.5px] font-bold text-emerald-400">{platsA.length > 0 ? platsA.join(', ') : (isAr ? 'سينما / غير متاح بث' : 'Theaters / No Stream')}</div>
-                  <div className="text-[10.5px] font-bold text-slate-400">{isAr ? `المنصات (${country})` : `Platforms (${country})`}</div>
-                  <div className="text-[10.5px] font-bold text-emerald-400">{platsB.length > 0 ? platsB.join(', ') : (isAr ? 'سينما / غير متاح بث' : 'Theaters / No Stream')}</div>
+                  <div className="text-[10.5px] font-bold text-emerald-400">
+                    {platsA.length > 0
+                      ? platsA.join(', ')
+                      : richA?.networkRawName || (isAr ? 'سينما / قريباً' : 'Theaters / TBA')}
+                  </div>
+                  <div className="text-[10.5px] font-bold text-slate-400">{isAr ? `المنصة (${country})` : `Platform (${country})`}</div>
+                  <div className="text-[10.5px] font-bold text-emerald-400">
+                    {platsB.length > 0
+                      ? platsB.join(', ')
+                      : richB?.networkRawName || (isAr ? 'سينما / قريباً' : 'Theaters / TBA')}
+                  </div>
                 </div>
               </div>
 
@@ -5187,6 +5542,7 @@ function CompareModal({
     </div>
   );
 }
+
 function SettingsModal({
   open,
   onClose,
@@ -5301,8 +5657,8 @@ function SettingsModal({
       num: '01',
       title: isAr ? 'محرك For You AI المتقدم' : 'Advanced For You AI Engine',
       desc: isAr
-        ? 'ترشيحات أعمق مبنية على تقييماتك العالية وتاريخ مشاهدتك وبصمة ذوقك.'
-        : 'Deeper personalized recommendations driven by your high ratings, watch history, and Taste DNA.'
+        ? 'ترشيحات مفصولة للأفلام والمسلسلات مربوطة مباشرة بنسب Taste DNA ومتوسط تقييمك.'
+        : 'Separated Movie & TV recommendations directly fused with your Taste DNA genres and average score.'
     },
     {
       num: '02',
@@ -5320,10 +5676,10 @@ function SettingsModal({
     },
     {
       num: '04',
-      title: isAr ? 'رادار السينما والمنصات المبكر' : 'Early Cinema & Streaming Radar',
+      title: isAr ? 'رادار المسلسلات المنتظرة وتنبيهات التأجيل' : 'Upcoming TV Radar & Date-Shift Alerts',
       desc: isAr
-        ? 'تنبيهات مبكرة لمواعيد السينما ونزول الأفلام والمسلسلات على منصاتك.'
-        : 'Instant reminders for upcoming theater releases and when alerted titles drop on streaming.'
+        ? 'عد تنازلي للمواسم الجديدة (S2/S3) مع تنبيه فوري في حال تغير أو تأجيل موعد العرض.'
+        : 'Live countdowns for new TV seasons with automatic Date Updated badges if release dates shift.'
     }
   ];
 
@@ -5334,13 +5690,12 @@ function SettingsModal({
           <div className="flex items-center gap-2 font-extrabold text-base font-outfit">
             <Settings className="w-5 h-5" />
             <span>{isAr ? 'الإعدادات والبروفايل' : 'Settings & Profile'}</span>
-            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v6.9</span>
+            <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${isDark ? 'bg-white/[0.08] text-amber-300' : 'bg-slate-100 text-slate-600'}`}>v7.0</span>
           </div>
           <button type="button" onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center border ${isDark ? 'bg-white/[0.06] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-700'}`}><X className="w-4 h-4" /></button>
         </div>
 
         <div className="p-4 pb-10 space-y-3.5">
-          {/* Profile Header Card with Quick Edit & Logout */}
           <div className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2.5 ${isDark ? 'bg-gradient-to-r from-sky-500/10 via-[#0F1626] to-amber-500/10 border-white/[0.1]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
             <div className="flex items-center gap-3 min-w-0">
               {renderAvatarCircle('w-14 h-14 text-2xl')}
@@ -5390,7 +5745,6 @@ function SettingsModal({
             </div>
           </div>
 
-          {/* 5 Sub-Tabs: Profile, Streaming, Theme, Premium, Data */}
           <div className={`p-1 rounded-2xl border grid grid-cols-5 gap-1 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.08]' : 'bg-white/90 border-slate-200/80 shadow-sm'}`}>
             {[
               ['profile', isAr ? '👤 حسابي' : 'Profile'],
@@ -5424,7 +5778,6 @@ function SettingsModal({
             })}
           </div>
 
-          {/* SUB-TAB 1: PROFILE, ACCOUNT & LOGOUT */}
           {subTab === 'profile' && (
             <div className="space-y-3.5 animate-fadeIn">
               <div className={`p-3.5 rounded-2xl border space-y-3 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
@@ -5565,7 +5918,6 @@ function SettingsModal({
             </div>
           )}
 
-          {/* SUB-TAB 2: STREAMING, REGION & LANGUAGE */}
           {subTab === 'streaming' && (
             <div className="space-y-4 animate-fadeIn">
               <div>
@@ -5608,7 +5960,6 @@ function SettingsModal({
             </div>
           )}
 
-          {/* SUB-TAB 3: THEME & APPEARANCE */}
           {subTab === 'theme' && (
             <div className="space-y-4 animate-fadeIn">
               <div>
@@ -5642,7 +5993,6 @@ function SettingsModal({
             </div>
           )}
 
-          {/* SUB-TAB 4: WATCHPICK PREMIUM */}
           {subTab === 'premium' && (
             <div className="space-y-3.5 animate-fadeIn">
               <div className={`p-4 rounded-2xl border space-y-2 ${isDark ? 'bg-gradient-to-br from-amber-500/15 via-[#0F1626] to-black border-amber-400/35' : 'bg-gradient-to-br from-amber-50 to-white border-amber-300 shadow-sm'}`}>
@@ -5727,7 +6077,6 @@ function SettingsModal({
             </div>
           )}
 
-          {/* SUB-TAB 5: SHARE, BACKUP & DATA */}
           {subTab === 'data' && (
             <div className="space-y-3.5 animate-fadeIn">
               <div className={`p-3.5 rounded-2xl border space-y-3 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.07]' : 'bg-white border-slate-200/80 shadow-sm'}`}>
@@ -5772,9 +6121,8 @@ function SettingsModal({
     </div>
   );
 }
-
 /* ============================================================================
-   6. MAIN WATCHPICK APPLICATION (v6.9 — NATIVE IMAGE STORY + 28 VIBE RECS)
+   6. MAIN WATCHPICK APPLICATION (v7.0 — FOR YOU SPLIT + COMING SOON TV RADAR)
    ============================================================================ */
 function WatchPickMain() {
   const savedUser = useMemo(() => safeReadStorage(STORAGE_KEYS.USER, {}), []);
@@ -5856,6 +6204,11 @@ function WatchPickMain() {
 
   const [trendingWin, setTrendingWin] = useState('day');
   const [trendingList, setTrendingList] = useState([]);
+  const [airingNowTvList, setAiringNowTvList] = useState([]);
+  const [comingSoonTvList, setComingSoonTvList] = useState([]);
+  const [comingSoonTvLoading, setComingSoonTvLoading] = useState(false);
+  const [comingSoonMyAppsOnly, setComingSoonMyAppsOnly] = useState(false);
+
   const [spotlightMode, setSpotlightMode] = useState('collections');
   const [spotlightId, setSpotlightId] = useState(SPOTLIGHT_COLLECTIONS[0].id);
   const [spotlightList, setSpotlightList] = useState([]);
@@ -5883,7 +6236,9 @@ function WatchPickMain() {
   const [cinemaList, setCinemaList] = useState([]);
   const [upcomingCinemaList, setUpcomingCinemaList] = useState([]);
   const [cinemaIdsSet, setCinemaIdsSet] = useState(() => new Set());
+
   const [aiRecs, setAiRecs] = useState([]);
+  const [forYouMediaFilter, setForYouMediaFilter] = useState('all');
 
   const [selectedItem, setSelectedItem] = useState(null);
   const [trailerMode, setTrailerMode] = useState('card');
@@ -5899,6 +6254,7 @@ function WatchPickMain() {
 
   const feedCacheRef = useRef({});
   const radarNotifiedRef = useRef(false);
+  const dateShiftCheckedRef = useRef(false);
 
   const [providersMap, setProvidersMap] = useState(() => {
     try {
@@ -5984,7 +6340,6 @@ function WatchPickMain() {
     if (Array.isArray(d.favoriteGenres) && d.favoriteGenres.length > 0) setFavoriteGenres(d.favoriteGenres);
   }, []);
 
-  // Verified Sign Up / Sign In Handler
   const handleAccountAuth = useCallback(
     (rawEmail, customName = '', authMode = 'signin', options = {}) => {
       const cleanEmail = normalizeCloudEmail(rawEmail);
@@ -6031,7 +6386,6 @@ function WatchPickMain() {
         return { ok: false, error: isAr ? 'تعذر إنشاء الحساب' : 'Could not create account' };
       }
 
-      // SIGN IN FLOW
       if (!existing?.registered) {
         const msg = isAr
           ? 'هذا البريد غير مسجّل بعد؛ اختر Sign Up لإنشاء حساب جديد أولاً'
@@ -6288,7 +6642,7 @@ function WatchPickMain() {
       const now = Date.now();
       let queued = false;
       (items || []).forEach((it) => {
-        if (!it?.id || isFutureRelease(it)) return;
+        if (!it?.id || (isFutureRelease(it) && !it?.upcomingSeasonNumber)) return;
         const mt = it.mediaType === 'tv' ? 'tv' : 'movie';
         const pk = provKey(country, mt, it.id);
         const flightKey = itemKey(mt, it.id);
@@ -6326,7 +6680,7 @@ function WatchPickMain() {
       universeSort === 'primary_release_date.desc' && universeMediaType === 'tv'
         ? 'first_air_date.desc'
         : universeSort;
-    const cKey = `uni_v69_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
+    const cKey = `uni_v70_${country}_${uni.id}_${universeMediaType}_${sortParam}`;
     if (feedCacheRef.current[cKey]) {
       setUniverseList(feedCacheRef.current[cKey]);
       return undefined;
@@ -6373,6 +6727,8 @@ function WatchPickMain() {
   }, [activeTab, spotlightMode, activeUniverseId, universeMediaType, universeSort, country, hydrateProviders]);
 
   const reminderItems = useMemo(() => Object.values(remindersMap || {}), [remindersMap]);
+
+  // Streaming Drop Radar + Automatic Release-Date Delay / Update Detector inside Alerts
   useEffect(() => {
     if (reminderItems.length === 0) { setDroppedAlerts([]); return undefined; }
     let active = true;
@@ -6396,6 +6752,45 @@ function WatchPickMain() {
       if (found.length > 0 && !radarNotifiedRef.current) {
         radarNotifiedRef.current = true;
         showToast(isAr ? `🔔 متاح الآن: "${found[0].item.title}" على ${found[0].platforms[0]}!` : `🔔 Now Streaming: "${found[0].item.title}" on ${found[0].platforms[0]}!`);
+      }
+
+      // Check upcoming alerted titles once per session for release-date delays / changes
+      if (!dateShiftCheckedRef.current) {
+        dateShiftCheckedRef.current = true;
+        const futureReminders = reminderItems.filter((it) => it?.id && isFutureRelease(it)).slice(0, 8);
+        const shiftPatch = {};
+        await Promise.all(
+          futureReminders.map(async (rem) => {
+            try {
+              const isTv = rem.mediaType === 'tv';
+              const fresh = await tmdbFetch(isTv ? `/tv/${rem.id}` : `/movie/${rem.id}`, { language: 'en-US' });
+              if (!fresh) return;
+              const freshDate = isTv
+                ? (fresh?.next_episode_to_air?.air_date || fresh?.first_air_date || '')
+                : (fresh?.release_date || '');
+              const oldSavedDate = rem.savedTargetDate || getEffectiveTargetDate(rem);
+              if (freshDate && oldSavedDate && freshDate !== oldSavedDate) {
+                const k = itemKey(rem.mediaType, rem.id);
+                shiftPatch[k] = {
+                  ...rem,
+                  previousTargetDate: oldSavedDate,
+                  savedTargetDate: freshDate,
+                  upcomingAirDate: isTv ? freshDate : rem.upcomingAirDate,
+                  releaseDate: !isTv ? freshDate : rem.releaseDate,
+                  dateUpdatedAt: Date.now()
+                };
+              }
+            } catch { /* ignore */ }
+          })
+        );
+        if (active && Object.keys(shiftPatch).length > 0) {
+          setRemindersMap((prev) => ({ ...prev, ...shiftPatch }));
+          showToast(
+            isAr
+              ? '📅 تم تحديث موعد عرض عمل في تنبيهاتك (Date Updated)'
+              : '📅 A release date in your Alerts was updated!'
+          );
+        }
       }
     })();
     return () => { active = false; };
@@ -6501,7 +6896,7 @@ function WatchPickMain() {
 
   useEffect(() => {
     const col = SPOTLIGHT_COLLECTIONS.find((c) => c.id === spotlightId) || SPOTLIGHT_COLLECTIONS[0];
-    const cKey = `spotlight_v60_${country}_${col.id}`;
+    const cKey = `spotlight_v70_${country}_${col.id}`;
     if (feedCacheRef.current[cKey]) { setSpotlightList(feedCacheRef.current[cKey]); return undefined; }
     let active = true;
     setSpotlightLoading(true);
@@ -6541,6 +6936,212 @@ function WatchPickMain() {
     [originFilter, country]
   );
 
+  // Dedicated TV Rows: Airing Now + Coming Soon TV (Premieres + New Seasons S2/S3 with Network & Drop Style)
+  useEffect(() => {
+    if (mediaType !== 'tv') return undefined;
+    const cKey = `tv_dedicated_rows_v70_${country}_${originFilter}`;
+    if (feedCacheRef.current[cKey]) {
+      const cached = feedCacheRef.current[cKey];
+      setAiringNowTvList(cached.airing);
+      setComingSoonTvList(cached.comingSoon);
+      return undefined;
+    }
+
+    let active = true;
+    setComingSoonTvLoading(true);
+    (async () => {
+      try {
+        const now = new Date();
+        const tomorrowStr = new Date(now.getTime() + 1 * 86400000).toISOString().slice(0, 10);
+        const past21Str = new Date(now.getTime() - 21 * 86400000).toISOString().slice(0, 10);
+        const next240Str = new Date(now.getTime() + 240 * 86400000).toISOString().slice(0, 10);
+
+        const [onAirRes, newSeriesFutureRes, newSeasonsFutureRes, arFutureRes] = await Promise.all([
+          originFilter === 'arabic'
+            ? tmdbFetch('/discover/tv', applyOriginParams({
+                region: country,
+                watch_region: country,
+                'air_date.gte': past21Str,
+                'air_date.lte': tomorrowStr,
+                sort_by: 'popularity.desc',
+                language: 'en-US'
+              })).catch(() => ({ results: [] }))
+            : tmdbFetch('/tv/on_the_air', { region: country, language: 'en-US' }).catch(() => ({ results: [] })),
+          // Brand new upcoming TV series (Season 1 premieres)
+          tmdbFetch('/discover/tv', applyOriginParams({
+            region: country,
+            watch_region: country,
+            'first_air_date.gte': tomorrowStr,
+            'first_air_date.lte': next240Str,
+            without_genres: '10763,10767',
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          })).catch(() => ({ results: [] })),
+          // Returning hit series dropping new seasons / episodes in the future
+          tmdbFetch('/discover/tv', applyOriginParams({
+            region: country,
+            watch_region: country,
+            'air_date.gte': tomorrowStr,
+            'air_date.lte': next240Str,
+            'first_air_date.lte': past21Str,
+            without_genres: '10763,10764,10766,10767',
+            'vote_count.gte': originFilter === 'arabic' ? 3 : 120,
+            sort_by: 'popularity.desc',
+            language: 'en-US'
+          })).catch(() => ({ results: [] })),
+          originFilter !== 'global'
+            ? tmdbFetch('/discover/tv', {
+                with_original_language: 'ar',
+                'first_air_date.gte': tomorrowStr,
+                sort_by: 'popularity.desc',
+                language: 'en-US'
+              }).catch(() => ({ results: [] }))
+            : Promise.resolve({ results: [] })
+        ]);
+
+        const seenAir = new Set();
+        const airingList = (onAirRes?.results || [])
+          .filter((r) => {
+            if (!r?.poster_path || !r?.id || seenAir.has(r.id)) return false;
+            if (originFilter === 'global' && r.original_language === 'ar') return false;
+            seenAir.add(r.id);
+            return true;
+          })
+          .map((r) => normalizeMedia(r, 'tv'))
+          .filter((m) => !isFutureRelease(m))
+          .slice(0, 14);
+
+        const rawUpcomingPool = [
+          ...(arFutureRes?.results || []).slice(0, 5),
+          ...(newSeriesFutureRes?.results || []).slice(0, 12),
+          ...(newSeasonsFutureRes?.results || []).slice(0, 10)
+        ];
+
+        const seenUp = new Set();
+        const baseCandidates = rawUpcomingPool
+          .filter((r) => {
+            if (!r?.poster_path || !r?.id || seenUp.has(r.id)) return false;
+            if (originFilter === 'global' && r.original_language === 'ar') return false;
+            seenUp.add(r.id);
+            return true;
+          })
+          .slice(0, 16);
+
+        // Enrich top upcoming TV candidates with official Network (Netflix, Disney+, OSN+, Shahid...), Season S2/S3 & exact next_episode_to_air date
+        const enrichedUpcoming = await Promise.all(
+          baseCandidates.map(async (rawShow) => {
+            const norm = normalizeMedia(rawShow, 'tv');
+            try {
+              const det = await tmdbFetch(`/tv/${norm.id}`, {
+                append_to_response: 'watch/providers',
+                language: 'en-US'
+              });
+              const netMeta = resolveTvNetworkMeta(
+                det?.networks,
+                det?.['watch/providers']?.results,
+                country
+              );
+
+              if (det?.['watch/providers']?.results) {
+                const parsedP = parseWatchProviders(det['watch/providers'].results, country);
+                handleDetailProvidersLoaded(country, 'tv', norm.id, parsedP);
+              }
+
+              const nextEp = det?.next_episode_to_air;
+              const firstAirDiff = getReleaseDiffDays(det?.first_air_date || norm.releaseDate);
+              const nextEpDiff = getReleaseDiffDays(nextEp?.air_date);
+
+              // Skip returning shows whose next episode is NOT strictly in the future or isn't a new season premiere (unless brand new S1)
+              const isBrandNewShow = firstAirDiff !== null && firstAirDiff > 0;
+              const isFutureSeasonDrop =
+                !isBrandNewShow &&
+                nextEp?.air_date &&
+                nextEpDiff !== null &&
+                nextEpDiff > 0 &&
+                (nextEp.episode_number <= 2 || (det?.last_episode_to_air && getReleaseDiffDays(det.last_episode_to_air.air_date) < -30));
+
+              if (!isBrandNewShow && !isFutureSeasonDrop) {
+                if (det?.in_production && !det?.first_air_date) {
+                  // True TBA upcoming series
+                } else {
+                  return null;
+                }
+              }
+
+              const targetDate = isBrandNewShow
+                ? (det?.first_air_date || norm.releaseDate)
+                : (nextEp?.air_date || '');
+
+              const seasonNum = isBrandNewShow
+                ? 1
+                : (nextEp?.season_number || (det?.number_of_seasons ? det.number_of_seasons : 2));
+
+              const targetSeasonInfo = Array.isArray(det?.seasons)
+                ? det.seasons.find((s) => s.season_number === seasonNum)
+                : null;
+
+              let dropMode = netMeta.dropMode;
+              if (nextEp?.episode_number > 1) dropMode = 'weekly';
+
+              return {
+                ...norm,
+                upcomingAirDate: targetDate,
+                isTbaUpcoming: !targetDate,
+                upcomingSeasonNumber: seasonNum,
+                upcomingEpisodeCount: targetSeasonInfo?.episode_count || det?.number_of_episodes || 0,
+                officialPlatform: netMeta.officialPlatform,
+                networkRawName: netMeta.networkRawName,
+                menaConfirmed: netMeta.menaConfirmed,
+                dropMode
+              };
+            } catch {
+              const diff = getReleaseDiffDays(norm.releaseDate);
+              if (diff !== null && diff > 0) {
+                return {
+                  ...norm,
+                  upcomingAirDate: norm.releaseDate,
+                  upcomingSeasonNumber: 1,
+                  officialPlatform: '',
+                  networkRawName: '',
+                  menaConfirmed: false,
+                  dropMode: 'tba'
+                };
+              }
+              return null;
+            }
+          })
+        );
+
+        const validUpcoming = enrichedUpcoming
+          .filter(Boolean)
+          .sort((a, b) => {
+            const dA = getReleaseDiffDays(a.upcomingAirDate);
+            const dB = getReleaseDiffDays(b.upcomingAirDate);
+            if (dA === null && dB === null) return (b.popularity || 0) - (a.popularity || 0);
+            if (dA === null) return 1;
+            if (dB === null) return -1;
+            return dA - dB;
+          });
+
+        if (active) {
+          feedCacheRef.current[cKey] = { airing: airingList, comingSoon: validUpcoming };
+          setAiringNowTvList(airingList);
+          setComingSoonTvList(validUpcoming);
+          hydrateProviders(airingList);
+        }
+      } catch {
+        if (active) {
+          setAiringNowTvList([]);
+          setComingSoonTvList([]);
+        }
+      } finally {
+        if (active) setComingSoonTvLoading(false);
+      }
+    })();
+
+    return () => { active = false; };
+  }, [mediaType, country, originFilter, applyOriginParams, hydrateProviders, handleDetailProvidersLoaded]);
+
   useEffect(() => {
     const cKey = `trending_${country}_${mediaType}_${trendingWin}_${originFilter}`;
     if (feedCacheRef.current[cKey]) { setTrendingList(feedCacheRef.current[cKey]); return undefined; }
@@ -6557,7 +7158,11 @@ function WatchPickMain() {
           rawList = (res?.results || []).filter((r) => (originFilter === 'global' ? r?.original_language !== 'ar' : true));
         }
         const seen = new Set();
-        const list = rawList.filter((r) => { if (!r?.poster_path || !r?.id || seen.has(r.id)) return false; seen.add(r.id); return true; }).slice(0, 14).map((r) => normalizeMedia(r, mediaType));
+        const list = rawList
+          .filter((r) => { if (!r?.poster_path || !r?.id || seen.has(r.id)) return false; seen.add(r.id); return true; })
+          .map((r) => normalizeMedia(r, mediaType))
+          .filter((m) => (mediaType === 'tv' ? !isFutureRelease(m) : true))
+          .slice(0, 14);
         if (active) {
           const final = list.length > 0 ? list : FALLBACK_CATALOG.filter((f) => f.mediaType === mediaType);
           feedCacheRef.current[cKey] = final;
@@ -6691,6 +7296,38 @@ function WatchPickMain() {
   const likedList = useMemo(() => Object.values(likesMap), [likesMap]);
   const watchlistList = useMemo(() => Object.values(watchlistMap), [watchlistMap]);
 
+  const tasteDna = useMemo(() => {
+    const movieCount = likedList.filter((i) => i.mediaType === 'movie').length;
+    const tvCount = likedList.filter((i) => i.mediaType === 'tv').length;
+    const seenCount = Object.keys(seenMap).length;
+    const rVals = Object.values(ratingsMap).filter((v) => v > 0);
+    const avgRating = rVals.length ? (rVals.reduce((a, b) => a + b, 0) / rVals.length).toFixed(1) : '—';
+    const gCounts = {};
+    const gIdCounts = {};
+    const appCounts = {};
+    likedList.forEach((it) => {
+      (it.genres || []).forEach((g) => { gCounts[g] = (gCounts[g] || 0) + 1; });
+      (it.genreIds || []).forEach((gid) => { gIdCounts[gid] = (gIdCounts[gid] || 0) + 1; });
+      (getProviderEntry(providersMap, country, it.mediaType, it.id, it)?.platforms || []).forEach((p) => { appCounts[p] = (appCounts[p] || 0) + 1; });
+    });
+    const topGenres = Object.entries(gCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const topGenreIdSet = new Set([
+      ...Object.entries(gIdCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => Number(id)),
+      ...(favoriteGenres || [])
+    ]);
+    return {
+      movieCount,
+      tvCount,
+      seenCount,
+      avgRating,
+      topGenres,
+      topGenreIdSet,
+      maxGenre: topGenres[0]?.[1] || 1,
+      topApp: Object.entries(appCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || mySubs[0] || 'Netflix'
+    };
+  }, [likedList, seenMap, ratingsMap, providersMap, mySubs, country, favoriteGenres]);
+
+  // Upgraded For You AI Engine: Balanced Movies + TV Shows with Taste-DNA Fused Reasoning
   useEffect(() => {
     if (activeTab !== 'foryou') return undefined;
     let active = true;
@@ -6727,7 +7364,7 @@ function WatchPickMain() {
         const highRatedSeeds = ratedEntries
           .filter((x) => x.score >= 7)
           .sort((a, b) => b.score - a.score)
-          .slice(0, 7);
+          .slice(0, 8);
 
         const lowRatedKeys = new Set(
           ratedEntries.filter((x) => x.score <= 5).map((x) => x.key)
@@ -6773,16 +7410,28 @@ function WatchPickMain() {
           .map(([id]) => Number(id))
           .filter(Boolean);
 
-        const activeGenreIds = topGenreIds.length > 0 ? topGenreIds : [28, 53, 878];
+        const activeMovieGenreIds = topGenreIds.length > 0 ? topGenreIds : [28, 53, 878];
+        // Map common movie genre IDs to TV equivalents so TV recommendations are equally strong
+        const tvGenreMap = { 28: 10759, 12: 10759, 878: 10765, 14: 10765, 53: 9648 };
+        const activeTvGenreIds = Array.from(
+          new Set(activeMovieGenreIds.map((id) => tvGenreMap[id] || id))
+        );
+
+        const dnaTopNames = tasteDna.topGenres.slice(0, 2).map(([g]) => g);
+        const dnaGenrePhrase =
+          dnaTopNames.length > 0
+            ? dnaTopNames.join(' / ')
+            : activeMovieGenreIds.map((id) => ALL_GENRE_NAMES[id]).filter(Boolean).slice(0, 2).join(' / ');
+        const avgDisplay = tasteDna.avgRating !== '—' ? `★ ${tasteDna.avgRating} Avg` : '★ High Taste';
 
         const fallbackSeeds = [...likedList, ...seenItems]
           .filter((it) => !lowRatedKeys.has(itemKey(it.mediaType, it.id)))
-          .slice(0, 5)
-          .map((it) => ({ item: it, score: 7 }));
+          .slice(0, 6)
+          .map((it) => ({ item: it, score: 7.5 }));
 
         const activeSeeds = highRatedSeeds.length > 0 ? highRatedSeeds : fallbackSeeds;
 
-        const [recBatches, discMovies1, discMovies2, discTv1] = await Promise.all([
+        const [recBatches, discMovies1, discMovies2, discTv1, discTv2] = await Promise.all([
           Promise.all(
             activeSeeds.map(({ item: seed, score }) =>
               tmdbFetch(
@@ -6796,7 +7445,7 @@ function WatchPickMain() {
           tmdbFetch('/discover/movie', {
             region: country,
             watch_region: country,
-            with_genres: activeGenreIds.join('|'),
+            with_genres: activeMovieGenreIds.join('|'),
             sort_by: 'popularity.desc',
             'vote_count.gte': 120,
             'vote_average.gte': 6.9,
@@ -6806,7 +7455,7 @@ function WatchPickMain() {
           tmdbFetch('/discover/movie', {
             region: country,
             watch_region: country,
-            with_genres: activeGenreIds.join('|'),
+            with_genres: activeMovieGenreIds.join('|'),
             sort_by: 'vote_average.desc',
             'vote_count.gte': 350,
             'vote_average.gte': 7.5,
@@ -6816,9 +7465,20 @@ function WatchPickMain() {
           tmdbFetch('/discover/tv', {
             region: country,
             watch_region: country,
+            with_genres: activeTvGenreIds.join('|'),
             sort_by: 'popularity.desc',
-            'vote_count.gte': 120,
-            'vote_average.gte': 7.2,
+            'vote_count.gte': 100,
+            'vote_average.gte': 7.1,
+            page: 1,
+            language: 'en-US'
+          }).catch(() => ({ results: [] })),
+          tmdbFetch('/discover/tv', {
+            region: country,
+            watch_region: country,
+            with_genres: activeTvGenreIds.join('|'),
+            sort_by: 'vote_average.desc',
+            'vote_count.gte': 250,
+            'vote_average.gte': 7.7,
             page: 1,
             language: 'en-US'
           }).catch(() => ({ results: [] }))
@@ -6826,13 +7486,33 @@ function WatchPickMain() {
 
         const candidateMap = new Map();
 
-        const addCandidate = (raw, forcedType, customReason = '', priorityBoost = 0) => {
+        const buildDnaReason = (m, pct, seedRef = null) => {
+          const sharedDnaGenres = (m.genres || []).filter((g) =>
+            dnaTopNames.some((dg) => dg.toLowerCase() === g.toLowerCase())
+          );
+          const gLabel =
+            sharedDnaGenres.length > 0
+              ? sharedDnaGenres.slice(0, 2).join(' / ')
+              : (m.genres || []).slice(0, 2).join(' / ') || dnaGenrePhrase;
+
+          if (seedRef && seedRef.title && !seedRef.title.startsWith('Title #')) {
+            return isAr
+              ? `توافق ${pct}% • يجمع بصمتك (${gLabel} • ${avgDisplay}) وتقييمك لـ "${seedRef.title}"`
+              : `${pct}% DNA • Blends your ${gLabel} (${avgDisplay}) + "${seedRef.title}"`;
+          }
+          return isAr
+            ? `توافق ${pct}% • متطابق مع Taste DNA (${gLabel} • ${avgDisplay})`
+            : `${pct}% Taste DNA • Matches your ${gLabel} profile (${avgDisplay})`;
+        };
+
+        const addCandidate = (raw, forcedType, seedObj = null, priorityBoost = 0) => {
           if (!raw?.poster_path || !raw?.id) return;
           const m = normalizeMedia(raw, forcedType);
           const k = itemKey(m.mediaType, m.id);
           if (seenMap[k] || likesMap[k]) return;
 
-          const matchedGenres = (m.genreIds || []).filter((gId) => activeGenreIds.includes(gId)).length;
+          const targetGenreList = m.mediaType === 'tv' ? activeTvGenreIds : activeMovieGenreIds;
+          const matchedGenres = (m.genreIds || []).filter((gId) => targetGenreList.includes(gId)).length;
           const prov = getProviderEntry(providersRef.current, country, m.mediaType, m.id, m);
           const appBonus = (prov?.platforms || []).some((p) => mySubs.includes(p)) ? 4 : 0;
           const rawScore =
@@ -6848,11 +7528,7 @@ function WatchPickMain() {
             candidateMap.set(k, {
               item: m,
               pct,
-              reason:
-                customReason ||
-                (isAr
-                  ? `توافق ${pct}% • بناءً على تقييماتك العالية وذوقك`
-                  : `${pct}% Match • Driven by your high ratings & taste`)
+              reason: buildDnaReason(m, pct, seedObj)
             });
           }
         };
@@ -6861,28 +7537,22 @@ function WatchPickMain() {
           const ratingBoost = score >= 9 ? 11 : score >= 8 ? 8 : 5;
           (list || []).slice(0, 10).forEach((r) => {
             const mt = r?.media_type === 'tv' || r?.media_type === 'movie' ? r.media_type : seed.mediaType;
-            addCandidate(
-              r,
-              mt,
-              isAr
-                ? `توافق لأنك قيّمت "${seed.title}" بـ ★${score}`
-                : `Because you rated "${seed.title}" ★${score}`,
-              ratingBoost
-            );
+            addCandidate(r, mt, seed, ratingBoost);
           });
         });
 
-        (discMovies1?.results || []).slice(0, 12).forEach((r) => addCandidate(r, 'movie', '', 3));
-        (discMovies2?.results || []).slice(0, 10).forEach((r) => addCandidate(r, 'movie', '', 4));
-        (discTv1?.results || []).slice(0, 8).forEach((r) => addCandidate(r, 'tv', '', 1));
+        (discMovies1?.results || []).slice(0, 12).forEach((r) => addCandidate(r, 'movie', null, 3));
+        (discMovies2?.results || []).slice(0, 10).forEach((r) => addCandidate(r, 'movie', null, 4));
+        (discTv1?.results || []).slice(0, 12).forEach((r) => addCandidate(r, 'tv', null, 3));
+        (discTv2?.results || []).slice(0, 10).forEach((r) => addCandidate(r, 'tv', null, 4));
 
         const sorted = Array.from(candidateMap.values())
           .sort((a, b) => b.pct - a.pct)
-          .slice(0, 28);
+          .slice(0, 44);
 
         if (active) {
           setAiRecs(sorted);
-          hydrateProviders(sorted.map((x) => x.item).slice(0, 18));
+          hydrateProviders(sorted.map((x) => x.item).slice(0, 24));
         }
       } catch {
         /* ignore */
@@ -6893,31 +7563,41 @@ function WatchPickMain() {
     };
   }, [
     activeTab, likedList, likesMap, seenMap, watchlistMap, recentViewed, trendingList,
-    popularList, exploreList, ratingsMap, mySubs, favoriteGenres, country, isAr, hydrateProviders
+    popularList, exploreList, ratingsMap, mySubs, favoriteGenres, country, isAr,
+    hydrateProviders, tasteDna.avgRating, tasteDna.topGenres
   ]);
 
-  const tasteDna = useMemo(() => {
-    const movieCount = likedList.filter((i) => i.mediaType === 'movie').length;
-    const tvCount = likedList.filter((i) => i.mediaType === 'tv').length;
-    const seenCount = Object.keys(seenMap).length;
-    const rVals = Object.values(ratingsMap).filter((v) => v > 0);
-    const avgRating = rVals.length ? (rVals.reduce((a, b) => a + b, 0) / rVals.length).toFixed(1) : '—';
-    const gCounts = {};
-    const appCounts = {};
-    likedList.forEach((it) => {
-      (it.genres || []).forEach((g) => { gCounts[g] = (gCounts[g] || 0) + 1; });
-      (getProviderEntry(providersMap, country, it.mediaType, it.id, it)?.platforms || []).forEach((p) => { appCounts[p] = (appCounts[p] || 0) + 1; });
+  const filteredAiRecs = useMemo(() => {
+    if (forYouMediaFilter === 'movie') return aiRecs.filter((x) => x.item.mediaType === 'movie');
+    if (forYouMediaFilter === 'tv') return aiRecs.filter((x) => x.item.mediaType === 'tv');
+    return aiRecs;
+  }, [aiRecs, forYouMediaFilter]);
+
+  const aiMovieCount = useMemo(() => aiRecs.filter((x) => x.item.mediaType === 'movie').length, [aiRecs]);
+  const aiTvCount = useMemo(() => aiRecs.filter((x) => x.item.mediaType === 'tv').length, [aiRecs]);
+
+  const filteredComingSoonTv = useMemo(() => {
+    if (!comingSoonMyAppsOnly) return comingSoonTvList;
+    return comingSoonTvList.filter((it) => {
+      const pList = [
+        ...(it.officialPlatform ? [it.officialPlatform] : []),
+        ...(getProviderEntry(providersMap, country, 'tv', it.id, it)?.platforms || [])
+      ];
+      return pList.some((p) => mySubs.includes(p));
     });
-    const topGenres = Object.entries(gCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    return { movieCount, tvCount, seenCount, avgRating, topGenres, maxGenre: topGenres[0]?.[1] || 1, topApp: Object.entries(appCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || mySubs[0] || 'Netflix' };
-  }, [likedList, seenMap, ratingsMap, providersMap, mySubs, country]);
+  }, [comingSoonTvList, comingSoonMyAppsOnly, providersMap, country, mySubs]);
 
   const hypeCountdownList = useMemo(() => {
     const mergedMap = new Map();
     [...reminderItems, ...watchlistList].forEach((it) => {
       if (!it?.id) return;
-      const cd = getCountdownInfo(it.localCinemaDate || it.releaseDate, isAr);
-      if (cd && cd.days >= 0) mergedMap.set(itemKey(it.mediaType, it.id), { item: it, cd });
+      const cd = getCountdownInfo(getEffectiveTargetDate(it), isAr, false);
+      if ((cd && cd.days >= 0) || it.isTbaUpcoming) {
+        mergedMap.set(itemKey(it.mediaType, it.id), {
+          item: it,
+          cd: cd || { days: 999, label: 'TBA' }
+        });
+      }
     });
     return Array.from(mergedMap.values()).sort((a, b) => a.cd.days - b.cd.days);
   }, [reminderItems, watchlistList, isAr]);
@@ -6928,7 +7608,13 @@ function WatchPickMain() {
     return (activeLibraryBase || []).filter((it) => {
       if (libraryFilter === 'movie') return it.mediaType === 'movie';
       if (libraryFilter === 'tv') return it.mediaType === 'tv';
-      if (libraryFilter === 'myapps') return (getProviderEntry(providersMap, country, it.mediaType, it.id, it)?.platforms || []).some((p) => mySubs.includes(p));
+      if (libraryFilter === 'myapps') {
+        const plats = [
+          ...(it.officialPlatform ? [it.officialPlatform] : []),
+          ...(getProviderEntry(providersMap, country, it.mediaType, it.id, it)?.platforms || [])
+        ];
+        return plats.some((p) => mySubs.includes(p));
+      }
       if (libraryFilter === 'unwatched') return !seenMap[itemKey(it.mediaType, it.id)];
       return true;
     });
@@ -6959,10 +7645,25 @@ function WatchPickMain() {
   const toggleRemind = (item, e) => {
     if (e) e.stopPropagation();
     const k = itemKey(item.mediaType, item.id);
+    const sTag = item?.upcomingSeasonNumber ? ` (S${item.upcomingSeasonNumber})` : '';
+    const targetDate = getEffectiveTargetDate(item);
     setRemindersMap((prev) => {
       const next = { ...prev };
-      if (next[k]) { delete next[k]; showToast(isAr ? 'تم إلغاء التنبيه' : 'Streaming alert removed'); }
-      else { next[k] = { ...item, addedAt: Date.now() }; showToast(isAr ? '🔔 سننبهك فور نزوله على المنصات' : '🔔 Alert set! We will notify you when streaming'); }
+      if (next[k]) {
+        delete next[k];
+        showToast(isAr ? 'تم إلغاء التنبيه' : 'Streaming alert removed');
+      } else {
+        next[k] = {
+          ...item,
+          savedTargetDate: targetDate,
+          addedAt: Date.now()
+        };
+        showToast(
+          isAr
+            ? `🔔 تم ربط تنبيه${sTag} بقسم Alerts في مكتبتك!`
+            : `🔔 Alert set${sTag}! Linked to Alerts in My Library`
+        );
+      }
       return next;
     });
     if (!watchlistMap[k]) setWatchlistMap((prev) => ({ ...prev, [k]: item }));
@@ -6993,7 +7694,7 @@ function WatchPickMain() {
 
   const toggleSub = (sub) => { setMySubs((prev) => (prev.includes(sub) ? prev.filter((s) => s !== sub) : [...prev, sub])); };
 
-  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 29, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, profileName, profileAvatar, premiumActive, premiumPlan, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
+  const handleExportBackup = () => JSON.stringify({ app: 'WatchPick', version: 30, exportedAt: new Date().toISOString(), uiLang, country, appDownloadUrl, isAmoled, mySubs, favoriteGenres, profileName, profileAvatar, premiumActive, premiumPlan, likesMap, watchlistMap, seenMap, ratingsMap, notesMap, episodesMap, remindersMap }, null, 2);
 
   const handleImportBackup = (rawJson) => {
     try {
@@ -7038,7 +7739,7 @@ function WatchPickMain() {
   const renderCarouselCard = (item) => {
     const k = itemKey(item.mediaType, item.id);
     const provEntry = getProviderEntry(providersMap, country, item.mediaType, item.id, item);
-    const plats = provEntry?.platforms || [];
+    const plats = provEntry?.platforms || (item.officialPlatform ? [item.officialPlatform] : []);
     const inCinema = item.mediaType === 'movie' && cinemaIdsSet.has(item.id) && !isFutureRelease(item);
     const statusBadge = getStatusBadge(item, provEntry, inCinema, isAr);
 
@@ -7053,16 +7754,180 @@ function WatchPickMain() {
     );
   };
 
-  const renderGridCard = (item) => {
+  // Dedicated Rich Coming Soon TV Card (Countdown Badge + Official Platform & Region Status + Season Drop vs Weekly + Real Remind Me S2/S3 + Compare)
+  const renderComingSoonTvCard = (item) => {
+    const k = itemKey('tv', item.id);
+    const reminded = Boolean(remindersMap[k]);
+    const inCmp = compareItems.some((x) => itemKey(x.mediaType, x.id) === k);
+    const cd = getCountdownInfo(item.upcomingAirDate, isAr, true);
+    const countdownBanner = cd
+      ? cd.label
+      : isAr
+      ? 'قريباً • TBA'
+      : 'COMING SOON • TBA';
+
+    const seasonTag = item.upcomingSeasonNumber ? `S${item.upcomingSeasonNumber}` : 'S1';
+    const localProv = getProviderEntry(providersMap, country, 'tv', item.id, item)?.platforms || [];
+    const displayPlatform = item.officialPlatform || localProv[0] || item.networkRawName || '';
+    const platCfg = displayPlatform && PLATFORMS[displayPlatform] ? PLATFORMS[displayPlatform] : null;
+    const onMyApps = displayPlatform && mySubs.includes(displayPlatform);
+
+    return (
+      <article
+        key={k}
+        onClick={() => openItemDetail(item)}
+        className={`${glassCard} rounded-2xl p-3 flex gap-3 cursor-pointer active:scale-[0.988] transition-transform overflow-hidden`}
+      >
+        <div className="w-[94px] shrink-0">
+          <FramedPoster
+            item={item}
+            platforms={platCfg ? [platCfg.name] : []}
+            frameMode={frameMode}
+            isDark={isDark}
+            showScore={item.rating > 0}
+            seasonTag={seasonTag}
+            statusBadge={{ label: cd ? getCountdownInfo(item.upcomingAirDate, isAr, false)?.label || 'SOON' : 'TBA', tone: 'soon' }}
+          />
+        </div>
+
+        <div className="flex-1 min-w-0 flex flex-col justify-between space-y-1.5">
+          <div>
+            <div className="flex items-center justify-between gap-1.5 flex-wrap mb-1">
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-black tracking-wide bg-amber-500/20 text-amber-300 border border-amber-400/35">
+                ⏳ {countdownBanner}
+              </span>
+              <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black bg-violet-600/25 text-violet-300 border border-violet-400/35">
+                TV • {seasonTag}
+              </span>
+            </div>
+
+            <h3 className="text-[15px] font-extrabold leading-snug line-clamp-1 font-outfit">
+              {item.title}
+            </h3>
+
+            {/* Official Platform + Regional EG/SA Confidence + Season Drop vs Weekly */}
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              {displayPlatform ? (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold border ${
+                    isDark ? 'bg-white/[0.06] border-white/10 text-white' : 'bg-slate-100 border-slate-200 text-slate-800'
+                  }`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: platCfg?.color || '#38BDF8' }}
+                  />
+                  <span>{displayPlatform}</span>
+                  {onMyApps && <span className="text-emerald-400">✓</span>}
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white/[0.05] text-slate-400 border border-white/10">
+                  {isAr ? 'المنصة قيد الإعلان' : 'Platform TBA'}
+                </span>
+              )}
+
+              <span
+                className={`px-2 py-0.5 rounded-lg text-[9.5px] font-bold border ${
+                  item.menaConfirmed
+                    ? isDark
+                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    : isDark
+                    ? 'bg-white/[0.04] border-white/10 text-slate-400'
+                    : 'bg-slate-100 border-slate-200 text-slate-600'
+                }`}
+              >
+                {item.menaConfirmed
+                  ? isAr
+                    ? `${regInfo.flag} مؤكد في ${regInfo.nameAr}`
+                    : `${regInfo.flag} ${regInfo.short} Confirmed`
+                  : isAr
+                  ? `${regInfo.flag} توفر ${regInfo.nameAr} غير مؤكد بعد`
+                  : `${regInfo.flag} ${regInfo.short} Unconfirmed`}
+              </span>
+
+              {item.dropMode && item.dropMode !== 'tba' && (
+                <span
+                  className={`px-2 py-0.5 rounded-lg text-[9.5px] font-extrabold border ${
+                    isDark
+                      ? 'bg-violet-500/15 border-violet-400/25 text-violet-300'
+                      : 'bg-violet-50 border-violet-200 text-violet-800'
+                  }`}
+                >
+                  {item.dropMode === 'season_drop'
+                    ? isAr
+                      ? '📦 دفعة واحدة'
+                      : '📦 Season Drop'
+                    : isAr
+                    ? '🗓️ أسبوعي'
+                    : '🗓️ Weekly'}
+                </span>
+              )}
+            </div>
+
+            {item.upcomingAirDate && (
+              <div className={`text-[10.5px] font-semibold mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                📅 {formatCinemaDate(item.upcomingAirDate)}
+                {item.upcomingEpisodeCount > 0 ? ` • ${item.upcomingEpisodeCount} Eps` : ''}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={(e) => toggleRemind(item, e)}
+              className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold border flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                reminded
+                  ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                  : isDark
+                  ? 'bg-amber-500/15 border-amber-400/35 text-amber-300'
+                  : 'bg-amber-50 border-amber-300 text-amber-900'
+              }`}
+            >
+              <Bell className={`w-3.5 h-3.5 ${reminded ? 'fill-current' : ''}`} />
+              <span>
+                {reminded
+                  ? isAr
+                    ? `مُفعّل (${seasonTag})`
+                    : `Alert Set (${seasonTag})`
+                  : isAr
+                  ? `فكرني (${seasonTag})`
+                  : `Remind Me (${seasonTag})`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => toggleCompare(item, e)}
+              className={`py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold border flex items-center justify-center gap-1 active:scale-95 transition-all ${
+                inCmp
+                  ? 'bg-sky-500/20 border-sky-400/40 text-sky-300'
+                  : isDark
+                  ? 'bg-white/[0.05] border-white/10 text-slate-300'
+                  : 'bg-white border-slate-200 text-slate-700'
+              }`}
+              title="Compare Upcoming"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>{isAr ? 'قارن' : 'Compare'}</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  const renderGridCard = (item, showBadge = false) => {
     const k = itemKey(item.mediaType, item.id);
     const provEntry = getProviderEntry(providersMap, country, item.mediaType, item.id, item);
-    const plats = provEntry?.platforms || [];
+    const plats = provEntry?.platforms || (item.officialPlatform ? [item.officialPlatform] : []);
     const inCinema = item.mediaType === 'movie' && cinemaIdsSet.has(item.id) && !isFutureRelease(item);
     const statusBadge = getStatusBadge(item, provEntry, inCinema, isAr);
 
     return (
       <div key={k} onClick={() => openItemDetail(item)} className="cursor-pointer active:scale-95 transition-transform">
-        <FramedPoster item={item} platforms={plats} frameMode={frameMode} isDark={isDark} showScore statusBadge={statusBadge} />
+        <FramedPoster item={item} platforms={plats} frameMode={frameMode} isDark={isDark} showScore showTypeBadge={showBadge} statusBadge={statusBadge} />
         <div className="text-[11.5px] font-bold mt-1 truncate font-outfit">{item.title}</div>
         <div className={`text-[10px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           {plats[0] || statusBadge?.label || item.year || 'TBA'}
@@ -7074,14 +7939,15 @@ function WatchPickMain() {
   const renderExploreCard = (item, reason = '', forceCinema = false, ignoreGlobalMyApps = false) => {
     const k = itemKey(item.mediaType, item.id);
     const provEntry = getProviderEntry(providersMap, country, item.mediaType, item.id, item);
-    const plats = provEntry?.platforms || [];
+    const plats = provEntry?.platforms || (item.officialPlatform ? [item.officialPlatform] : []);
     const onMyApps = plats.some((p) => mySubs.includes(p));
     if (!ignoreGlobalMyApps && onlyMyApps && !onMyApps) return null;
 
     const liked = Boolean(likesMap[k]);
     const saved = Boolean(watchlistMap[k]);
     const seen = Boolean(seenMap[k]);
-    const reminded = Boolean(remindersMap[k]);
+    const reminderObj = remindersMap[k];
+    const reminded = Boolean(reminderObj);
     const inCmp = compareItems.some((x) => itemKey(x.mediaType, x.id) === k);
     const myRate = ratingsMap[k];
     const epProg = item.mediaType === 'tv' ? episodesMap[k] : null;
@@ -7090,21 +7956,65 @@ function WatchPickMain() {
     const statusBadge = getStatusBadge(item, provEntry, inCinema, isAr);
     const cinemaStartStr = forceCinema && item.releaseDate ? formatCinemaDate(item.releaseDate) : '';
     const showBellBtn = futureItem || plats.length === 0 || reminded;
+    const seasonTag =
+      item.upcomingSeasonNumber
+        ? `S${item.upcomingSeasonNumber}`
+        : reminderObj?.upcomingSeasonNumber
+        ? `S${reminderObj.upcomingSeasonNumber}`
+        : '';
 
     return (
       <article key={k} onClick={() => openItemDetail(item)} className={`${glassCard} rounded-2xl p-3 flex gap-2.5 cursor-pointer active:scale-[0.988] transition-transform overflow-hidden`}>
         <div className="w-[92px] shrink-0">
-          <FramedPoster item={item} platforms={plats} frameMode={frameMode} isDark={isDark} showTypeBadge={activeTab !== 'cinema'} statusBadge={statusBadge} />
+          <FramedPoster
+            item={item}
+            platforms={plats}
+            frameMode={frameMode}
+            isDark={isDark}
+            showTypeBadge={activeTab !== 'cinema'}
+            seasonTag={seasonTag}
+            statusBadge={statusBadge}
+          />
         </div>
         <div className="flex-1 min-w-0 flex flex-col justify-between">
           <div>
             {reason && <div className={`text-[10.5px] font-bold px-2.5 py-1 rounded-lg border mb-1.5 line-clamp-1 ${isDark ? accent.softDark : accent.softLight}`}>✨ {reason}</div>}
+
+            {reminderObj?.dateUpdatedAt && (
+              <div className="mb-1.5 px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-[10px] font-extrabold text-rose-200 flex items-center justify-between gap-1">
+                <span>
+                  📅 {isAr ? 'تم تغيير موعد العرض' : 'Date Updated'}:{' '}
+                  {formatCinemaDate(reminderObj.savedTargetDate)}
+                  {reminderObj.previousTargetDate ? ` (was ${formatCinemaDate(reminderObj.previousTargetDate)})` : ''}
+                </span>
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-1 flex-wrap mb-1">
               <div className="flex items-center gap-1 flex-wrap min-w-0">
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap ${
+                    item.mediaType === 'tv'
+                      ? isDark
+                        ? 'bg-violet-500/25 text-violet-300 border border-violet-400/30'
+                        : 'bg-violet-50 text-violet-800 border border-violet-200'
+                      : isDark
+                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
+                      : 'bg-sky-50 text-sky-800 border border-sky-200'
+                  }`}
+                >
+                  {item.mediaType === 'tv' ? (seasonTag ? `TV • ${seasonTag}` : 'TV') : 'MOVIE'}
+                </span>
+
                 {onMyApps && <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tracking-wide whitespace-nowrap ${isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>{isAr ? 'على منصاتك' : 'ON YOUR APPS'}</span>}
                 {statusBadge && (
                   <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold whitespace-nowrap shrink-0 ${statusBadge.tone === 'theaters' ? (isDark ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-50 text-amber-800 border border-amber-200') : statusBadge.tone === 'streaming' ? (isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-200') : statusBadge.tone === 'awaiting' ? (isDark ? 'bg-white/[0.06] text-slate-400 border border-white/[0.08]' : 'bg-slate-100/90 text-slate-500 border border-slate-200/80') : isDark ? 'bg-sky-500/20 text-sky-300' : 'bg-sky-50 text-sky-800 border border-sky-200'}`}>
                     {statusBadge.tone === 'awaiting' ? (isAr ? 'غير متاح بث' : 'No Local Stream') : statusBadge.label}
+                  </span>
+                )}
+                {item.dropMode && item.dropMode !== 'tba' && futureItem && (
+                  <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-violet-500/15 text-violet-300 border border-violet-400/25">
+                    {item.dropMode === 'season_drop' ? (isAr ? '📦 دفعة واحدة' : '📦 Season Drop') : (isAr ? '🗓️ أسبوعي' : '🗓️ Weekly')}
                   </span>
                 )}
                 {epProg && <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border whitespace-nowrap ${isDark ? accent.softDark : accent.softLight}`}>S{epProg.season}•E{epProg.episode}</span>}
@@ -7286,7 +8196,7 @@ function WatchPickMain() {
           <div className="flex items-center overflow-x-auto gap-1.5 pb-2.5 no-scrollbar">
             <div className={`inline-flex items-center p-0.5 rounded-full border shrink-0 ${isDark ? 'bg-[#0F1626]/90 border-white/[0.08]' : 'bg-white/90 border-slate-200/80 shadow-sm'}`}>
               <button type="button" onClick={() => setMediaType('movie')} className={`px-2.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1 transition-all ${mediaType === 'movie' ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-300' : 'text-slate-600'}`}><Film className="w-3 h-3" /><span>{isAr ? 'أفلام' : 'Movies'}</span></button>
-              <button type="button" onClick={() => setMediaType('tv')} className={`px-2.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1 transition-all ${mediaType === 'tv' ? `bg-gradient-to-r ${accent.grad} text-white shadow-sm` : isDark ? 'text-slate-300' : 'text-slate-600'}`}><Tv className="w-3 h-3" /><span>{isAr ? 'مسلسلات' : 'TV Series'}</span></button>
+              <button type="button" onClick={() => setMediaType('tv')} className={`px-2.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1 transition-all ${mediaType === 'tv' ? 'bg-gradient-to-r from-violet-500 to-purple-700 text-white shadow-sm' : isDark ? 'text-slate-300' : 'text-slate-600'}`}><Tv className="w-3 h-3" /><span>{isAr ? 'مسلسلات' : 'TV Series'}</span></button>
             </div>
             <button type="button" onClick={() => setSpinOpen(true)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 flex items-center gap-1 ${isDark ? 'bg-[#0F1626]/85 border-white/[0.08] text-slate-200' : 'bg-white/85 border-slate-200/80 text-slate-800 shadow-sm'}`}><Dice5 className={`w-3.5 h-3.5 ${isDark ? accent.textDark : accent.textLight}`} /><span>{isAr ? 'سهرتي' : 'Tonight'}</span></button>
             <button type="button" onClick={() => setCompareOpen(true)} className={`px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 transition-all active:scale-95 flex items-center gap-1 ${isDark ? 'bg-[#0F1626]/85 border-amber-400/30 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-800 shadow-sm'}`}><Scale className="w-3.5 h-3.5" /><span>{isAr ? 'مقارنة' : 'Compare'}</span></button>
@@ -7349,9 +8259,17 @@ function WatchPickMain() {
               </section>
             ) : !pinnedFilterFeed ? (
               <>
+                {/* Row 1: Trending Movies OR Trending Shows */}
                 <section>
                   <div className="flex items-center justify-between mb-2.5">
-                    <h2 className="text-base font-extrabold font-outfit flex items-center gap-1.5"><Compass className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} /><span>{isAr ? 'الرائج الآن' : 'Trending'}</span></h2>
+                    <h2 className="text-base font-extrabold font-outfit flex items-center gap-1.5">
+                      <Compass className={`w-4 h-4 ${mediaType === 'tv' ? 'text-violet-400' : isDark ? accent.textDark : accent.textLight}`} />
+                      <span>
+                        {mediaType === 'tv'
+                          ? (isAr ? 'مسلسلات رائجة الآن (Trending Shows)' : 'Trending Shows')
+                          : (isAr ? 'الأفلام الرائجة الآن' : 'Trending Movies')}
+                      </span>
+                    </h2>
                     <div className={`${glassCard} rounded-full p-0.5 flex gap-0.5`}>
                       {[['day', isAr ? 'اليوم' : 'Today'], ['week', isAr ? 'هذا الأسبوع' : 'This Week']].map(([val, lbl]) => (
                         <button key={val} type="button" onClick={() => setTrendingWin(val)} className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${trendingWin === val ? `bg-gradient-to-r ${accent.grad} text-white` : isDark ? 'text-slate-400' : 'text-slate-500'}`}>{lbl}</button>
@@ -7360,6 +8278,74 @@ function WatchPickMain() {
                   </div>
                   <div className="flex overflow-x-auto gap-3.5 pb-3 snap-x no-scrollbar">{trendingList.map(renderCarouselCard)}</div>
                 </section>
+
+                {/* Dedicated TV Separation Row 2: Airing Now */}
+                {mediaType === 'tv' && airingNowTvList.length > 0 && (
+                  <section className="animate-fadeIn">
+                    <div className="flex items-center justify-between mb-2.5">
+                      <h2 className="text-base font-extrabold font-outfit flex items-center gap-1.5">
+                        <Tv className="w-4 h-4 text-emerald-400" />
+                        <span>{isAr ? 'يُعرض حالياً (Airing Now)' : 'Airing Now'}</span>
+                      </h2>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                        {isAr ? 'حلقات جديدة' : 'Active Seasons'}
+                      </span>
+                    </div>
+                    <div className="flex overflow-x-auto gap-3.5 pb-3 snap-x no-scrollbar">
+                      {airingNowTvList.map(renderCarouselCard)}
+                    </div>
+                  </section>
+                )}
+
+                {/* Dedicated TV Separation Row 3: Coming Soon TV (Countdowns + Network + On My Apps + Remind S2/S3) */}
+                {mediaType === 'tv' && (
+                  <section className="space-y-3 animate-fadeIn">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-extrabold font-outfit flex items-center gap-1.5">
+                          <Calendar className="w-4 h-4 text-amber-400" />
+                          <span>{isAr ? 'مسلسلات ومواسم منتظرة (Coming Soon)' : 'Coming Soon • TV & New Seasons'}</span>
+                        </h2>
+                        <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {isAr
+                            ? `عد تنازلي، المنصة الرسمية في ${regInfo.nameAr}، ونظام النزول (دفعة واحدة / أسبوعي)`
+                            : `Live countdowns, official platform (${regInfo.short}), Season Drop vs Weekly & Alerts`}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setComingSoonMyAppsOnly((v) => !v)}
+                        className={`px-2.5 py-1.5 rounded-xl text-[10.5px] font-extrabold border shrink-0 transition-all active:scale-95 ${
+                          comingSoonMyAppsOnly
+                            ? 'bg-gradient-to-r from-violet-500 to-purple-700 text-white border-transparent shadow-sm'
+                            : isDark
+                            ? 'bg-white/[0.05] border-white/[0.08] text-slate-300'
+                            : 'bg-white border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        ✓ {isAr ? 'منصاتي فقط' : 'On My Apps'}
+                      </button>
+                    </div>
+
+                    {comingSoonTvLoading ? (
+                      <div className={`${glassCard} rounded-2xl h-36 animate-pulse`} />
+                    ) : filteredComingSoonTv.length > 0 ? (
+                      <div className="space-y-2.5">
+                        {filteredComingSoonTv.slice(0, 8).map(renderComingSoonTvCard)}
+                      </div>
+                    ) : (
+                      <div className={`${glassCard} rounded-2xl p-6 text-center text-xs text-slate-400`}>
+                        {comingSoonMyAppsOnly
+                          ? isAr
+                            ? 'لا توجد مسلسلات منتظرة حالياً على منصاتك المختارة — جرّب إيقاف فلتر "منصاتي فقط".'
+                            : 'No upcoming series matched your selected apps right now — toggle off "On My Apps" to view all.'
+                          : isAr
+                          ? 'جاري تحديث قائمة المسلسلات المنتظرة...'
+                          : 'Updating upcoming TV premieres...'}
+                      </div>
+                    )}
+                  </section>
+                )}
 
                 <section className="relative rounded-3xl overflow-hidden bg-[#0B1220] border border-white/[0.08] p-4 shadow-2xl">
                   {showcaseBackdrop && <img src={`${IMG_W780}${showcaseBackdrop}`} alt="" className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-30 transition-all duration-500 pointer-events-none select-none" />}
@@ -7550,7 +8536,7 @@ function WatchPickMain() {
                 {universeLoading ? (
                   <div className={`${glassCard} rounded-2xl h-48 animate-pulse`} />
                 ) : universeList.length > 0 ? (
-                  <div className="grid grid-cols-3 gap-2.5">{universeList.map(renderGridCard)}</div>
+                  <div className="grid grid-cols-3 gap-2.5">{universeList.map((it) => renderGridCard(it, false))}</div>
                 ) : (
                   <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-400`}>
                     {isAr ? 'لا توجد أعمال متاحة لهذا القسم حالياً.' : 'No titles found for this filter.'}
@@ -7626,7 +8612,7 @@ function WatchPickMain() {
                     return (
                       <article key={k} onClick={() => openItemDetail(rmItem)} className={`${glassCard} rounded-2xl p-3 flex gap-3 cursor-pointer active:scale-[0.988] transition-transform ${watched ? 'opacity-80' : ''}`}>
                         <div className="w-[84px] shrink-0">
-                          <FramedPoster item={rmItem} platforms={plats} frameMode={frameMode} isDark={isDark} showScore />
+                          <FramedPoster item={rmItem} platforms={plats} frameMode={frameMode} isDark={isDark} showScore showTypeBadge />
                         </div>
                         <div className="flex-1 min-w-0 flex flex-col justify-between space-y-1.5">
                           <div>
@@ -7699,7 +8685,7 @@ function WatchPickMain() {
                   </div>
                 )}
 
-                {spotlightLoading ? <div className={`${glassCard} rounded-2xl h-44 animate-pulse`} /> : visibleSpotlightItems.length === 0 ? <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-400`}>{isAr ? 'لا توجد أعمال ضمن منصاتك المحددة في هذه الباقة.' : 'No titles in this spotlight match your selected apps yet.'}</div> : viewLayout === 'grid' ? <div className="grid grid-cols-3 gap-2.5">{visibleSpotlightItems.map(renderGridCard)}</div> : <div className="space-y-3">{visibleSpotlightItems.map((it) => renderExploreCard(it, '', false, true))}</div>}
+                {spotlightLoading ? <div className={`${glassCard} rounded-2xl h-44 animate-pulse`} /> : visibleSpotlightItems.length === 0 ? <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-400`}>{isAr ? 'لا توجد أعمال ضمن منصاتك المحددة في هذه الباقة.' : 'No titles in this spotlight match your selected apps yet.'}</div> : viewLayout === 'grid' ? <div className="grid grid-cols-3 gap-2.5">{visibleSpotlightItems.map((it) => renderGridCard(it, true))}</div> : <div className="space-y-3">{visibleSpotlightItems.map((it) => renderExploreCard(it, '', false, true))}</div>}
               </>
             )}
           </div>
@@ -7736,9 +8722,19 @@ function WatchPickMain() {
                 <div className="flex overflow-x-auto gap-2.5 pb-1 no-scrollbar">
                   {hypeCountdownList.map(({ item, cd }) => (
                     <div key={itemKey(item.mediaType, item.id)} onClick={() => openItemDetail(item)} className="w-[102px] shrink-0 cursor-pointer active:scale-95 transition-transform">
-                      <FramedPoster item={item} frameMode={frameMode} isDark={isDark} statusBadge={{ label: cd.label, tone: 'soon' }} />
+                      <FramedPoster
+                        item={item}
+                        platforms={item.officialPlatform ? [item.officialPlatform] : []}
+                        frameMode={frameMode}
+                        isDark={isDark}
+                        showTypeBadge
+                        seasonTag={item.upcomingSeasonNumber ? `S${item.upcomingSeasonNumber}` : ''}
+                        statusBadge={{ label: cd.label, tone: 'soon' }}
+                      />
                       <div className="text-[11px] font-bold mt-1 truncate">{item.title}</div>
-                      <div className="text-[10px] font-extrabold text-amber-400">{cd.label}</div>
+                      <div className="text-[10px] font-extrabold text-amber-400">
+                        {item.dateUpdatedAt ? (isAr ? '📅 تم تحديث الموعد' : '📅 Date Updated') : cd.label}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -7751,7 +8747,7 @@ function WatchPickMain() {
               ))}
             </div>
 
-            {filteredLibraryItems.length > 0 ? (viewLayout === 'grid' ? <div className="grid grid-cols-3 gap-2.5">{filteredLibraryItems.map(renderGridCard)}</div> : <div className="space-y-3">{filteredLibraryItems.map((it) => renderExploreCard(it, '', false, true))}</div>) : (
+            {filteredLibraryItems.length > 0 ? (viewLayout === 'grid' ? <div className="grid grid-cols-3 gap-2.5">{filteredLibraryItems.map((it) => renderGridCard(it, true))}</div> : <div className="space-y-3">{filteredLibraryItems.map((it) => renderExploreCard(it, '', false, true))}</div>) : (
               <div className={`${glassCard} rounded-2xl p-10 text-center space-y-2`}>
                 <Bookmark className={`w-8 h-8 mx-auto ${isDark ? accent.textDark : accent.textLight}`} />
                 <div className="font-bold text-sm">{isAr ? 'القائمة فارغة حالياً' : 'Nothing saved here yet'}</div>
@@ -7761,9 +8757,10 @@ function WatchPickMain() {
           </div>
         )}
 
-        {/* ==================== TAB 5: FOR YOU AI ==================== */}
+        {/* ==================== TAB 5: FOR YOU AI (WITH ALL / MOVIES / TV SHOWS SPLIT) ==================== */}
         {activeTab === 'foryou' && (
           <div key="foryou" className="space-y-4 animate-fadeIn">
+            {/* Full Taste DNA Card Preserved Unfiltered (Shows Total Movies & Total TV Shows) */}
             <div className={`${glassCard} rounded-2xl p-4`}>
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 font-extrabold text-sm font-outfit"><Sparkles className={`w-4 h-4 ${isDark ? accent.textDark : accent.textLight}`} /><span>{isAr ? 'بصمة ذوقك السينمائي' : 'Your Taste DNA'}</span></div>
@@ -7789,9 +8786,61 @@ function WatchPickMain() {
               ) : <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{isAr ? 'قيّم الأعمال العالية (7+) أو أضف إعجابات لتدريب محرك الاقتراحات الذكي!' : 'Rate titles 7+ or like favorites to train your personalized Taste DNA!'}</div>}
             </div>
 
+            {/* Instant Top Segmented Switch: All / Movies / TV Shows */}
+            <div className={`${glassCard} rounded-2xl p-1.5 grid grid-cols-3 gap-1`}>
+              {[
+                ['all', isAr ? `الكل (${aiRecs.length})` : `All (${aiRecs.length})`, 'all'],
+                ['movie', isAr ? `🎬 أفلام (${aiMovieCount})` : `🎬 Movies (${aiMovieCount})`, 'movie'],
+                ['tv', isAr ? `📺 مسلسلات (${aiTvCount})` : `📺 TV Shows (${aiTvCount})`, 'tv']
+              ].map(([val, lbl, tone]) => {
+                const active = forYouMediaFilter === val;
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setForYouMediaFilter(val)}
+                    className={`py-2 px-2 rounded-xl text-xs font-extrabold transition-all active:scale-95 ${
+                      active
+                        ? tone === 'tv'
+                          ? 'bg-gradient-to-r from-violet-500 to-purple-700 text-white shadow-sm'
+                          : `bg-gradient-to-r ${accent.grad} text-white shadow-sm`
+                        : isDark
+                        ? 'text-slate-400 hover:text-slate-200'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="space-y-3">
-              <h2 className="text-base font-extrabold font-outfit">{isAr ? 'ترشيحات ذكية لم تشاهدها بعد' : 'Smart AI Picks (Unwatched Only)'}</h2>
-              {aiRecs.length > 0 ? aiRecs.map(({ item, reason }) => renderExploreCard(item, reason)) : <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-500`}>{isAr ? 'قيّم بعض الأعمال بتقييم عالٍ أو أضف إعجابات لتفعيل الاقتراحات الذكية.' : 'Rate a few titles high or like favorites to unlock personalized recommendations.'}</div>}
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-extrabold font-outfit">
+                  {forYouMediaFilter === 'movie'
+                    ? (isAr ? 'ترشيحات أفلام ذكية لم تشاهدها' : 'Smart Movie Picks (Unwatched)')
+                    : forYouMediaFilter === 'tv'
+                    ? (isAr ? 'ترشيحات مسلسلات ذكية لم تشاهدها' : 'Smart TV Show Picks (Unwatched)')
+                    : (isAr ? 'ترشيحات ذكية لم تشاهدها بعد' : 'Smart AI Picks (Unwatched Only)')}
+                </h2>
+                {forYouMediaFilter === 'all' && (
+                  <div className="flex items-center gap-1 text-[9.5px] font-black">
+                    <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">MOVIE</span>
+                    <span className="px-1.5 py-0.5 rounded bg-violet-500/25 text-violet-300 border border-violet-400/30">TV</span>
+                  </div>
+                )}
+              </div>
+
+              {filteredAiRecs.length > 0 ? (
+                filteredAiRecs.map(({ item, reason }) => renderExploreCard(item, reason))
+              ) : (
+                <div className={`${glassCard} rounded-2xl p-8 text-center text-xs text-slate-500`}>
+                  {isAr
+                    ? 'قيّم بعض الأعمال بتقييم عالٍ أو أضف إعجابات لتفعيل الاقتراحات الذكية لهذا القسم.'
+                    : 'Rate a few titles high or like favorites to unlock personalized recommendations.'}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -7870,8 +8919,8 @@ function WatchPickMain() {
         onToggleLike={() => selectedItem && toggleLike(selectedItem)}
         onToggleSave={() => selectedItem && toggleSave(selectedItem)}
         onToggleSeen={() => selectedItem && toggleSeen(selectedItem)}
-        onToggleCompare={() => selectedItem && toggleCompare(selectedItem)}
-        onToggleRemind={() => selectedItem && toggleRemind(selectedItem)}
+        onToggleCompare={(richMerged) => toggleCompare(richMerged || selectedItem)}
+        onToggleRemind={(richMerged) => toggleRemind(richMerged || selectedItem)}
         onSetRating={(val) => {
           if (!selectedItem) return;
           const k = itemKey(selectedItem.mediaType, selectedItem.id);
@@ -7986,6 +9035,8 @@ function WatchPickMain() {
         items={compareItems}
         onSetItems={setCompareItems}
         suggestions={compareSuggestions}
+        upcomingSuggestions={comingSoonTvList}
+        tasteGenreSet={tasteDna.topGenreIdSet}
         country={country}
         mySubs={mySubs}
         providersMap={providersMap}
