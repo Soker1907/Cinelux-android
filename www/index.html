@@ -8378,21 +8378,7 @@ function WatchPickMain() {
 
             <div className="flex items-center justify-between gap-1 flex-wrap mb-1">
               <div className="flex items-center gap-1 flex-wrap min-w-0">
-                <span
-                  className={`px-1.5 py-0.5 rounded-md text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap ${
-                    item.mediaType === 'tv'
-                      ? isDark
-                        ? 'bg-violet-500/25 text-violet-300 border border-violet-400/30'
-                        : 'bg-violet-50 text-violet-800 border border-violet-200'
-                      : isDark
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                      : 'bg-sky-50 text-sky-800 border border-sky-200'
-                  }`}
-                >
-                  {item.mediaType === 'tv' ? (seasonTag ? `TV • ${seasonTag}` : 'TV') : 'MOVIE'}
-                </span>
-
-                {onMyApps && <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tracking-wide whitespace-nowrap ${isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>{isAr ? 'على منصاتك' : 'ON YOUR APPS'}</span>}
+                  {onMyApps && <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tracking-wide whitespace-nowrap ${isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>{isAr ? 'على منصاتك' : 'ON YOUR APPS'}</span>}
                 {statusBadge && (
                   <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold whitespace-nowrap shrink-0 ${statusBadge.tone === 'theaters' ? (isDark ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-50 text-amber-800 border border-amber-200') : statusBadge.tone === 'streaming' ? (isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-200') : statusBadge.tone === 'awaiting' ? (isDark ? 'bg-white/[0.06] text-slate-400 border border-white/[0.08]' : 'bg-slate-100/90 text-slate-500 border border-slate-200/80') : isDark ? 'bg-sky-500/20 text-sky-300' : 'bg-sky-50 text-sky-800 border border-sky-200'}`}>
                     {statusBadge.tone === 'awaiting' ? (isAr ? 'غير متاح بث' : 'No Local Stream') : statusBadge.label}
